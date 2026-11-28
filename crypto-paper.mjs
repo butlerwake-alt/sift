@@ -1,0 +1,212 @@
+const DAY = 86400000;
+const CAPITAL = 10000;
+const ALLOCATION = 0.25;
+const COST = 0.00375;
+const HISTORICAL_START = "2021-01-01";
+const FORWARD_START = "2026-11-29";
+const SNAPSHOT_END = "2026-11-27";
+
+const average = (closes, i, length) =>
+  closes.slice(i + 1 - length, i + 1).reduce((sum, close) => sum + close, 0) / length;
+
+export const strategies = [
+  {
+    name: "60-day momentum",
+    target: (closes, i) => closes[i] > closes[i - 60],
+  },
+  {
+    name: "Trend-filtered pullback",
+    target(closes, i, holding) {
+      const close = closes[i];
+      const short = average(closes, i, 20);
+      const long = average(closes, i, 100);
+      return holding ? close < short && close > long : close <= 0.95 * short && close > long;
+    },
+  },
+];
+
+const isoDay = timestamp => new Date(timestamp).toISOString().slice(0, 10);
+
+function validate(rows, first, last) {
+  const expected = (Date.parse(last) - Date.parse(first)) / DAY + 1;
+  if (rows.length !== expected || rows.some(({date, open, close}, i) =>
+    date !== isoDay(Date.parse(first) + i * DAY) ||
+    !Number.isFinite(open) || open <= 0 || !Number.isFinite(close) || close <= 0)) {
+    throw new Error("Missing or invalid daily candles");
+  }
+  return rows;
+}
+
+export function parseSnapshot(csv) {
+  const rows = csv.trim().split(/\r?\n/).slice(1).map(line => {
+    const [date, open, , , close] = line.split(",");
+    return {date, open: Number(open), close: Number(close)};
+  });
+  return validate(rows, "2020-09-23", SNAPSHOT_END);
+}
+
+async function fetchRecent(pair) {
+  const first = Date.parse(SNAPSHOT_END) + DAY;
+  const end = Math.floor(Date.now() / DAY) * DAY;
+  const rows = [];
+  for (let start = first; start < end; start += 280 * DAY) {
+    const limit = Math.min(start + 280 * DAY, end);
+    const params = new URLSearchParams({
+      start: new Date(start).toISOString(),
+      end: new Date(limit).toISOString(),
+      granularity: "86400",
+    });
+    const response = await fetch(`https://api.exchange.coinbase.com/products/${pair}/candles?${params}`,
+      {signal: AbortSignal.timeout(12000)});
+    if (!response.ok) throw new Error("Coinbase candles unavailable");
+    const batch = await response.json();
+    for (const [seconds, , , open, close] of batch) {
+      const time = seconds * 1000;
+      if (time >= start && time < limit) rows.push({date: isoDay(time), open, close});
+    }
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return validate(rows, isoDay(first), isoDay(end - DAY));
+}
+
+export function simulate(rows, start, target) {
+  const first = rows.findIndex(row => row.date >= start);
+  if (first < 0) return null;
+  if (first < 100) throw new Error("Insufficient signal history");
+
+  const closes = rows.map(row => row.close);
+  const passiveBudget = CAPITAL * ALLOCATION;
+  const passiveUnits = passiveBudget / (rows[first].open * (1 + COST));
+  let cash = CAPITAL;
+  let units = 0;
+  let peak = CAPITAL;
+  let equity = CAPITAL;
+  let maxDrawdown = 0;
+  let halted = false;
+  const fills = [];
+
+  for (let i = first; i < rows.length; i++) {
+    const {date, open, close} = rows[i];
+    const holding = units > 0;
+    const enterOrHold = !halted && target(closes, i - 1, holding);
+    if (holding && !enterOrHold) {
+      const fee = units * open * COST;
+      cash += units * open - fee;
+      fills.push({date, side: "Sell", price: open, units, fee});
+      units = 0;
+    } else if (!holding && enterOrHold) {
+      const budget = cash * ALLOCATION;
+      units = budget / (open * (1 + COST));
+      const fee = units * open * COST;
+      cash -= budget;
+      fills.push({date, side: "Buy", price: open, units, fee});
+    }
+    equity = cash + units * close;
+    peak = Math.max(peak, equity);
+    maxDrawdown = Math.min(maxDrawdown, equity / peak - 1);
+    halted ||= maxDrawdown <= -0.10;
+  }
+  const last = rows.at(-1);
+  return {
+    end: last.date,
+    return: equity / CAPITAL - 1,
+    benchmark: (CAPITAL - passiveBudget + passiveUnits * last.close) / CAPITAL - 1,
+    maxDrawdown,
+    position: units > 0 ? "Long" : "Cash",
+    halted,
+    fills,
+  };
+}
+
+const pct = value => new Intl.NumberFormat("en-US", {style: "percent", maximumFractionDigits: 2}).format(value);
+
+function renderResults(mount, runs, pair) {
+  const table = document.createElement("table");
+  table.innerHTML = "<thead><tr><th scope='col'>Strategy</th><th scope='col'>Return</th><th scope='col'>Buy &amp; hold</th><th scope='col'>Max drawdown</th><th scope='col'>Fills</th><th scope='col'>Position</th></tr></thead>";
+  const body = table.createTBody();
+  runs.forEach(({name, result}) => {
+    const row = body.insertRow();
+    const label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = name;
+    row.append(label);
+    const position = result.halted
+      ? (result.position === "Long" ? "Exit at next open" : "Halted in cash")
+      : result.position;
+    [pct(result.return), pct(result.benchmark), pct(result.maxDrawdown), result.fills.length, position]
+      .forEach(value => { row.insertCell().textContent = value; });
+  });
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn-cta btn-cta-ghost";
+  button.textContent = "Download simulated fills";
+  button.onclick = () => {
+    const lines = ["strategy,date,side,open,units,cost_usd"];
+    for (const {name, result} of runs) {
+      for (const {date, side, price, units, fee} of result.fills) {
+        lines.push([name, date, side, price, units, fee].join(","));
+      }
+    }
+    const url = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], {type: "text/csv"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sift-${pair}-${mount.id}-fills.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  mount.replaceChildren(table, button);
+}
+
+function init() {
+  const select = document.getElementById("crypto-pair");
+  if (!select) return;
+  const historical = document.getElementById("crypto-history");
+  const forward = document.getElementById("crypto-forward");
+  const status = document.getElementById("crypto-forward-status");
+  const source = document.getElementById("crypto-candles");
+  let runId = 0;
+
+  async function refresh() {
+    const id = ++runId;
+    const pair = select.value;
+    source.href = `data/crypto-paper/${pair}.csv`;
+    historical.textContent = "Loading historical candles…";
+    forward.replaceChildren();
+    status.textContent = "Checking for closed daily candles…";
+    let snapshot;
+    try {
+      const response = await fetch(source.href);
+      if (!response.ok) throw new Error("Snapshot unavailable");
+      snapshot = parseSnapshot(await response.text());
+      if (id !== runId) return;
+      renderResults(historical, strategies.map(({name, target}) =>
+        ({name, result: simulate(snapshot, HISTORICAL_START, target)})), pair);
+    } catch {
+      if (id !== runId) return;
+      historical.textContent = "Historical candles unavailable. Reload to retry.";
+      status.textContent = "Forward replay requires the historical candles for signal warm-up.";
+      return;
+    }
+    if (isoDay(Date.now()) <= FORWARD_START) {
+      status.textContent = "Waiting for the first forward daily candle to close (November 30 at 00:00 UTC).";
+      return;
+    }
+    try {
+      const recent = await fetchRecent(pair);
+      if (id !== runId) return;
+      const rows = snapshot.concat(recent);
+      const runs = strategies.map(({name, target}) =>
+        ({name, result: simulate(rows, FORWARD_START, target)}));
+      renderResults(forward, runs, pair);
+      status.textContent = `Forward paper replay through ${runs[0].result.end} UTC.`;
+    } catch {
+      if (id !== runId) return;
+      status.textContent = "Forward candles are unavailable or incomplete. Reload to retry.";
+    }
+  }
+
+  select.addEventListener("change", refresh);
+  refresh();
+}
+
+if (typeof document !== "undefined") init();
