@@ -69,17 +69,37 @@
         " Historical stats are left empty. This does not imply the bot is profitable.</p>";
     }
     var extra = bt.extra || {};
+    var is = bt.in_sample || extra.in_sample;
+    var oos = bt.out_of_sample || extra.out_of_sample;
+    var split = "";
+    if (is && is.cagr != null) {
+      split += "<p class=\"meta\">In-sample (" + esc(is.start) + " → " + esc(is.end) + "): CAGR " +
+        pct(is.cagr) + " · Sharpe " + (is.sharpe != null ? Number(is.sharpe).toFixed(2) : "—") +
+        " · Max DD " + pct(is.max_drawdown) + ".</p>";
+    }
+    if (oos && oos.cagr != null) {
+      split += "<p class=\"meta\">Out-of-sample (" + esc(oos.start) + " → " + esc(oos.end) + "): CAGR " +
+        pct(oos.cagr) + " · Sharpe " + (oos.sharpe != null ? Number(oos.sharpe).toFixed(2) : "—") +
+        " · Max DD " + pct(oos.max_drawdown) +
+        (oos.benchmark_btc_cagr != null ? " · BTC BH CAGR " + pct(oos.benchmark_btc_cagr) : "") +
+        (oos.benchmark_qqq_cagr != null ? " · QQQ BH CAGR " + pct(oos.benchmark_qqq_cagr) : "") +
+        ".</p>";
+    }
     return       "<p>Label: Historical backtest, not forward results. Holdout " +
       esc(bt.holdout_start || bt.start) + " → " + esc(bt.holdout_end || bt.end) +
       ". Source: " + esc(bt.data_source || "see META") + ".</p>" +
       "<p>" + (bt.cagr != null ? "CAGR " + pct(bt.cagr) : "CAGR —") +
+      " · Sharpe " + (bt.sharpe != null ? Number(bt.sharpe).toFixed(2) : "—") +
       " · Max DD " + pct(bt.max_drawdown) +
       (bt.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
+      " · Trades " + (bt.trades != null ? bt.trades : "—") +
+      " · Win rate " + (bt.win_rate != null ? (bt.win_rate * 100).toFixed(1) + "%" : "—") +
       " · Turnover " + (bt.turnover != null ? Number(bt.turnover).toFixed(2) : "—") +
       " · Fills " + (bt.fill_count != null ? bt.fill_count : (bt.trades != null ? bt.trades : "—")) +
       " · Benchmark gap " + pct(bt.benchmark_gap) +
       " · Doubled-cost return " + pct(bt.doubled_cost_total_return) +
       " · Doubled-cost max DD " + pct(bt.doubled_cost_max_drawdown) + ".</p>" +
+      split +
       (bt.vs_published_research ? "<p class=\"meta\">" + esc(bt.vs_published_research) + "</p>" : "");
   }
 
@@ -88,12 +108,16 @@
     var benchGap = s.benchmark_return == null || ret == null ? null : ret - s.benchmark_return;
     var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
     var chip = s.category === "Stock Strategy" ? "chip-stock" : "chip-bot";
+    var claims = s.claims_vs_reality
+      ? '<p class="meta"><strong>Claims vs reality:</strong> ' + esc(s.claims_vs_reality) + "</p>"
+      : "";
     return '<article class="bot-card" id="' + esc(s.id) + '">' +
       '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span><span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
       "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + esc(s.id) + " · " + esc(s.name) + "</a></h2>" +
       '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
-      '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward)</small></p>" +
+      '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward)</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
+      claims +
       '<dl class="bot-facts">' +
       "<div><dt>Exposure</dt><dd>" + (s.exposure == null ? "—" : (s.exposure * 100).toFixed(1) + "%") + "</dd></div>" +
       "<div><dt>Forward vs bench</dt><dd class=\"tone-" + tone(benchGap) + "\">" + (benchGap == null ? "—" : pct(benchGap)) + "</dd></div>" +
@@ -131,6 +155,7 @@
       '<p class="meta"><a href="' + esc(s.source) + '" rel="noopener">Source</a></p>' +
       "<h2>Why we picked this</h2><p>" + esc(s.why) + "</p>" +
       "<h2>Why this could fail</h2><p>" + esc(s.why_fail) + "</p>" +
+      (s.claims_vs_reality ? "<h2>Claims vs reality</h2><p>" + esc(s.claims_vs_reality) + "</p>" : "") +
       "<h2>Latest decision</h2>" + decisionBlock(s) +
       "<h2>Simulated fill log</h2>" + fillTable(s.fills) +
       "<h2>Historical backtest (not forward)</h2>" + histBlock(s) +

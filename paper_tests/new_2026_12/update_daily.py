@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Daily update for Dec 2026 viral-prompt paper experiments.
+
+Refreshes B-NEW-5 / S-NEW-5 forward marks, writes board.json, and merges into
+new_experiments_data.js alongside the Nov 2026 board (does not rewrite Nov
+ledgers, data.js inputs, or memescan/data).
+"""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+NOV = HERE.parent / "new_2026_11"
+sys.path.insert(0, str(HERE))
+
+from common import (  # noqa: E402
+    EXPERIMENT_LABEL,
+    FORWARD_START,
+    TODAY,
+    VIRAL_NOTE,
+    classify_status,
+    write_json,
+)
+from strategies_crypto import run_b_new_5  # noqa: E402
+from strategies_stock import run_s_new_5  # noqa: E402
+
+NY = ZoneInfo("America/New_York")
+
+
+def _days_running(as_of: str | None) -> int:
+    try:
+        mark = datetime.fromisoformat(str(as_of)).date() if as_of else TODAY
+    except ValueError:
+        mark = TODAY
+    return max(0, (mark - FORWARD_START).days)
+
+
+def _exposure_from_state(state: dict, equity: float) -> float:
+    if state.get("exposure") is not None:
+        try:
+            return float(state["exposure"])
+        except (TypeError, ValueError):
+            pass
+    if equity <= 0:
+        return 0.0
+    cash = float(state.get("cash") or 0)
+    if state.get("btc") or state.get("eth") or state.get("positions"):
+        if cash <= equity * 0.02:
+            return 1.0
+        return max(0.0, min(1.0, 1.0 - cash / equity))
+    shares = float(state.get("shares") or 0)
+    if shares > 0:
+        return max(0.0, min(1.0, 1.0 - cash / equity))
+    return 0.0 if cash >= equity * 0.98 else max(0.0, 1.0 - cash / equity)
+
+
+def _load_fills(folder: Path, limit: int = 12) -> list[dict]:
+    tp = folder / "forward" / "trades.csv"
+    if not tp.exists():
+        return []
+    lines = tp.read_text().strip().splitlines()
+    if len(lines) < 2:
+        return []
+    headers = lines[0].split(",")
+    rows = []
+    for line in lines[1:]:
+        parts = line.split(",")
+        if len(parts) < len(headers):
+            continue
+        rows.append(dict(zip(headers, parts)))
+    return rows[-limit:]
+
+
+def _forward_summary(folder: Path) -> dict:
+    state = json.loads((folder / "forward" / "state.json").read_text())
+    eq_path = folder / "forward" / "equity.csv"
+    rows = eq_path.read_text().strip().splitlines()
+    latest: dict = {}
+    if len(rows) >= 2:
+        headers = rows[0].split(",")
+        latest = dict(zip(headers, rows[-1].split(",")))
+    trades_lines: list[str] = []
+    tp = folder / "forward" / "trades.csv"
+    if tp.exists():
+        lines = tp.read_text().strip().splitlines()
+        trades_lines = lines[1:] if len(lines) > 1 else []
+    meta = json.loads((folder / "META.json").read_text())
+    stats = json.loads((folder / "backtest_stats.json").read_text())
+    equity = float(latest.get("equity") or 10000)
+    start_eq = 10000.0
+    ret = equity / start_eq - 1
+    vals = []
+    for line in rows[1:]:
+        parts = line.split(",")
+        if len(parts) >= 2:
+            try:
+                vals.append(float(parts[1]))
+            except ValueError:
+                pass
+    peak = start_eq
+    max_dd = 0.0
+    for v in vals:
+        peak = max(peak, v)
+        max_dd = min(max_dd, v / peak - 1 if peak else 0)
+    bench = None
+    bench_key = None
+    # Prefer primary benchmark column order
+    for k in ("benchmark_btc", "benchmark_qqq", "benchmark_50_50", "benchmark_spy"):
+        if k in latest and latest[k] not in (None, ""):
+            try:
+                bench = float(latest[k])
+                bench_key = k
+                break
+            except ValueError:
+                pass
+    if bench is None:
+        for k, v in latest.items():
+            if k.startswith("benchmark"):
+                try:
+                    bench = float(v)
+                    bench_key = k
+                    break
+                except ValueError:
+                    pass
+    bench_ret = (bench / start_eq - 1) if bench is not None else None
+    as_of = latest.get("date") or state.get("as_of")
+    exposure = _exposure_from_state(state, equity)
+    last_signal = state.get("last_signal")
+    if last_signal is None:
+        last_signal = "invested" if exposure >= 0.005 else "cash"
+    data_failure = state.get("data_failure")
+    status = state.get("status") or classify_status(
+        as_of=as_of,
+        exposure=exposure,
+        last_signal=last_signal,
+        data_failure=data_failure,
+        category=meta["category"] if meta["category"] != "Bot Strategy" else "Crypto Bot",
+    )
+    bt_over = bool(stats.get("over_10pct_dd"))
+    # User-facing breach badge: historical desk-limit breach counts (these trackers are not candidates).
+    over_dd = (max_dd < -0.10) or bt_over
+    awaiting_hist = bool(stats.get("awaiting_verified_historical_data"))
+    return {
+        "id": meta["id"],
+        "name": meta["name"],
+        "category": meta["category"],
+        "experiment_label": EXPERIMENT_LABEL,
+        "source": meta["source"],
+        "why": meta["why"],
+        "why_fail": meta["why_fail"],
+        "rules": meta["rules"],
+        "claims_vs_reality": meta.get("claims_vs_reality"),
+        "viral_prompt_check": True,
+        "forward_start": FORWARD_START.isoformat(),
+        "as_of": as_of,
+        "days_running": _days_running(as_of),
+        "equity": round(equity, 2),
+        "return": ret,
+        "benchmark_equity": bench,
+        "benchmark_return": bench_ret,
+        "benchmark_key": bench_key,
+        "beat_benchmark": (ret > bench_ret) if bench_ret is not None else None,
+        "max_drawdown": max_dd if vals else stats.get("max_drawdown"),
+        "over_10pct_dd": over_dd,
+        "forward_trades": len(trades_lines),
+        "exposure": round(exposure, 4),
+        "status": status,
+        "last_signal": last_signal,
+        "latest_decision": state.get("last_decision"),
+        "last_data_update": as_of,
+        "data_failure": data_failure,
+        "fills": _load_fills(folder),
+        "idle_cash_income": (
+            float(latest["idle_cash_income"])
+            if latest.get("idle_cash_income") not in (None, "")
+            else state.get("idle_cash_income") or 0.0
+        ),
+        "idle_cash_label": (
+            "Idle cash (BIL)"
+            if meta["category"] == "Stock Strategy"
+            else "Idle cash (USD, no T-bill on this rule)"
+        ),
+        "backtest": {
+            "cagr": stats.get("cagr"),
+            "sharpe": stats.get("sharpe"),
+            "deflated_sharpe": stats.get("deflated_sharpe"),
+            "max_drawdown": stats.get("max_drawdown"),
+            "trades": stats.get("trades"),
+            "fill_count": stats.get("fill_count"),
+            "turnover": stats.get("turnover"),
+            "win_rate": stats.get("win_rate"),
+            "average_trade": stats.get("average_trade"),
+            "time_in_market": stats.get("time_in_market"),
+            "over_10pct_dd": stats.get("over_10pct_dd"),
+            "crash_periods": stats.get("crash_periods"),
+            "label": stats.get("label"),
+            "start": stats.get("start"),
+            "end": stats.get("end"),
+            "holdout_start": stats.get("holdout_start"),
+            "holdout_end": stats.get("holdout_end"),
+            "data_source": stats.get("data_source"),
+            "awaiting_verified_historical_data": awaiting_hist,
+            "awaiting_reason": stats.get("reason") if awaiting_hist else None,
+            "benchmark_gap": stats.get("benchmark_gap"),
+            "in_sample": stats.get("in_sample"),
+            "out_of_sample": stats.get("out_of_sample"),
+            "extra": {
+                k: stats[k]
+                for k in stats
+                if k.startswith("benchmark")
+                or k.startswith("comparison")
+                or k in ("in_sample", "out_of_sample", "fill_count", "turnover")
+            },
+        },
+        "equity_curve": [
+            {"date": line.split(",")[0], "equity": float(line.split(",")[1])}
+            for line in rows[1:]
+            if len(line.split(",")) >= 2
+        ],
+        "state": state,
+    }
+
+
+def main() -> int:
+    print(f"Dec 2026 viral-prompt update {TODAY.isoformat()} — {EXPERIMENT_LABEL}")
+    runners = [
+        ("S-NEW-5", run_s_new_5),
+        ("B-NEW-5", run_b_new_5),
+    ]
+    results = []
+    for sid, fn in runners:
+        print(f"  running {sid}…")
+        try:
+            out = fn()
+            print(
+                f"    forward equity={out['forward'].get('equity')} "
+                f"backtest CAGR={out['stats'].get('cagr')} "
+                f"maxDD={out['stats'].get('max_drawdown')}"
+            )
+            results.append(_forward_summary(HERE / sid))
+        except Exception as err:
+            print(f"    FAILED {sid}: {err}", file=sys.stderr)
+            if (HERE / sid / "forward" / "state.json").exists():
+                try:
+                    summary = _forward_summary(HERE / sid)
+                    summary["status"] = "Data stale"
+                    summary["data_failure"] = str(err)
+                    results.append(summary)
+                    continue
+                except Exception:
+                    pass
+            raise
+
+    board = {
+        "generated_at": datetime.now(NY).isoformat(),
+        "experiment_label": EXPERIMENT_LABEL,
+        "forward_start": FORWARD_START.isoformat(),
+        "viral_note": VIRAL_NOTE,
+        "cost_note": "Viral-prompt trackers use the same 1.5× desk fee/slippage as Nov tests. Crypto cash earns 0; stock cash earns BIL.",
+        "dd_limit": 0.10,
+        "strategies": results,
+    }
+    write_json(HERE / "board.json", board)
+
+    # Merge with Nov board so the site keeps all new experiments.
+    nov_board_path = NOV / "board.json"
+    merged_strategies = []
+    desk_bot = None
+    nov_meta = {}
+    if nov_board_path.exists():
+        nov = json.loads(nov_board_path.read_text())
+        merged_strategies.extend(nov.get("strategies") or [])
+        desk_bot = nov.get("desk_bot_existing")
+        nov_meta = {
+            "nov_experiment_label": nov.get("experiment_label"),
+            "nov_forward_start": nov.get("forward_start"),
+        }
+    # Drop any accidental ID collisions (December wins only for its own IDs).
+    dec_ids = {s["id"] for s in results}
+    merged_strategies = [s for s in merged_strategies if s["id"] not in dec_ids]
+    merged_strategies.extend(results)
+
+    site = {
+        "generated_at": datetime.now(NY).isoformat(),
+        "experiment_label": EXPERIMENT_LABEL,
+        "forward_start": FORWARD_START.isoformat(),
+        "viral_note": VIRAL_NOTE,
+        "cost_note": (
+            "New tests use 1.5× the desk's usual fee/slippage. Idle cash earns BIL where the rules allow. "
+            + VIRAL_NOTE
+        ),
+        "dd_limit": 0.10,
+        "ranking_note": "Vol-targeted trend b1/b2 variants are excluded from all rankings. Viral-prompt Dec trackers are not candidates for real money.",
+        "strategies": merged_strategies,
+        "desk_bot_existing": desk_bot,
+        **nov_meta,
+    }
+    js = (
+        "/* Generated by paper_tests/new_2026_12/update_daily.py — merges Nov + Dec experiments. */\n"
+        "window.NEW_EXPERIMENTS = " + json.dumps(site, indent=1) + ";\n"
+    )
+    (ROOT / "new_experiments_data.js").write_text(js)
+    print(f"Wrote board.json and merged new_experiments_data.js ({len(merged_strategies)} strategies)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

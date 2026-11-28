@@ -6,6 +6,10 @@ cd "$(dirname "$0")"
 if [[ -f paper_tests/new_2026_11/update_daily.py ]]; then
   python3 paper_tests/new_2026_11/update_daily.py || echo "new_2026_11 update skipped (non-fatal)" >&2
 fi
+# Refresh Dec 2026 viral-prompt trackers and merge into new_experiments_data.js.
+if [[ -f paper_tests/new_2026_12/update_daily.py ]]; then
+  python3 paper_tests/new_2026_12/update_daily.py || echo "new_2026_12 update skipped (non-fatal)" >&2
+fi
 # Keep the last snapshot when the market data providers are unavailable.
 python3 tools/refresh_markets.py || echo 'Market snapshot refresh skipped (non-fatal)' >&2
 python3 build_data.py
