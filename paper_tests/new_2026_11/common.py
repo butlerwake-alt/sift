@@ -415,6 +415,7 @@ def append_trade(path: Path, row: dict) -> None:
 class StrategyMeta:
     id: str
     name: str
+    display_name: str
     category: str  # Stock Strategy | Crypto Bot
     source: str
     why: str

@@ -7,6 +7,11 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+  function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
+  function nameWithId(s) {
+    var id = s && s.id;
+    return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
+  }
   function pct(v) {
     if (v == null || !isFinite(v)) return "—";
     var sign = v > 0.00005 ? "+" : v < -0.00005 ? "−" : "";
@@ -40,7 +45,7 @@
     return '<article class="paper-bot-home-card">' +
       '<div class="bot-card-top"><span class="exp-label">New experiment</span>' + vBadge +
       '<span class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</span></div>" +
-      "<h3><a href=\"" + href + "\">" + esc(s.id) + " · " + esc(s.name) + "</a></h3>" +
+      "<h3><a href=\"" + href + "\">" + nameWithId(s) + "</a></h3>" +
       '<p class="bot-ret tone-' + tone(s.return) + '">' + money(s.equity) +
       " <small>(" + pct(s.return) + " forward)</small></p>" +
       '<dl class="bot-facts">' +

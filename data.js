@@ -191,7 +191,8 @@ const SIFT = {
    "isNew": false,
    "rank": 1,
    "prevRank": 18,
-   "rankMove": 17
+   "rankMove": 17,
+   "display_name": "Nasdaq Social Five"
   },
   {
    "n": 14,
@@ -367,7 +368,8 @@ const SIFT = {
    "isNew": false,
    "rank": 2,
    "prevRank": 1,
-   "rankMove": -1
+   "rankMove": -1,
+   "display_name": "Calm Leader Dip"
   },
   {
    "n": 17,
@@ -540,7 +542,8 @@ const SIFT = {
    "isNew": false,
    "rank": 3,
    "prevRank": 14,
-   "rankMove": 11
+   "rankMove": 11,
+   "display_name": "Regime Playbook"
   },
   {
    "n": 1,
@@ -765,7 +768,8 @@ const SIFT = {
    "isNew": false,
    "rank": 4,
    "prevRank": 2,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Scale-In Momentum"
   },
   {
    "n": 5,
@@ -997,7 +1001,8 @@ const SIFT = {
    "isNew": false,
    "rank": 5,
    "prevRank": 3,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Bot-Wars Breakout"
   },
   {
    "n": 6,
@@ -1236,7 +1241,8 @@ const SIFT = {
    "isNew": false,
    "rank": 6,
    "prevRank": 4,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "500-Day Halving"
   },
   {
    "n": 15,
@@ -1459,7 +1465,8 @@ const SIFT = {
    "isNew": false,
    "rank": 7,
    "prevRank": 5,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Gated Coin Breakout"
   },
   {
    "n": 16,
@@ -1683,7 +1690,8 @@ const SIFT = {
    "isNew": false,
    "rank": 8,
    "prevRank": 6,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "BTC-Gated Top Three"
   },
   {
    "n": 19,
@@ -1849,7 +1857,8 @@ const SIFT = {
    "isNew": false,
    "rank": 9,
    "prevRank": 7,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Gayed Chip 3x"
   },
   {
    "n": 22,
@@ -2075,7 +2084,8 @@ const SIFT = {
    "isNew": false,
    "rank": 10,
    "prevRank": 8,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Vol-Scaled Coin Trend"
   },
   {
    "n": 23,
@@ -2301,7 +2311,8 @@ const SIFT = {
    "isNew": false,
    "rank": 11,
    "prevRank": 9,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Up-Day Burst"
   },
   {
    "n": 24,
@@ -2526,7 +2537,8 @@ const SIFT = {
    "isNew": false,
    "rank": 12,
    "prevRank": 10,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Year-High Coins"
   },
   {
    "n": 25,
@@ -2751,7 +2763,8 @@ const SIFT = {
    "isNew": false,
    "rank": 13,
    "prevRank": 11,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Coin Squeeze Break"
   },
   {
    "n": 26,
@@ -2977,7 +2990,8 @@ const SIFT = {
    "isNew": false,
    "rank": 14,
    "prevRank": 12,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Weekly Coin Pulse"
   },
   {
    "n": 4,
@@ -3209,7 +3223,8 @@ const SIFT = {
    "isNew": false,
    "rank": 15,
    "prevRank": 13,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Reddit EMA Cross"
   },
   {
    "n": 11,
@@ -3382,7 +3397,8 @@ const SIFT = {
    "isNew": false,
    "rank": 16,
    "prevRank": 15,
-   "rankMove": -1
+   "rankMove": -1,
+   "display_name": "Stock Turtle Breakout"
   },
   {
    "n": 12,
@@ -3555,7 +3571,8 @@ const SIFT = {
    "isNew": false,
    "rank": 17,
    "prevRank": 17,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "Stock Squeeze Break"
   },
   {
    "n": 10,
@@ -3821,7 +3838,8 @@ const SIFT = {
    "isNew": false,
    "rank": 18,
    "prevRank": 16,
-   "rankMove": -2
+   "rankMove": -2,
+   "display_name": "Nine-EMA VWAP"
   },
   {
    "n": 20,
@@ -3989,7 +4007,8 @@ const SIFT = {
    "isNew": false,
    "rank": 19,
    "prevRank": 19,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "Residual Top Ten"
   },
   {
    "n": 13,
@@ -4211,7 +4230,8 @@ const SIFT = {
    "isNew": false,
    "rank": 20,
    "prevRank": 20,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "Bitcoin 200-Day"
   },
   {
    "n": 21,
@@ -4379,7 +4399,8 @@ const SIFT = {
    "isNew": false,
    "rank": 21,
    "prevRank": 21,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "TQQQ Range Dip"
   },
   {
    "n": 18,
@@ -4545,7 +4566,8 @@ const SIFT = {
    "isNew": false,
    "rank": 22,
    "prevRank": 22,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "Gayed Nasdaq 3x"
   },
   {
    "n": 8,
@@ -4738,7 +4760,8 @@ const SIFT = {
    "isNew": false,
    "rank": 23,
    "prevRank": 23,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "S&P Deep Dip"
   },
   {
    "n": 2,
@@ -4979,7 +5002,8 @@ const SIFT = {
    "isNew": false,
    "rank": 24,
    "prevRank": 24,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "Crypto Z-Dip"
   },
   {
    "n": 3,
@@ -5219,7 +5243,8 @@ const SIFT = {
    "isNew": false,
    "rank": 25,
    "prevRank": 25,
-   "rankMove": 0
+   "rankMove": 0,
+   "display_name": "Band Bounce"
   },
   {
    "n": 7,
@@ -5255,7 +5280,8 @@ const SIFT = {
    },
    "rank": null,
    "prevRank": null,
-   "rankMove": null
+   "rankMove": null,
+   "display_name": "Terpin Four Seasons"
   }
  ],
  "regime": {

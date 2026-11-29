@@ -3,6 +3,23 @@ function money(value) {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+function displayName(s) {
+  return (s && (s.display_name || s.name)) || "";
+}
+
+function strategyIdLabel(s) {
+  if (!s) return "";
+  if (s.id) return String(s.id);
+  if (s.n != null) return String(s.n).padStart(2, "0");
+  if (s.key) return String(s.key);
+  return "";
+}
+
+function nameWithId(s) {
+  const id = strategyIdLabel(s);
+  return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
+}
+
 function shortDate(iso) {
   const [year, month, day] = iso.split("-").map(Number);
   const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -59,7 +76,7 @@ function drawChart(host, strategy, options = {}) {
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("role", "img");
   const labelBits = series.map((item) => item.name + " " + item.points.map((point) => shortDate(point.date) + " " + money(point.equity)).join(" to "));
-  svg.setAttribute("aria-label", strategy.name + ". " + labelBits.join(". "));
+  svg.setAttribute("aria-label", displayName(strategy) + ". " + labelBits.join(". "));
   const x = (point) => {
     const key = stamp(point);
     if (dates.length < 2) return pad.l + (width - pad.l - pad.r) / 2;
@@ -278,7 +295,7 @@ function renderHero() {
     .sort((a, b) => b.r.pct - a.r.pct || a.s.n - b.s.n);
   const best = ranked[0];
   const bestHtml = best
-    ? `<a href="strategy.html?n=${best.s.n}">${esc(best.s.name)}</a> <b class="tone-${best.r.tone}">${esc(best.r.figure)}</b>`
+    ? `<a href="strategy.html?n=${best.s.n}">${nameWithId(best.s)}</a> <b class="tone-${best.r.tone}">${esc(best.r.figure)}</b>`
     : "—";
   host.innerHTML = `
     <div><dt>Strategies</dt><dd>${SIFT.strategies.length} <small>(${live} running)</small></dd></div>
@@ -331,7 +348,7 @@ function leaderboardRows() {
     const r = resultOf(s);
     const b = benchPctOf(s);
     return {
-      s, r, name: s.name, market: marketOf(s), pct: r.pct, delta: r.delta,
+      s, r, name: displayName(s), market: marketOf(s), pct: r.pct, delta: r.delta,
       dd: s.planned ? null : maxDrawdownOf(s),
       wr: s.planned ? null : winRateOf(s),
       days: s.planned ? null : dayCount(s.start, s.asOf),
@@ -357,7 +374,7 @@ function renderTopStrategies() {
     const wrText = x.wr == null || !Number.isFinite(x.wr) ? "—" : (x.wr.toFixed(x.wr % 1 ? 1 : 0) + "%");
     return `<a class="top-card tone-${t}" href="strategy.html?n=${x.s.n}">
       <span class="top-card-rank">#${i + 1}${x.s.rank ? " · board " + x.s.rank : ""}</span>
-      <h3 class="top-card-name">${esc(x.s.name)}</h3>
+      <h3 class="top-card-name">${nameWithId(x.s)}</h3>
       <div class="top-card-ret tone-${t}">${signedPct(x.pct)}</div>
       ${pathSpark(x.s.points, t)}
       <div class="top-card-meta">
@@ -400,7 +417,7 @@ function renderLeaderboard() {
   }).join("");
   const body = rows.map((x) => `<tr class="${x.s.stale ? "is-stale" : ""}">
       <td class="num-col col-rank rank-col">${x.rank || "—"}${rankMoveHtml(x.s)}</td>
-      <th scope="row" class="col-name"><a href="strategy.html?n=${x.s.n}"><span class="lb-n">${String(x.s.n).padStart(2, "0")}</span> ${esc(x.s.name)}</a>${x.s.label ? " " + labelChip(x.s) : ""}${x.s.isNew ? ' <span class="chip chip-new">New</span>' : ""}<span class="lb-sub">${esc(x.s.category)} · ${x.s.start ? shortDate(x.s.start) + " – " + shortDate(x.s.asOf) : "Not started"}${x.s.stale ? " · stale" : ""}</span></th>
+      <th scope="row" class="col-name"><a href="strategy.html?n=${x.s.n}">${nameWithId(x.s)}</a>${x.s.label ? " " + labelChip(x.s) : ""}${x.s.isNew ? ' <span class="chip chip-new">New</span>' : ""}<span class="lb-sub">${esc(x.s.category)} · ${x.s.start ? shortDate(x.s.start) + " – " + shortDate(x.s.asOf) : "Not started"}${x.s.stale ? " · stale" : ""}</span></th>
       <td class="num-col col-ret ${tone(x.pct)}">${x.pct == null ? "Not started" : `<span class="ret-num num-mono">${signedPct(x.pct)}</span>`}${earlyFlag(x.days)}</td>
       <td class="num-col col-wr">${winRateHtml(x.wr)}</td>
       <td class="num-col col-dd">${x.dd == null ? "—" : (x.dd > -0.005 ? "0.00%" : signedPct(x.dd))}${x.dd < -10 ? '<span class="lb-sub tone-down">Beyond 10% limit</span>' : ""}</td>
@@ -449,7 +466,7 @@ function renderBacktestBoard() {
       const windowText = (view.startDate && view.endDate) ? isoLong(view.startDate) + " – " + isoLong(view.endDate) : "Window recorded on the curve";
       return `<a class="bt-mini" href="strategy.html?n=${rec.n}#backtest">
         <span class="bt-banner">BACKTEST</span>
-        <strong>${esc(rec.name)}</strong>
+        <strong>${nameWithId((SIFT.strategies || []).find((s) => s.n === rec.n) || rec)}</strong>
         <span class="figure ${toneClass(view.returnPct)}">${btPct(view.returnPct)}</span>
         ${pathSpark(view.strat, toneName)}
         <span class="meta">${esc(windowText)}${partial.has(rec.n) ? " · partial window" : ""}</span>
@@ -478,7 +495,7 @@ function renderBoard() {
     toggle.className = "row-toggle";
     toggle.setAttribute("aria-expanded", "false");
     const rankLabel = strategy.rank ? "#" + strategy.rank : "—";
-    toggle.innerHTML = `<span class="row-rank">${rankLabel}${rankMoveHtml(strategy)}</span><span class="row-name">${esc(strategy.name)}</span><span class="row-pnl tone-${result.tone}">${esc(result.figure)}</span><span class="fold-chevron" aria-hidden="true"></span>`;
+    toggle.innerHTML = `<span class="row-rank">${rankLabel}${rankMoveHtml(strategy)}</span><span class="row-name">${nameWithId(strategy)}</span><span class="row-pnl tone-${result.tone}">${esc(result.figure)}</span><span class="fold-chevron" aria-hidden="true"></span>`;
     const link = document.createElement("a");
     link.className = "card tone-" + result.tone;
     link.href = "strategy.html?n=" + strategy.n;
@@ -493,7 +510,7 @@ function renderBoard() {
     const rankBadge = strategy.rank ? `<span class="rank-badge" title="Rank by forward return">#${strategy.rank}${rankMoveHtml(strategy)}${strategy.isNew ? '<em>New</em>' : ""}</span>` : `<span class="rank-badge rank-none">Not ranked</span>`;
     top.innerHTML = `<span class="num">${rankBadge}${String(strategy.n).padStart(2, "0")} · ${strategy.category}</span>${strategy.label ? labelChip(strategy) : `<span class="tag">${strategy.tag}</span>`}`;
     const title = document.createElement("h2");
-    title.textContent = strategy.name;
+    title.innerHTML = nameWithId(strategy);
     const plain = document.createElement("p");
     plain.className = "plain";
     plain.textContent = strategy.plain;
@@ -555,15 +572,15 @@ function renderBoard() {
     book.innerHTML = `
       <h2 class="fold-dup">Paper balances</h2>
       <article class="tone-${bookTone}"><span>${priced.length} paper balances</span><strong>${money(sum)}</strong><p>${signedMoney(sum - base)} · ${signedPct(bookPct)} from ${money(base)}. SEASONS is not started. The day-trade line uses its primary account.</p></article>
-      <article class="tone-${best.result.tone}"><span>Best recorded</span><strong>${best.result.figure}</strong><p>${best.item.name}. ${signedMoney(best.result.delta)}.</p></article>
-      <article class="tone-${worst.result.tone}"><span>Worst recorded</span><strong>${worst.result.figure}</strong><p>${worst.item.name}. ${signedMoney(worst.result.delta)}.</p></article>`;
+      <article class="tone-${best.result.tone}"><span>Best recorded</span><strong>${best.result.figure}</strong><p>${displayName(best.item)}. ${signedMoney(best.result.delta)}.</p></article>
+      <article class="tone-${worst.result.tone}"><span>Worst recorded</span><strong>${worst.result.figure}</strong><p>${displayName(worst.item)}. ${signedMoney(worst.result.delta)}.</p></article>`;
   }
   if (ladder) {
     const scale = 8;
     const rows = ranked.map(({ item, result }) => {
       const width = Math.min(50, Math.abs(result.pct) / scale * 50);
       const left = result.pct >= 0 ? 50 : 50 - width;
-      return `<li><span class="who">${String(item.n).padStart(2, "0")} ${item.name}</span><span class="track"><i style="left:${left}%;width:${width}%;background:${item.color}"></i></span><b class="tone-${result.tone}">${result.figure}</b></li>`;
+      return `<li><span class="who">${nameWithId(item)}</span><span class="track"><i style="left:${left}%;width:${width}%;background:${item.color}"></i></span><b class="tone-${result.tone}">${result.figure}</b></li>`;
     }).join("");
     ladder.innerHTML = `<h2 class="fold-dup">Recorded change from the start</h2><ol>${rows}</ol>`;
   }
@@ -575,7 +592,7 @@ function renderBoard() {
     cell.innerHTML = `<div class="slot-top"><span class="num">${slot}</span><span class="tag">Open</span></div><h2>Room for a later test</h2><div class="empty-plot">Empty on purpose. A new strategy can be added here.</div>`;
     board.append(cell);
   }
-  if (best) setSum("leaderboard-sum", "#" + (best.item.rank || "—") + " " + best.item.name + " " + best.result.figure);
+  if (best) setSum("leaderboard-sum", "#" + (best.item.rank || "—") + " " + displayName(best.item) + " " + best.result.figure);
   setSum("board-sum", SIFT.strategies.length + " strategies");
   if (SIFT.regime) {
     const parts = [];
@@ -643,7 +660,7 @@ function renderRegime() {
   const rows = SIFT.strategies.filter((s) => s.regime && s.label);
   const best = rows.filter((s) => regimeFitToday(s) === "best");
   const sit = rows.filter((s) => regimeFitToday(s) === "sit");
-  const list = (items) => items.length ? items.map((s) => `<a href="strategy.html?n=${s.n}">${String(s.n).padStart(2, "0")} ${s.name}</a>`).join(" · ") : "None";
+  const list = (items) => items.length ? items.map((s) => `<a href="strategy.html?n=${s.n}">${nameWithId(s)}</a>`).join(" · ") : "None";
   host.innerHTML = `<h2 class="fold-dup">Current market regime</h2>
     <p class="regime-intro">What kind of market are we in today? Each strategy works best in some conditions and steps aside in others. This label is worked out each day from closing prices for stocks (SPY) and crypto (BTC).</p>
     <div class="regime-grid">${pill("stock", "Stocks · SPY", "stocks")}${pill("crypto", "Crypto · BTC", "crypto")}</div>
@@ -818,7 +835,7 @@ function copyPack(strategy) {
     <div class="why-box"><p><b>How to paper-trade this yourself.</b> ${esc(how)}</p></div>
     <p class="disclaimer-line">${esc(COPY_DISCLAIMER)}</p>`;
   const text = [
-    "SIFT strategy " + String(strategy.n).padStart(2, "0") + " — " + strategy.name,
+    "SIFT strategy " + String(strategy.n).padStart(2, "0") + " — " + displayName(strategy),
     COPY_DISCLAIMER,
     "",
     stepText("What it trades", trades),
@@ -863,7 +880,7 @@ function renderStrategy() {
     return;
   }
   renderStamp();
-  document.title = strategy.name + " · SIFT";
+  document.title = displayName(strategy) + " · SIFT";
   const result = resultOf(strategy);
   const daysLive = strategy.planned ? null : dayCount(strategy.start, strategy.asOf);
   const plot = strategy.planned ? `<div class="empty-plot">Not launched. No marks to plot.</div>` : `<div class="plot" id="detail-plot"></div>`;
@@ -872,7 +889,7 @@ function renderStrategy() {
   root.innerHTML = `
     <p class="eyebrow">Strategy ${String(strategy.n).padStart(2, "0")} · ${esc(strategy.category)}</p>
     ${strategy.label ? `<p class="chip-row">${labelChip(strategy)}</p>` : ""}
-    <h1>${esc(strategy.name)}</h1>
+    <h1>${nameWithId(strategy)}</h1>
     <p class="lede">${esc(strategy.plain)}</p>
     ${foldBlock("forward", "strategy", "Forward paper results", result.figure + " · " + result.word + (daysLive != null && daysLive < 90 ? " · too early to tell" : ""), `
       <section class="result-block forward-block" aria-labelledby="forward-heading">
@@ -1249,7 +1266,7 @@ function mountBacktest(strategy) {
       drawBacktestChart(panel.querySelector(".bt-plot"), view.strat, view.bench || [], {
         stratColor,
         benchColor,
-        label: strategy.name + ". " + view.summary + (view.benchName ? " Dashed line is " + view.benchName + ", also rebased to $10,000." : "")
+        label: displayName(strategy) + ". " + view.summary + (view.benchName ? " Dashed line is " + view.benchName + ", also rebased to $10,000." : "")
       });
     };
     list.addEventListener("click", (event) => {
@@ -1658,16 +1675,16 @@ function positionDetail(strategy, cell) {
     const extra = [];
     if (cell.note) extra.push(cell.note);
     if (cell.queued && cell.queued.length) extra.push("queued for the next close: " + cell.queued.join(", "));
-    return strategy.name + " · Cash · " + pctText + mark + (extra.length ? " · " + extra.join(" · ") : "") + ". Nothing is held at this mark. The percent is the account, not an open position.";
+    return displayName(strategy) + " · Cash · " + pctText + mark + (extra.length ? " · " + extra.join(" · ") : "") + ". Nothing is held at this mark. The percent is the account, not an open position.";
   }
   if (cell.kind === "symbol") {
-    return strategy.name + " · " + cell.symbol + " · " + pctText + mark + ". That percent is the whole account’s paper return. Each position’s own unrealized change is not in the published data.";
+    return displayName(strategy) + " · " + cell.symbol + " · " + pctText + mark + ". That percent is the whole account’s paper return. Each position’s own unrealized change is not in the published data.";
   }
   if (cell.kind === "open") {
-    return strategy.name + " · " + cell.count + " positions open · " + pctText + mark + ". The published note does not name the symbols or each position’s percent.";
+    return displayName(strategy) + " · " + cell.count + " positions open · " + pctText + mark + ". The published note does not name the symbols or each position’s percent.";
   }
-  if (cell.kind === "idle") return strategy.name + " · Not started. No paper account yet.";
-  return strategy.name + " · Holdings not listed · " + pctText + mark + ".";
+  if (cell.kind === "idle") return displayName(strategy) + " · Not started. No paper account yet.";
+  return displayName(strategy) + " · Holdings not listed · " + pctText + mark + ".";
 }
 function renderPositions() {
   const host = document.getElementById("positions-mount");
@@ -1685,7 +1702,7 @@ function renderPositions() {
     }).join("");
     const figure = strategy.planned || pct == null ? "—" : signedPct(pct);
     return `<div class="heat-row">
-      <a class="heat-who" href="strategy.html?n=${strategy.n}"><span class="num">${String(strategy.n).padStart(2, "0")}</span><span class="heat-name">${esc(strategy.name)}</span><b class="tone-${tone}">${figure}</b></a>
+      <a class="heat-who" href="strategy.html?n=${strategy.n}"><span class="heat-name">${nameWithId(strategy)}</span><b class="tone-${tone}">${figure}</b></a>
       <div class="heat-cells">${buttons}</div>
     </div>`;
   }).join("");

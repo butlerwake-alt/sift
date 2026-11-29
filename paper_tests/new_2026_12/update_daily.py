@@ -149,6 +149,7 @@ def _forward_summary(folder: Path) -> dict:
     return {
         "id": meta["id"],
         "name": meta["name"],
+        "display_name": meta.get("display_name") or meta["name"],
         "category": meta["category"],
         "experiment_label": EXPERIMENT_LABEL,
         "source": meta["source"],

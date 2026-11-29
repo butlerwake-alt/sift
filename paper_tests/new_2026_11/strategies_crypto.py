@@ -38,6 +38,7 @@ def run_b_new_1() -> dict:
     meta = StrategyMeta(
         id="B-NEW-1",
         name="BTC/ETH Monthly Rotation Bot",
+        display_name="BTC-ETH Rotator",
         category="Crypto Bot",
         source="https://myprofitfactor.com/en/crypto/btc-eth-momentum-rotation-strategy/",
         why="Simple relative-strength rotation between the two largest coins. Frozen 90-day lookback and monthly cadence; no search.",
@@ -212,6 +213,7 @@ def run_b_new_2() -> dict:
     meta = StrategyMeta(
         id="B-NEW-2",
         name="Cash-and-Carry Bot (BTC, 1x hedged)",
+        display_name="Funding Carry Hedge",
         category="Crypto Bot",
         source="https://www.investwealth.com/learn/guides/crypto-basis-trade",
         why="Harvests perpetual funding while staying roughly delta-neutral at 1x. Frozen hedge band 90–110%; no leverage beyond the 1x short hedge.",
@@ -374,6 +376,7 @@ def run_b_new_3() -> dict:
     meta = StrategyMeta(
         id="B-NEW-3",
         name="Spot Grid Bot (BTC, frozen)",
+        display_name="Frozen BTC Grid",
         category="Crypto Bot",
         source="https://edgoro.com/blog/grid-trading-bot-bitcoin-backtest",
         why="Frozen geometric grid tests whether range-bound BTC months can harvest mean reversion without discretionary tweaks.",
@@ -551,6 +554,7 @@ def run_b_new_4() -> dict:
     meta = StrategyMeta(
         id="B-NEW-4",
         name="BTC/ETH Band Rebalance",
+        display_name="Fifty-Fifty Band",
         category="Crypto Bot",
         source="https://corporate.vanguard.com/content/dam/corp/research/pdf/rational_rebalancing_analytical_approach_to_multiasset_portfolio_rebalancing.pdf",
         why="Allocation-control test: does a 40/60 band around a 50/50 BTC–ETH book change exposure, turnover, and risk versus letting weights drift or rebalancing on a calendar? Rules frozen from the band-rebalancing idea before inspecting results.",

@@ -315,11 +315,16 @@ def main():
 
     # 'why' (the original backtest that led to the pick) is REQUIRED for every strategy and always comes from template.json,
     # so it survives regeneration and the stale-record fallback. See README.md.
+    # 'display_name' is the short public label; also always from template.json (same survival rule).
     why = {x["n"]: x.get("why") for x in tpl["strategies"]}
+    display_names = {x["n"]: x.get("display_name") for x in tpl["strategies"]}
     for s in strategies:
         s["why"] = why.get(s["n"])
         if not (isinstance(s["why"], dict) and s["why"].get("text")):
             raise SystemExit("template.json strategy {} is missing the required 'why' field".format(s["n"]))
+        s["display_name"] = display_names.get(s["n"])
+        if not (isinstance(s["display_name"], str) and s["display_name"].strip()):
+            raise SystemExit("template.json strategy {} is missing the required 'display_name' field".format(s["n"]))
 
     # ---------- ranking: best to worst by forward return since each strategy's own start; recomputed every build ----------
     data_day_r = max(s["asOf"] for s in strategies if s.get("asOf"))

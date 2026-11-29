@@ -245,6 +245,7 @@ def run_s_new_5() -> dict:
     meta = StrategyMeta(
         id="S-NEW-5",
         name="QQQ 200-day band (unlevered)",
+        display_name="QQQ Trend Band",
         category="Stock Strategy",
         source="https://x.com/TbDoNotFomo/status/2125745724981973154",
         why="A popular 200-day trend filter, shown here without the leverage used in the X post. It tests whether a simple trend filter cuts drawdown.",
@@ -616,6 +617,7 @@ def run_s_new_6() -> dict:
     meta = StrategyMeta(
         id="S-NEW-6",
         name="Williams %R(2) Dip (SPY)",
+        display_name="Williams Dip Claim",
         category="Stock Strategy",
         source="https://x.com/i/status/2122298651984740525",
         why=(

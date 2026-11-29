@@ -7,6 +7,11 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+  function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
+  function nameWithId(s) {
+    var id = s && s.id;
+    return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
+  }
   function pct(v) {
     if (v == null || !isFinite(v)) return "—";
     var sign = v > 0.00005 ? "+" : v < -0.00005 ? "−" : "";
@@ -126,7 +131,7 @@
     var note = s.note ? '<p class="meta">' + esc(s.note) + "</p>" : "";
     return '<article class="bot-card" id="' + esc(s.id) + '">' +
       '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span>' + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
-      "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + esc(s.id) + " · " + esc(s.name) + "</a></h2>" +
+      "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + nameWithId(s) + "</a></h2>" +
       '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
       '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward)</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
@@ -182,7 +187,7 @@
     return '<article class="bot-detail">' +
       '<p><a class="back" href="bots.html">← All paper bots</a></p>' +
       '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span>' + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
-      "<h1>" + esc(s.id) + " · " + esc(s.name) + "</h1>" +
+      "<h1>" + nameWithId(s) + "</h1>" +
       '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
       '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward paper)</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
@@ -210,7 +215,7 @@
   function deskCard(desk) {
     return '<article class="bot-card bot-card-existing">' +
       '<div class="bot-card-top"><span class="chip chip-existing">Desk Paper Bot (existing)</span></div>' +
-      "<h2>" + esc(desk.name) + "</h2>" +
+      "<h2>" + nameWithId(desk) + "</h2>" +
       "<p class=\"meta\">" + esc(desk.experiment_label) + "</p>" +
       "<p>" + esc(desk.note) + "</p>" +
       "<p class=\"meta\">Available on this host: " + (desk.available ? "yes" : "no") + ". Excluded from rankings: yes (" + esc(desk.reason_excluded) + ").</p>" +

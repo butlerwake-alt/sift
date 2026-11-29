@@ -12,10 +12,12 @@ const average = (closes, i, length) =>
 export const strategies = [
   {
     name: "60-day momentum",
+    display_name: "Sixty-Day Coin Trend",
     target: (closes, i) => closes[i] > closes[i - 60],
   },
   {
     name: "Trend-filtered pullback",
+    display_name: "Uptrend Coin Dip",
     target(closes, i, holding) {
       const close = closes[i];
       const short = average(closes, i, 20);
@@ -24,6 +26,8 @@ export const strategies = [
     },
   },
 ];
+
+const displayName = (s) => s.display_name || s.name;
 
 const isoDay = timestamp => new Date(timestamp).toISOString().slice(0, 10);
 
@@ -124,11 +128,11 @@ function renderResults(mount, runs, pair) {
   const table = document.createElement("table");
   table.innerHTML = "<thead><tr><th scope='col'>Strategy</th><th scope='col'>Return</th><th scope='col'>Buy &amp; hold</th><th scope='col'>Max drawdown</th><th scope='col'>Fills</th><th scope='col'>Position</th></tr></thead>";
   const body = table.createTBody();
-  runs.forEach(({name, result}) => {
+  runs.forEach(({name, display_name, result}) => {
     const row = body.insertRow();
     const label = document.createElement("th");
     label.scope = "row";
-    label.textContent = name;
+    label.innerHTML = `${displayName({name, display_name})}<span class="strat-id">${name}</span>`;
     row.append(label);
     const position = result.halted
       ? (result.position === "Long" ? "Exit at next open" : "Halted in cash")
@@ -179,8 +183,8 @@ function init() {
       if (!response.ok) throw new Error("Snapshot unavailable");
       snapshot = parseSnapshot(await response.text());
       if (id !== runId) return;
-      renderResults(historical, strategies.map(({name, target}) =>
-        ({name, result: simulate(snapshot, HISTORICAL_START, target)})), pair);
+      renderResults(historical, strategies.map(({name, display_name, target}) =>
+        ({name, display_name, result: simulate(snapshot, HISTORICAL_START, target)})), pair);
     } catch {
       if (id !== runId) return;
       historical.textContent = "Historical candles unavailable. Reload to retry.";
@@ -195,8 +199,8 @@ function init() {
       const recent = await fetchRecent(pair);
       if (id !== runId) return;
       const rows = snapshot.concat(recent);
-      const runs = strategies.map(({name, target}) =>
-        ({name, result: simulate(rows, FORWARD_START, target)}));
+      const runs = strategies.map(({name, display_name, target}) =>
+        ({name, display_name, result: simulate(rows, FORWARD_START, target)}));
       renderResults(forward, runs, pair);
       status.textContent = `Forward paper replay through ${runs[0].result.end} UTC.`;
     } catch {

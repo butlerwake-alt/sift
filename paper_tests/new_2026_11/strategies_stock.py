@@ -37,6 +37,7 @@ def run_s_new_1() -> dict:
     meta = StrategyMeta(
         id="S-NEW-1",
         name="Turn of the Month (SPY)",
+        display_name="Month-Turn SPY",
         category="Stock Strategy",
         source="https://ripbacktest.com/posts/turn-of-the-month-effect-spy/",
         why="Classic calendar effect: historically concentrated equity premium around month turns. Frozen rule from Rip Backtest; no parameter search.",
@@ -225,6 +226,7 @@ def run_s_new_2() -> dict:
     meta = StrategyMeta(
         id="S-NEW-2",
         name="3 Days Down Overnight (SPY)",
+        display_name="Panic Dip SPY",
         category="Stock Strategy",
         source="https://x.com/QuantifiedStrat/status/2123808598535094771",
         why="Tests a simple overnight mean-reversion claim after three down closes. Rules frozen from the public post; no tuning.",
@@ -355,6 +357,7 @@ def run_s_new_3() -> dict:
     meta = StrategyMeta(
         id="S-NEW-3",
         name="Asset-Class Momentum Top 3",
+        display_name="Asset-Class Trio",
         category="Stock Strategy",
         source="https://www.cxoadvisory.com/momentum-strategy/",
         why="Cross-asset momentum is a long-studied premium. Frozen universe and 4-month lookback with monthly top-3 equal weight; no search over lookbacks.",
@@ -504,6 +507,7 @@ def run_s_new_4() -> dict:
     meta = StrategyMeta(
         id="S-NEW-4",
         name="ETF Trend & Cash",
+        display_name="Faber ETF Trend",
         category="Stock Strategy",
         source="https://ssrn.com/abstract=962461",
         why="Tests whether a published 10-month SMA trend filter on five liquid ETFs reduces drawdown versus a passive equal-weight of the same sleeves. Rules frozen from Faber (2007) before looking at results; no parameter search.",

@@ -84,7 +84,7 @@ def enrich_strategies(strategies, res, curves):
                 no["first"], no["last"], pct(no["total_return_pct"]), pct(nb["total_return_pct"]),
                 r["verdict"], r["dd_limit_10pct"],
             )
-        for req in ("name", "plain", "sources", "rules", "why", "verdict"):
+        for req in ("name", "display_name", "plain", "sources", "rules", "why", "verdict"):
             assert s.get(req), f"{k}: missing required field {req}"
         out.append(s)
     order = {"Promising": 0, "Mixed": 1, "Failed": 2}

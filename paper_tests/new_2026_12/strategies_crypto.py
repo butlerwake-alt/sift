@@ -317,6 +317,7 @@ def run_b_new_5() -> dict:
     meta = StrategyMeta(
         id="B-NEW-5",
         name="Trend Rider (daily, BTC+ETH)",
+        display_name="Trend Rider",
         category="Bot Strategy",
         source="https://x.com/RohOnChain/status/2126660422359269434",
         why="Roan's viral 5-bot prompt claims a 'money printer' but gives no results. This tests its most rule-defined bot honestly on free data.",

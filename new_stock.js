@@ -7,6 +7,11 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+  function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
+  function nameWithId(s) {
+    var id = s && s.id;
+    return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
+  }
   function pct(v) {
     if (v == null || !isFinite(v)) return "—";
     var sign = v > 0.00005 ? "+" : v < -0.00005 ? "−" : "";
@@ -44,7 +49,7 @@
     var bt = s.backtest || {};
     return '<article class="new-stock-card" id="' + esc(s.id) + '">' +
       '<div class="card-top"><span class="chip chip-stock">Stock Strategy</span><span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
-      "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + esc(s.id) + " · " + esc(s.name) + "</a></h2>" +
+      "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + nameWithId(s) + "</a></h2>" +
       '<p class="bot-ret tone-' + tone(s.return) + '">' + money(s.equity) + " <small>(" + pct(s.return) + ")</small></p>" +
       spark(s.equity_curve) +
       '<dl class="bot-facts">' +
@@ -74,7 +79,7 @@
     return '<article class="strategy-detail new-stock-detail">' +
       '<p class="desk-label">' + esc(s.experiment_label) + "</p>" +
       '<p><span class="chip chip-stock">Stock Strategy</span> <span class="chip">' + esc(s.id) + "</span></p>" +
-      "<h1>" + esc(s.name) + "</h1>" +
+      "<h1>" + nameWithId(s) + "</h1>" +
       '<p class="bot-ret tone-' + tone(s.return) + '">' + money(s.equity) + " <small>(" + pct(s.return) + ")</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
       "<h2>Rules (frozen)</h2><ul>" + rules + "</ul>" +

@@ -7,6 +7,11 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+  function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
+  function nameWithId(s, idFallback) {
+    var id = (s && s.id) || idFallback || "";
+    return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
+  }
   function pct(v) {
     if (v == null || !isFinite(v)) return "—";
     var sign = v > 0.00005 ? "+" : v < -0.00005 ? "−" : "";
@@ -68,7 +73,8 @@
         bench = bp[bp.length - 1].equity / capital - 1;
       }
       rows.push({
-        name: s.name,
+        nameHtml: nameWithId(s, String(s.n).padStart(2, "0")),
+        name: displayName(s),
         id: "desk-" + s.n,
         category: "Existing Desk",
         start: s.start,
@@ -88,7 +94,8 @@
     var neo = window.NEW_EXPERIMENTS;
     (neo && neo.strategies || []).forEach(function (s) {
       rows.push({
-        name: s.id + " · " + s.name,
+        nameHtml: nameWithId(s),
+        name: displayName(s),
         id: s.id,
         category: s.category,
         start: s.forward_start,
@@ -119,8 +126,10 @@
       var invested = stake * graded.length;
       var ret = invested ? pnl / invested : 0;
       var wins = graded.filter(function (g) { return g.net_return > 0; }).length;
+      var meme = { id: "memescan-v2", name: "Memescan paper book (CLEAN/WARN/UNKNOWN)", display_name: "Memescan Audit Book" };
       rows.push({
-        name: "Memescan paper book (CLEAN/WARN/UNKNOWN)",
+        nameHtml: nameWithId(meme),
+        name: displayName(meme),
         id: "memescan-v2",
         category: "Memecoin Audit",
         start: "2026-11-25",
@@ -168,7 +177,7 @@
     var body = rows.map(function (r, i) {
       return "<tr>" +
         "<td class=\"num-col\">" + (i + 1) + "</td>" +
-        "<th scope=\"row\"><a href=\"" + esc(r.href) + "\">" + esc(r.name) + "</a>" +
+        "<th scope=\"row\"><a href=\"" + esc(r.href) + "\">" + (r.nameHtml || esc(r.name)) + "</a>" +
         (r.overDd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") + "</th>" +
         "<td>" + esc(r.category) + "</td>" +
         "<td>" + esc(r.start || "—") + "</td>" +

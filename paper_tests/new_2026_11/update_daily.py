@@ -172,6 +172,7 @@ def _forward_summary(folder: Path) -> dict:
     return {
         "id": meta["id"],
         "name": meta["name"],
+        "display_name": meta.get("display_name") or meta["name"],
         "category": meta["category"],
         "experiment_label": EXPERIMENT_LABEL,
         "source": meta["source"],
@@ -296,6 +297,7 @@ def main() -> int:
     desk_bot = {
         "id": "DESK-BOT-EXISTING",
         "name": "Desk Paper Bot (existing)",
+        "display_name": "Desk Vol-Target Bots",
         "category": "Crypto Bot",
         "experiment_label": "Existing desk paper bot (read-only; not a new experiment)",
         "note": "Provisional quantdesk b1/b2 vol-target bots are excluded from rankings. This card is read-only; engine files under /workspace/quantdesk are not modified here. If tearsheets are absent on this host, status is unavailable.",

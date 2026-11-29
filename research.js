@@ -6,6 +6,11 @@ function rPct(v, d = 1) {
 }
 function rNum(v, d = 2) { return v == null || !Number.isFinite(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(v).toFixed(d); }
 function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
+function nameWithId(s) {
+  const id = s && (s.key || s.id);
+  return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
+}
 const VERDICT_TONE = { Promising: "up", Mixed: "flat", Failed: "down" };
 
 function logChart(s) {
@@ -28,7 +33,7 @@ function logChart(s) {
     g += `<text x="${xx}" y="${H - 10}" font-size="15" text-anchor="middle">${yr}</text>`;
   }
   const line = (pts, color, dash) => `<polyline fill="none" stroke="${color}" stroke-width="3" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${pts.map((p) => x(p[0]) + "," + y(p[1])).join(" ")}"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} growth of $10,000 versus buy-and-hold, log scale">${g}${line(s.holdCurve, "#8a7a66", "3 6")}${line(s.curve, s.color, "")}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(displayName(s))} growth of $10,000 versus buy-and-hold, log scale">${g}${line(s.holdCurve, "#8a7a66", "3 6")}${line(s.curve, s.color, "")}</svg>`;
 }
 
 function table(s) {
@@ -86,7 +91,7 @@ function renderExperiment(exp, host) {
       <div class="rtable"><table>
         <thead><tr><th>Strategy</th><th>Market</th><th>Return</th><th>Max DD</th><th>Hold return</th><th>Hold DD</th><th>Recent</th><th>Hold recent</th><th>Verdict</th><th>10% limit</th></tr></thead>
         <tbody>
-        ${exp.strategies.map((s) => `<tr><th><a href="#${esc(exp.id)}-${esc(s.key)}">${esc(s.name)}</a></th><td>${esc(s.market)}</td><td>${rPct(s.full.strat.total_return_pct, 0)}</td><td>${rPct(s.full.strat.max_dd_pct)}</td><td>${rPct(s.full.hold.total_return_pct, 0)}</td><td>${rPct(s.full.hold.max_dd_pct)}</td><td>${rPct(s.recent.strat.total_return_pct)}</td><td>${rPct(s.recent.hold.total_return_pct)}</td><td class="tone-${VERDICT_TONE[s.verdict]}">${s.verdict}</td><td class="${s.ddLimit === "PASS" ? "tone-up" : "tone-down"}">${s.ddLimit}</td></tr>`).join("")}
+        ${exp.strategies.map((s) => `<tr><th><a href="#${esc(exp.id)}-${esc(s.key)}">${nameWithId(s)}</a></th><td>${esc(s.market)}</td><td>${rPct(s.full.strat.total_return_pct, 0)}</td><td>${rPct(s.full.strat.max_dd_pct)}</td><td>${rPct(s.full.hold.total_return_pct, 0)}</td><td>${rPct(s.full.hold.max_dd_pct)}</td><td>${rPct(s.recent.strat.total_return_pct)}</td><td>${rPct(s.recent.hold.total_return_pct)}</td><td class="tone-${VERDICT_TONE[s.verdict]}">${s.verdict}</td><td class="${s.ddLimit === "PASS" ? "tone-up" : "tone-down"}">${s.ddLimit}</td></tr>`).join("")}
         </tbody>
       </table></div>
     </section>
@@ -106,10 +111,10 @@ function renderExperiment(exp, host) {
     el.id = `${exp.id}-${s.key}`;
     el.setAttribute("data-drawer-group", "research");
     el.innerHTML = `
-      <button type="button" class="row-toggle" aria-expanded="false"><span class="row-name">${esc(s.name)}</span><span class="row-pnl">${rPct(s.full.strat.total_return_pct, 0)} · ${esc(s.verdict)}</span><span class="fold-chevron" aria-hidden="true"></span></button>
+      <button type="button" class="row-toggle" aria-expanded="false"><span class="row-name">${nameWithId(s)}</span><span class="row-pnl">${rPct(s.full.strat.total_return_pct, 0)} · ${esc(s.verdict)}</span><span class="fold-chevron" aria-hidden="true"></span></button>
       <div class="drawer-body">
       <div class="card-top"><span class="num">R${String(i + 1).padStart(2, "0")} · ${esc(s.category)}</span><span class="tag">${esc(exp.date || exp.id)} · ${esc(s.market)}</span></div>
-      <h2>${esc(s.name)}</h2>
+      <h2>${nameWithId(s)}</h2>
       <p class="plain">${esc(s.plain)}</p>
       <div class="result"><span class="figure">${rPct(s.full.strat.total_return_pct, 0)}</span><span class="status">${s.verdict} · drawdown limit ${s.ddLimit}</span></div>
       <div class="plot rplot">${logChart(s)}</div>
