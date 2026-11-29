@@ -56,12 +56,32 @@
     return (mean / sd) * Math.sqrt(252);
   }
 
+  function familyOf(s) {
+    if (window.SiftFactsheet && SiftFactsheet.familyOf) return SiftFactsheet.familyOf(s);
+    if (s && s.family) return s.family;
+    if (s && s.category === "Stock Strategy") return "Stock Strategy";
+    if (s && /meme/i.test(String(s.category || ""))) return "Memecoin Bot Strategy";
+    return "Bot Strategy";
+  }
+  function familyBadge(family) {
+    var cls = family === "Stock Strategy" ? "family-stock" : family === "Memecoin Bot Strategy" ? "family-meme" : "family-bot";
+    return '<span class="family-badge ' + cls + '">' + esc(family) + "</span>";
+  }
+  function isExcludedB1B2(s) {
+    if (!s) return false;
+    if (s.excluded_from_rankings) return true;
+    var blob = [s.id, s.name, s.display_name, s.reason_excluded, s.note].filter(Boolean).join(" ");
+    if (/\bDESK-BOT-EXISTING\b/i.test(blob)) return true;
+    if (/\bb1\b|\bb2\b/i.test(blob) && /vol-?\s*target/i.test(blob)) return true;
+    return false;
+  }
   function collectRows() {
     var rows = [];
     var capital = (window.SIFT && SIFT.capital) || 10000;
 
     (SIFT && SIFT.strategies || []).forEach(function (s) {
       if (s.planned) return;
+      if (isExcludedB1B2(s)) return;
       // Exclude vol-targeted desk b1/b2 naming if ever present
       var name = s.name || "";
       if (/\bb1\b|\bb2\b|vol-?target/i.test(name) && /desk bot/i.test(name)) return;
@@ -72,11 +92,14 @@
         var bp = s.benchmark.points;
         bench = bp[bp.length - 1].equity / capital - 1;
       }
+      var fam = familyOf(s);
       rows.push({
         nameHtml: nameWithId(s, String(s.n).padStart(2, "0")),
         name: displayName(s),
         id: "desk-" + s.n,
         category: "Existing Desk",
+        family: fam,
+        familyHtml: familyBadge(fam),
         start: s.start,
         days: dayCount(s.start, s.asOf),
         equity: s.latest,
@@ -93,11 +116,18 @@
 
     var neo = window.NEW_EXPERIMENTS;
     (neo && neo.strategies || []).forEach(function (s) {
+      if (isExcludedB1B2(s)) return;
+      var fam = familyOf(s);
+      var labels = "";
+      if (s.viral_claim_check || s.viral_prompt_check) labels += ' <span class="viral-claim">Viral-claim check</span>';
+      if (s.experiment_label) labels += ' <span class="chip chip-new">New experiment</span>';
       rows.push({
-        nameHtml: nameWithId(s),
+        nameHtml: nameWithId(s) + labels,
         name: displayName(s),
         id: s.id,
         category: s.category,
+        family: fam,
+        familyHtml: familyBadge(fam),
         start: s.forward_start,
         days: s.days_running,
         equity: s.equity,
@@ -138,6 +168,7 @@
         id: "memescan-v2",
         category: "Memecoin Audit",
         family: "Memecoin Bot Strategy",
+        familyHtml: familyBadge("Memecoin Bot Strategy"),
         start: "2026-11-25",
         days: dayCount("2026-11-25", board.generated_at),
         equity: invested + pnl,
@@ -148,7 +179,7 @@
         overDd: false,
         sharpe: null,
         trades: graded.length,
-        href: "memescan.html",
+        href: "bots.html?id=memescan-v2",
         extra: wins + " wins / " + (graded.length - wins) + " losses"
       });
       window.__SCORE_ROWS = rows;
@@ -185,7 +216,7 @@
         "<td class=\"num-col\">" + (i + 1) + "</td>" +
         "<th scope=\"row\"><a href=\"" + esc(r.href) + "\">" + (r.nameHtml || esc(r.name)) + "</a>" +
         (r.overDd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") + "</th>" +
-        "<td>" + esc(r.category) + "</td>" +
+        "<td>" + (r.familyHtml || esc(r.family || r.category || "—")) + "</td>" +
         "<td>" + esc(r.start || "—") + "</td>" +
         "<td class=\"num-col\">" + (r.days == null ? "—" : r.days) + "</td>" +
         "<td class=\"num-col\">" + money(r.equity) + "</td>" +
@@ -198,7 +229,7 @@
         "</tr>";
     }).join("");
     host.innerHTML = '<table><thead><tr>' +
-      "<th>#</th><th>Name</th><th>Category</th><th>Start</th><th>Days</th><th>Value</th><th>Return</th><th>Benchmark</th><th>Beat?</th><th>Max DD</th><th>Sharpe</th><th>Trades</th>" +
+      "<th>#</th><th>Name</th><th>Family</th><th>Start</th><th>Days</th><th>Value</th><th>Return</th><th>Benchmark</th><th>Beat?</th><th>Max DD</th><th>Sharpe</th><th>Trades</th>" +
       "</tr></thead><tbody>" + (body || '<tr><td colspan="12">No rows match the filters.</td></tr>') + "</tbody></table>";
   }
 

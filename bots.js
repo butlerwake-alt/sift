@@ -62,8 +62,8 @@
   }
   function familyChip(s) {
     var fam = (window.SiftFactsheet && SiftFactsheet.familyOf(s)) || s.family || s.category || "Bot Strategy";
-    var chip = fam === "Stock Strategy" ? "chip-stock" : fam.indexOf("Meme") >= 0 ? "chip-bot" : "chip-bot";
-    return '<span class="chip ' + chip + '">' + esc(fam) + "</span>";
+    var cls = fam === "Stock Strategy" ? "family-stock" : fam.indexOf("Meme") >= 0 ? "family-meme" : "family-bot";
+    return '<span class="family-badge ' + cls + '">' + esc(fam) + "</span>";
   }
 
   function botCard(s) {
@@ -188,6 +188,28 @@
     var id = param("id") || (location.hash ? location.hash.replace(/^#/, "") : "");
     var all = board.strategies || [];
     if (id) {
+      if (id === "memescan-v2") {
+        hideIndexSections(true);
+        mount.className = "bot-detail-mount";
+        mount.innerHTML = '<p><a class="back" href="bots.html">← All paper bots</a></p><div id="factsheet-mount"><p class="meta">Loading memescan factsheet…</p></div>';
+        document.title = "Memescan Audit Book · Paper Bots · SIFT";
+        fetch("memescan/data/board.json?t=" + Date.now()).then(function (r) {
+          if (!r.ok) throw new Error("board");
+          return r.json();
+        }).then(function (board) {
+          var FS = window.SiftFactsheet;
+          var host = document.getElementById("factsheet-mount");
+          if (!FS || !FS.fromMemescan) {
+            host.innerHTML = "<p>Factsheet helper missing.</p>";
+            return;
+          }
+          FS.render(host, FS.fromMemescan(board));
+        }).catch(function () {
+          var host = document.getElementById("factsheet-mount");
+          if (host) host.innerHTML = "<p>Could not load memescan board.</p>";
+        });
+        return;
+      }
       var found = all.filter(function (s) { return s.id === id; })[0];
       if (found) renderDetail(found);
       else {

@@ -323,7 +323,108 @@
     if (on && window.renderVideos) window.renderVideos();
   }
 
+  function pageKind() {
+    var path = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    if (!path || path === "") path = "index.html";
+    return path;
+  }
+
+  function navLink(href, label, opts) {
+    opts = opts || {};
+    var cur = opts.current ? ' aria-current="page"' : "";
+    var cls = opts.cta ? ' class="nav-cta"' : "";
+    return "<a href=\"" + href + "\"" + cls + cur + ">" + label + "</a>";
+  }
+
+  function normalizeSiteNav() {
+    var panel = document.getElementById("site-menu");
+    if (!panel || panel.dataset.siftNav === "1") return;
+    var page = pageKind();
+    var hash = location.hash || "";
+    var primary = [
+      { href: "index.html", label: "Home", on: page === "index.html" && hash !== "#leaderboard" && hash !== "#board" },
+      { href: "index.html#leaderboard", label: "Strategies", on: page === "index.html" && (hash === "#leaderboard" || hash === "#board") },
+      { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
+      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
+      { href: "research.html", label: "Research", on: page === "research.html" },
+      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true }
+    ];
+    var more = [
+      { href: "follow_money.html", label: "Follow the Money" },
+      { href: "qqqi.html", label: "QQQ vs QQQI" },
+      { href: "news.html", label: "XRP news" },
+      { href: "updates.html", label: "Updates" },
+      { href: "videos.html", label: "Videos", videos: true },
+      { href: "index.html#markets", label: "Markets" },
+      { href: "methodology.html", label: "Methodology", on: page === "methodology.html" },
+      { href: "disclaimer.html", label: "Disclaimer", on: page === "disclaimer.html" }
+    ];
+    var moreOpen = more.some(function (m) { return m.on; });
+    var html = primary.map(function (p) {
+      return navLink(p.href, p.label, { current: p.on, cta: p.cta });
+    }).join("");
+    html += '<details class="nav-more"' + (moreOpen ? " open" : "") + '><summary>More</summary><div class="nav-more-panel">';
+    more.forEach(function (m) {
+      if (m.videos) html += '<a href="' + m.href + '" data-videos-nav hidden>' + m.label + "</a>";
+      else html += navLink(m.href, m.label, { current: !!m.on });
+    });
+    html += "</div></details>";
+    panel.innerHTML = html;
+    panel.dataset.siftNav = "1";
+  }
+
+  function normalizeTabbar() {
+    var bar = document.querySelector(".tabbar");
+    if (!bar) return;
+    var page = pageKind();
+    bar.innerHTML =
+      '<a href="index.html"' + (page === "index.html" ? ' aria-current="page"' : "") + "><span>Home</span></a>" +
+      '<a href="index.html#leaderboard"><span>Strategies</span></a>' +
+      '<a href="bots.html"' + (page === "bots.html" ? ' aria-current="page"' : "") + "><span>Bots</span></a>" +
+      '<a href="scoreboard.html"' + (page === "scoreboard.html" ? ' aria-current="page"' : "") + "><span>Score</span></a>" +
+      '<a href="#site-menu" class="tab-more"><span>More</span></a>';
+    var more = bar.querySelector(".tab-more");
+    if (more) {
+      more.addEventListener("click", function (event) {
+        event.preventDefault();
+        var nav = document.querySelector(".site-nav");
+        var btn = nav && nav.querySelector(".nav-toggle");
+        var details = document.querySelector(".nav-more");
+        if (nav && btn) {
+          nav.classList.add("is-open");
+          btn.setAttribute("aria-expanded", "true");
+        }
+        if (details) details.open = true;
+        if (nav) nav.scrollIntoView({ block: "start" });
+      });
+    }
+  }
+
+  function normalizeFooter() {
+    var foot = document.querySelector(".footer-nav");
+    if (!foot || foot.dataset.siftFoot === "1") return;
+    foot.innerHTML =
+      '<a href="index.html">Home</a>' +
+      '<a href="index.html#leaderboard">Strategies</a>' +
+      '<a href="bots.html">Paper Bots</a>' +
+      '<a href="scoreboard.html">Scoreboard</a>' +
+      '<a href="research.html">Research</a>' +
+      '<a href="memescan.html">Meme Coins</a>' +
+      '<a href="methodology.html">Methodology</a>' +
+      '<a href="disclaimer.html">Disclaimer</a>' +
+      '<a href="follow_money.html">Follow the Money</a>' +
+      '<a href="qqqi.html">QQQ vs QQQI</a>' +
+      '<a href="news.html">XRP news</a>' +
+      '<a href="updates.html">Updates</a>' +
+      '<a href="videos.html" data-videos-nav hidden>Videos</a>' +
+      '<a href="index.html#markets">Markets</a>';
+    foot.dataset.siftFoot = "1";
+  }
+
   function init() {
+    normalizeSiteNav();
+    normalizeTabbar();
+    normalizeFooter();
     wrapFoldTitles();
     mountTheme();
     gateVideos();
@@ -340,7 +441,8 @@
       wrapFoldTitles();
       refresh();
     },
-    copyText: copyText
+    copyText: copyText,
+    normalizeSiteNav: normalizeSiteNav
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

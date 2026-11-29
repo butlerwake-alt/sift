@@ -283,43 +283,113 @@ function setSum(id, text) {
   const el = document.getElementById(id);
   if (el && text) el.textContent = text;
 }
+function prettyEtStamp(value) {
+  if (!value) return "—";
+  const text = String(value).trim();
+  if (/[A-Za-z]{3}\s+\d{1,2},\s+\d{4}/.test(text) || /\bET\b/.test(text)) return text;
+  const ms = Date.parse(text);
+  if (!Number.isFinite(ms)) return text;
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true
+    }).format(ms) + " ET";
+  } catch (err) {
+    return text;
+  }
+}
+function isExcludedB1B2(s) {
+  if (!s) return false;
+  if (s.excluded_from_rankings) return true;
+  const blob = [s.id, s.name, s.display_name, s.reason_excluded, s.note].filter(Boolean).join(" ");
+  if (/\bDESK-BOT-EXISTING\b/i.test(blob)) return true;
+  if (/\bb1\b|\bb2\b/i.test(blob) && /vol-?\s*target/i.test(blob)) return true;
+  return false;
+}
+function familyLabelOf(s) {
+  if (window.SiftFactsheet && SiftFactsheet.familyOf) return SiftFactsheet.familyOf(s);
+  if (s && s.family) return s.family;
+  if (s && s.category === "Stock Strategy") return "Stock Strategy";
+  if (s && /meme/i.test(s.category || "")) return "Memecoin Bot Strategy";
+  return "Bot Strategy";
+}
+function familyTabOf(family) {
+  if (family === "Stock Strategy") return "stock";
+  if (family === "Memecoin Bot Strategy") return "meme";
+  return "bot";
+}
+function familyBadge(family) {
+  const cls = family === "Stock Strategy" ? "family-stock" : family === "Memecoin Bot Strategy" ? "family-meme" : "family-bot";
+  return `<span class="family-badge ${cls}">${esc(family)}</span>`;
+}
+function forwardSharpe(points) {
+  const vals = (points || []).map((p) => p.equity).filter((n) => Number.isFinite(n));
+  if (vals.length < 6) return null;
+  const rets = [];
+  for (let i = 1; i < vals.length; i += 1) rets.push(vals[i] / vals[i - 1] - 1);
+  const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+  const varr = rets.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (rets.length - 1);
+  const sd = Math.sqrt(varr);
+  if (!sd) return null;
+  return (mean / sd) * Math.sqrt(252);
+}
+function statusOfRow(s, days, points) {
+  if (s.planned) return "Not started";
+  if (s.status) return s.status;
+  if (s.stale) return "Stale data";
+  if (!points || points.length < 2) return "Awaiting marks";
+  if (days != null && days < 5) return "New";
+  return "Live";
+}
 function renderHero() {
   renderStamp();
   renderUpdates();
   const host = document.getElementById("hero-facts");
   if (!host) return;
-  const live = SIFT.strategies.filter((s) => !s.planned).length;
-  const ranked = SIFT.strategies
-    .map((s) => ({ s, r: resultOf(s) }))
-    .filter((row) => row.r.pct != null)
-    .sort((a, b) => b.r.pct - a.r.pct || a.s.n - b.s.n);
+  const rows = leaderboardRows().filter((x) => !x.excluded);
+  const live = rows.filter((x) => x.days != null).length;
+  const ranked = rows
+    .filter((row) => row.pct != null && Number.isFinite(row.pct))
+    .sort((a, b) => b.pct - a.pct || String(a.id).localeCompare(String(b.id)));
   const best = ranked[0];
+  const bestEarly = best && best.days != null && best.days < 90;
   const bestHtml = best
-    ? `<a href="strategy.html?n=${best.s.n}">${nameWithId(best.s)}</a> <b class="tone-${best.r.tone}">${esc(best.r.figure)}</b>`
+    ? `<a href="${esc(best.href)}">${nameWithId(best.s)}</a> <b class="tone-${best.r && best.r.tone ? best.r.tone : toneOf(best.pct).tone}">${esc(signedPct(best.pct))}</b>${bestEarly ? '<small class="early-flag">Too early to tell</small>' : ""}`
     : "—";
+  const asOf = prettyEtStamp(SIFT.lastUpdatedET || SIFT.asOf);
+  const next = SIFT.nextUpdate || "Daily after the market close (about 8:30 PM ET)";
   host.innerHTML = `
-    <div><dt>Strategies</dt><dd>${SIFT.strategies.length} <small>(${live} running)</small></dd></div>
-    <div><dt>Best paper return</dt><dd>${bestHtml}</dd></div>
-    <div><dt>Paper per strategy</dt><dd>${money(SIFT.capital).replace(".00", "")}</dd></div>
-    <div><dt>Latest mark</dt><dd>${esc(SIFT.asOf)}</dd></div>`;
+    <div><dt>Strategies</dt><dd>${rows.length} <small>(${live} with marks)</small></dd></div>
+    <div><dt>As of</dt><dd>${esc(asOf)}</dd></div>
+    <div><dt>Next update</dt><dd>${esc(next)}</dd></div>
+    <div><dt>Best forward</dt><dd>${bestHtml}</dd></div>`;
+  const stamp = document.getElementById("board-stamp");
+  if (stamp) stamp.textContent = "As of " + asOf + " · click a column to sort";
   const counts = { up: 0, down: 0, flat: 0, wait: 0 };
-  SIFT.strategies.forEach((s) => { counts[resultOf(s).tone] += 1; });
+  rows.forEach((x) => {
+    const tone = x.pct == null ? "wait" : toneOf(x.pct).tone;
+    counts[tone] += 1;
+  });
   const line = document.getElementById("score-line");
-  if (line) line.textContent = counts.up + " up · " + counts.down + " down · " + counts.flat + " flat · " + counts.wait + " not started";
+  if (line) line.textContent = counts.up + " up · " + counts.down + " down · " + counts.flat + " flat · " + counts.wait + " waiting";
   const kicker = document.getElementById("hero-kicker");
   if (kicker && SIFT.asOf) kicker.textContent = "Daily check-in · " + SIFT.asOf;
 }
 const LB_COLS = [
   { key: "rank", label: "#", num: true, cls: "col-rank" },
   { key: "name", label: "Strategy", cls: "col-name" },
-  { key: "pct", label: "Return", num: true, cls: "col-ret" },
-  { key: "wr", label: "Win rate", num: true, cls: "col-wr" },
+  { key: "family", label: "Family", cls: "col-family" },
+  { key: "status", label: "Status", cls: "col-status" },
+  { key: "pct", label: "Forward return", num: true, cls: "col-ret" },
+  { key: "gap", label: "Vs bench", num: true, cls: "col-gap" },
   { key: "dd", label: "Max DD", num: true, cls: "col-dd" },
   { key: "spark", label: "Path", cls: "col-spark", nosort: true },
-  { key: "market", label: "Market", cls: "col-mkt" },
-  { key: "delta", label: "Dollars", num: true, cls: "col-dollars" },
-  { key: "days", label: "Days", num: true, cls: "col-days" },
-  { key: "gap", label: "Vs hold", num: true, cls: "col-gap" }
+  { key: "sharpe", label: "Sharpe", num: true, cls: "col-sharpe" }
 ];
 function earlyFlag(days) {
   if (days == null || days >= 90) return "";
@@ -327,7 +397,7 @@ function earlyFlag(days) {
 }
 function pathSpark(points, tone) {
   const values = (points || []).map((point) => point.equity).filter((n) => Number.isFinite(n));
-  if (values.length < 2) return `<span class="spark-empty">—</span>`;
+  if (values.length < 2) return `<span class="spark-empty">awaiting marks</span>`;
   const samples = downsample(values, 24);
   const min = Math.min.apply(null, samples);
   const max = Math.max.apply(null, samples);
@@ -342,26 +412,140 @@ function pathSpark(points, tone) {
   const name = tone === "up" || tone === "down" || tone === "flat" ? tone : "flat";
   return `<svg class="path-spark tone-${name}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg>`;
 }
-let LB_SORT = { key: "rank", dir: 1 };
-function leaderboardRows() {
-  return SIFT.strategies.map((s) => {
+let LB_SORT = { key: "pct", dir: -1 };
+let LB_TAB = "all";
+let LB_EXTRA_ROWS = [];
+let LB_MEME_LOADED = false;
+function deskLeaderboardRows() {
+  return (SIFT.strategies || []).map((s) => {
+    const excluded = isExcludedB1B2(s);
     const r = resultOf(s);
     const b = benchPctOf(s);
+    const points = s.points || [];
+    const days = s.planned ? null : dayCount(s.start, s.asOf);
+    const family = familyLabelOf(s);
+    const pct = r.pct;
+    const dd = s.planned ? null : maxDrawdownOf(s);
     return {
-      s, r, name: displayName(s), market: marketOf(s), pct: r.pct, delta: r.delta,
-      dd: s.planned ? null : maxDrawdownOf(s),
-      wr: s.planned ? null : winRateOf(s),
-      days: s.planned ? null : dayCount(s.start, s.asOf),
-      gap: r.pct == null || b == null ? null : r.pct - b
+      source: "desk",
+      s,
+      r,
+      id: strategyIdLabel(s),
+      name: displayName(s),
+      family,
+      tab: familyTabOf(family),
+      status: statusOfRow(s, days, points),
+      pct,
+      delta: r.delta,
+      dd,
+      days,
+      gap: pct == null || b == null ? null : pct - b,
+      sharpe: s.planned ? null : forwardSharpe(points),
+      points,
+      href: "strategy.html?n=" + s.n,
+      excluded,
+      labels: s.label ? labelChip(s) : (s.isNew ? '<span class="chip chip-new">New</span>' : "")
     };
-  });
+  }).filter((x) => !x.excluded);
+}
+function neoLeaderboardRows() {
+  const neo = window.NEW_EXPERIMENTS;
+  return ((neo && neo.strategies) || []).map((s) => {
+    if (isExcludedB1B2(s)) return null;
+    const capital = (neo && neo.capital) || SIFT.capital || 10000;
+    const points = (s.equity_curve || []).map((p) => Array.isArray(p)
+      ? { date: p[0], equity: Number(p[1]) }
+      : { date: p.date, equity: Number(p.equity) }).filter((p) => p.date && Number.isFinite(p.equity));
+    const pct = s.return == null ? null : s.return * 100;
+    const bench = s.benchmark_return == null ? null : s.benchmark_return * 100;
+    const dd = s.max_drawdown == null ? null : s.max_drawdown * 100;
+    const days = s.days_running != null ? s.days_running : dayCount(s.forward_start, s.as_of || s.last_data_update);
+    const family = familyLabelOf(s);
+    const labelBits = [];
+    if (s.experiment_label || (neo && (neo.experiment_label || neo.nov_experiment_label))) {
+      labelBits.push('<span class="chip chip-new">New experiment</span>');
+    }
+    if (s.viral_claim_check || s.viral_prompt_check) {
+      labelBits.push('<span class="chip chip-hybrid">Viral-claim check</span>');
+    }
+    if (s.over_10pct_dd) labelBits.push('<span class="dd-breach">Over 10% DD limit</span>');
+    return {
+      source: "neo",
+      s,
+      r: { tone: pct == null ? "wait" : toneOf(pct).tone, figure: pct == null ? "—" : signedPct(pct) },
+      id: s.id,
+      name: displayName(s),
+      family,
+      tab: familyTabOf(family),
+      status: statusOfRow(s, days, points),
+      pct,
+      delta: pct == null ? null : capital * (pct / 100),
+      dd,
+      days,
+      gap: pct == null || bench == null ? null : pct - bench,
+      sharpe: forwardSharpe(points),
+      points,
+      href: "bots.html?id=" + encodeURIComponent(s.id),
+      excluded: false,
+      labels: labelBits.join(" ")
+    };
+  }).filter(Boolean);
+}
+function leaderboardRows() {
+  return deskLeaderboardRows().concat(neoLeaderboardRows(), LB_EXTRA_ROWS);
+}
+function loadMemescanLeaderboardRow() {
+  if (LB_MEME_LOADED) return;
+  LB_MEME_LOADED = true;
+  fetch("memescan/data/board.json?t=" + Date.now()).then((r) => {
+    if (!r.ok) throw new Error("no memescan");
+    return r.json();
+  }).then((board) => {
+    const graded = (board.graded || []).filter((g) => (g.rule_version || "v2") === "v2" && g.verdict !== "TRAP" && typeof g.net_return === "number");
+    if (!graded.length) return;
+    const stake = 100;
+    const pnl = graded.reduce((sum, g) => sum + stake * g.net_return, 0);
+    const invested = stake * graded.length;
+    const ret = invested ? pnl / invested : 0;
+    const s = {
+      id: "memescan-v2",
+      name: "Memescan paper book (CLEAN/WARN/UNKNOWN)",
+      display_name: "Memescan Audit Book",
+      family: "Memecoin Bot Strategy",
+      category: "Memecoin Bot Strategy",
+      status: "Live"
+    };
+    const days = dayCount("2026-11-25", (board.generated_at || "").slice(0, 10));
+    LB_EXTRA_ROWS = [{
+      source: "meme",
+      s,
+      r: { tone: toneOf(ret * 100).tone, figure: signedPct(ret * 100) },
+      id: "memescan-v2",
+      name: displayName(s),
+      family: "Memecoin Bot Strategy",
+      tab: "meme",
+      status: "Live",
+      pct: ret * 100,
+      delta: pnl,
+      dd: null,
+      days,
+      gap: null,
+      sharpe: null,
+      points: [],
+      href: "bots.html?id=memescan-v2",
+      excluded: false,
+      labels: '<span class="chip chip-hybrid">Viral-claim check</span>'
+    }];
+    renderLeaderboard();
+    renderHero();
+  }).catch(() => {});
 }
 function renderTopStrategies() {
   const host = document.getElementById("top-strategies-mount");
   if (!host) return;
   const ranked = leaderboardRows()
-    .filter((x) => x.pct != null && Number.isFinite(x.pct))
-    .sort((a, b) => b.pct - a.pct || a.s.n - b.s.n)
+    .filter((x) => x.tab === "stock" && x.pct != null && Number.isFinite(x.pct))
+    .sort((a, b) => b.pct - a.pct || String(a.id).localeCompare(String(b.id)))
     .slice(0, 5);
   if (!ranked.length) {
     host.innerHTML = `<div class="top-strats"><div class="top-strats-head"><div><p class="desk-label">Forward paper</p><h2>Top Strategies</h2></div><p>No paper returns yet.</p></div></div>`;
@@ -370,16 +554,16 @@ function renderTopStrategies() {
   const tone = (v) => v == null ? "flat" : v > 0.005 ? "up" : v < -0.005 ? "down" : "flat";
   const cards = ranked.map((x, i) => {
     const t = tone(x.pct);
-    const ddText = x.dd == null ? "—" : (x.dd > -0.005 ? "0.00%" : signedPct(x.dd));
-    const wrText = x.wr == null || !Number.isFinite(x.wr) ? "—" : (x.wr.toFixed(x.wr % 1 ? 1 : 0) + "%");
-    return `<a class="top-card tone-${t}" href="strategy.html?n=${x.s.n}">
-      <span class="top-card-rank">#${i + 1}${x.s.rank ? " · board " + x.s.rank : ""}</span>
+    const ddText = x.dd == null ? "—" : (Math.abs(x.dd) < 0.005 ? "0.00%" : signedPct(x.dd));
+    return `<a class="top-card tone-${t}" href="${esc(x.href)}">
+      <span class="top-card-rank">#${i + 1}</span>
       <h3 class="top-card-name">${nameWithId(x.s)}</h3>
+      ${familyBadge(x.family)}
       <div class="top-card-ret tone-${t}">${signedPct(x.pct)}</div>
-      ${pathSpark(x.s.points, t)}
+      ${pathSpark(x.points, t)}
       <div class="top-card-meta">
-        <span>Win rate<b>${esc(wrText)}</b></span>
         <span>Max drawdown<b>${esc(ddText)}</b></span>
+        <span>Status<b>${esc(x.status)}</b></span>
       </div>
       ${earlyFlag(x.days)}
     </a>`;
@@ -387,26 +571,43 @@ function renderTopStrategies() {
   host.innerHTML = `<div class="top-strats">
     <div class="top-strats-head">
       <div><p class="desk-label">Forward paper</p><h2 id="top-strats-title">Top Strategies</h2></div>
-      <p>Ranked by paper return · as of ${esc(SIFT.asOf)}</p>
+      <p>Stock-family cards by forward return · as of ${esc(prettyEtStamp(SIFT.lastUpdatedET || SIFT.asOf))}</p>
     </div>
     <div class="top-strats-grid">${cards}</div>
   </div>`;
 }
+function bindLbTabs() {
+  const tabs = document.getElementById("lb-tabs");
+  if (!tabs || tabs.dataset.bound === "1") return;
+  tabs.dataset.bound = "1";
+  tabs.querySelectorAll("[data-lb-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      LB_TAB = btn.getAttribute("data-lb-tab") || "all";
+      tabs.querySelectorAll("[data-lb-tab]").forEach((el) => {
+        el.setAttribute("aria-selected", el === btn ? "true" : "false");
+      });
+      renderLeaderboard();
+    });
+  });
+}
 function renderLeaderboard() {
   const host = document.getElementById("leaderboard-mount");
   if (!host) return;
+  bindLbTabs();
+  loadMemescanLeaderboardRow();
   renderTopStrategies();
-  const rows = leaderboardRows();
-  rows.forEach((x) => { x.rank = x.s.rank == null ? null : x.s.rank; });
+  let rows = leaderboardRows().filter((x) => LB_TAB === "all" || x.tab === LB_TAB);
+  rows.forEach((x, i) => { x._i = i; });
   const k = LB_SORT.key, dir = LB_SORT.dir;
   rows.sort((a, b) => {
     const av = a[k], bv = b[k];
-    if (av == null && bv == null) return a.s.n - b.s.n;
+    if (av == null && bv == null) return String(a.id).localeCompare(String(b.id));
     if (av == null) return 1;
     if (bv == null) return -1;
-    if (typeof av === "string") return dir * av.localeCompare(bv);
-    return dir * (av - bv) || a.s.n - b.s.n;
+    if (typeof av === "string") return dir * av.localeCompare(bv) || String(a.id).localeCompare(String(b.id));
+    return dir * (av - bv) || String(a.id).localeCompare(String(b.id));
   });
+  rows.forEach((x, i) => { x.rank = i + 1; });
   const tone = (v) => v == null ? "" : v > 0.005 ? "tone-up" : v < -0.005 ? "tone-down" : "tone-flat";
   const sparkTone = (v) => v == null ? "flat" : v > 0.005 ? "up" : v < -0.005 ? "down" : "flat";
   const pts = (v) => v == null ? "—" : (Math.abs(v) < 0.005 ? "even" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2) + " pts");
@@ -415,18 +616,23 @@ function renderLeaderboard() {
     const inner = c.nosort ? c.label : `<button type="button" data-key="${c.key}" aria-label="Sort by ${c.label}">${c.label}${arrow}</button>`;
     return `<th scope="col" class="${c.cls || ""} ${c.num ? "num-col" : ""}">${inner}</th>`;
   }).join("");
-  const body = rows.map((x) => `<tr class="${x.s.stale ? "is-stale" : ""}">
-      <td class="num-col col-rank rank-col">${x.rank || "—"}${rankMoveHtml(x.s)}</td>
-      <th scope="row" class="col-name"><a href="strategy.html?n=${x.s.n}">${nameWithId(x.s)}</a>${x.s.label ? " " + labelChip(x.s) : ""}${x.s.isNew ? ' <span class="chip chip-new">New</span>' : ""}<span class="lb-sub">${esc(x.s.category)} · ${x.s.start ? shortDate(x.s.start) + " – " + shortDate(x.s.asOf) : "Not started"}${x.s.stale ? " · stale" : ""}</span></th>
-      <td class="num-col col-ret ${tone(x.pct)}">${x.pct == null ? "Not started" : `<span class="ret-num num-mono">${signedPct(x.pct)}</span>`}${earlyFlag(x.days)}</td>
-      <td class="num-col col-wr">${winRateHtml(x.wr)}</td>
-      <td class="num-col col-dd">${x.dd == null ? "—" : (x.dd > -0.005 ? "0.00%" : signedPct(x.dd))}${x.dd < -10 ? '<span class="lb-sub tone-down">Beyond 10% limit</span>' : ""}</td>
-      <td class="col-spark">${x.s.planned ? `<span class="spark-empty">—</span>` : pathSpark(x.s.points, sparkTone(x.pct))}</td>
-      <td class="col-mkt">${esc(x.market)}</td>
-      <td class="num-col col-dollars ${tone(x.delta)}">${x.delta == null ? "—" : signedMoney(x.delta)}</td>
-      <td class="num-col col-days">${x.days == null ? "—" : x.days}</td>
+  const body = rows.map((x) => {
+    const ddBreach = x.dd != null && x.dd <= -10;
+    const sharpeHtml = x.sharpe == null
+      ? "—"
+      : `<span class="num-mono">${x.sharpe.toFixed(2)}</span>${earlyFlag(x.days)}`;
+    return `<tr class="${x.s.stale ? "is-stale" : ""}" data-family-tab="${esc(x.tab)}" data-strategy-id="${esc(x.id)}">
+      <td class="num-col col-rank rank-col">${x.rank}</td>
+      <th scope="row" class="col-name"><a href="${esc(x.href)}">${nameWithId(x.s)}</a> ${x.labels || ""}<span class="lb-sub">${esc(x.status)} · ${x.days == null ? "not started" : x.days + "d"}</span></th>
+      <td class="col-family">${familyBadge(x.family)}</td>
+      <td class="col-status">${esc(x.status)}</td>
+      <td class="num-col col-ret ${tone(x.pct)}">${x.pct == null ? "—" : `<span class="ret-num num-mono">${signedPct(x.pct)}</span>`}${earlyFlag(x.days)}</td>
       <td class="num-col col-gap ${tone(x.gap)}">${pts(x.gap)}</td>
-    </tr>`).join("");
+      <td class="num-col col-dd">${x.dd == null ? "—" : (Math.abs(x.dd) < 0.005 ? "0.00%" : signedPct(x.dd))}${ddBreach ? '<span class="lb-sub tone-down">Beyond 10% limit</span>' : ""}</td>
+      <td class="col-spark">${pathSpark(x.points, sparkTone(x.pct))}</td>
+      <td class="num-col col-sharpe">${sharpeHtml}</td>
+    </tr>`;
+  }).join("");
   const tracked = rows.filter((x) => x.days != null);
   const earlyN = tracked.filter((x) => x.days < 90).length;
   const banner = document.getElementById("early-banner");
@@ -435,12 +641,11 @@ function renderLeaderboard() {
     else if (earlyN) banner.textContent = earlyN + " of " + tracked.length + " forward tests have fewer than 90 days of marks: too early to tell.";
     else banner.textContent = "";
   }
-  host.innerHTML = `<div class="section-head lb-head"><div><p class="desk-label">Full board</p><h2 id="lb-title">All strategies</h2></div><p class="lb-asof">As of ${esc(SIFT.asOf)} · click a column to sort</p></div>
-    <details class="lb-help"><summary>How this rank works</summary><p>Every strategy ranked best to worst by its forward paper return since its own start date, as of ${esc(SIFT.asOf)}, and re-ranked after every daily update. Arrows show the move versus the previous day's rank${SIFT.rankPrevDay ? " (" + shortDate(SIFT.rankPrevDay) + ")" : ""}; “New” means fewer than 5 days live. Ties go to the lower strategy number; not-started strategies sit at the bottom. Win rate comes from the published forward note when closed trades are recorded; otherwise it shows as a dash. Max drawdown is the worst peak-to-trough drop across recorded daily marks. SIFT flags drawdowns beyond 10%. Vs hold shows a gap only when both series cover the same dates. A forward test under 90 days is marked too early to tell.</p></details>
-    <div class="rtable lb-table lb-scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  host.innerHTML = `<details class="lb-help"><summary>How this rank works</summary><p>Forward paper return only — backtests are never mixed in. Default sort is forward return. Vol-targeted trend b1/b2 books stay excluded. Sparklines need at least two forward marks; otherwise the cell reads “awaiting marks.” Sharpe is shown with a too-early note when the book is under 90 days. Family badges are Stock Strategy, Bot Strategy, or Memecoin Bot Strategy.</p></details>
+    <div class="rtable lb-table lb-scroll"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${LB_COLS.length}">No strategies in this family yet.</td></tr>`}</tbody></table></div>`;
   host.querySelectorAll("thead button").forEach((btn) => btn.addEventListener("click", () => {
     const key = btn.dataset.key;
-    LB_SORT = LB_SORT.key === key ? { key, dir: -LB_SORT.dir } : { key, dir: key === "name" || key === "market" || key === "rank" ? 1 : -1 };
+    LB_SORT = LB_SORT.key === key ? { key, dir: -LB_SORT.dir } : { key, dir: key === "name" || key === "family" || key === "status" || key === "rank" ? 1 : -1 };
     renderLeaderboard();
   }));
 }
@@ -942,16 +1147,17 @@ function renderStrategy() {
 function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function renderStamp() {
   const host = document.getElementById("updated-stamp");
-  if (host && SIFT.lastUpdatedISO) {
-    const ageDays = (Date.now() - Date.parse(SIFT.lastUpdatedISO)) / 86400000;
-    const stale = ageDays > 2;
+  if (host && (SIFT.lastUpdatedISO || SIFT.lastUpdatedET || SIFT.asOf)) {
+    const ageDays = SIFT.lastUpdatedISO ? (Date.now() - Date.parse(SIFT.lastUpdatedISO)) / 86400000 : 0;
+    const stale = SIFT.lastUpdatedISO ? ageDays > 2 : false;
     host.classList.toggle("stale", stale);
-    host.innerHTML = `<b id="stamp-when">Last updated: ${esc(SIFT.lastUpdatedET)}</b>` +
+    const when = prettyEtStamp(SIFT.lastUpdatedET || SIFT.asOf);
+    host.innerHTML = `<b id="stamp-when">Last updated: ${esc(when)}</b>` +
       (stale ? `<span class="stamp-stale">Stale: no new data for ${Math.floor(ageDays)} days</span>` : "") +
       `<span class="stamp-next">Next update: ${esc(SIFT.nextUpdate || "daily after the market close (about 8:30 PM ET)")}</span><a href="updates.html">All updates →</a>`;
   }
   const foot = document.getElementById("footer-updated");
-  if (foot && SIFT.asOf) foot.textContent = "Latest mark " + SIFT.asOf + (SIFT.builtAt ? ". Board built " + SIFT.builtAt + "." : ".");
+  if (foot && SIFT.asOf) foot.textContent = "Latest mark " + prettyEtStamp(SIFT.asOf) + (SIFT.builtAt ? ". Board built " + prettyEtStamp(SIFT.builtAt) + "." : ".");
 }
 function updateEntryHtml(e) {
   const tag = e.kind === "milestone" ? `<span class="chip chip-milestone">Milestone</span>` : `<span class="chip chip-daily">Daily</span>`;
