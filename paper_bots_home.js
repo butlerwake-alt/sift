@@ -33,9 +33,12 @@
 
   function card(s) {
     var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
+    var vBadge = (s.viral_claim_check || s.badge === "Viral-claim check")
+      ? '<span class="viral-claim">Viral-claim check</span>'
+      : (s.viral_prompt_check ? '<span class="viral-claim">Viral-prompt check</span>' : "");
     var href = "bots.html?id=" + encodeURIComponent(s.id);
     return '<article class="paper-bot-home-card">' +
-      '<div class="bot-card-top"><span class="exp-label">New experiment</span>' +
+      '<div class="bot-card-top"><span class="exp-label">New experiment</span>' + vBadge +
       '<span class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</span></div>" +
       "<h3><a href=\"" + href + "\">" + esc(s.id) + " · " + esc(s.name) + "</a></h3>" +
       '<p class="bot-ret tone-' + tone(s.return) + '">' + money(s.equity) +

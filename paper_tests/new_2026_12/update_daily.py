@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Daily update for Dec 2026 viral-prompt paper experiments.
+"""Daily update for Dec 2026 viral-prompt / viral-claim paper experiments.
 
-Refreshes B-NEW-5 / S-NEW-5 forward marks, writes board.json, and merges into
-new_experiments_data.js alongside the Nov 2026 board (does not rewrite Nov
+Refreshes B-NEW-5 / S-NEW-5 / S-NEW-6 forward marks, writes board.json, and merges
+into new_experiments_data.js alongside the Nov 2026 board (does not rewrite Nov
 ledgers, data.js inputs, or memescan/data).
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from common import (  # noqa: E402
     write_json,
 )
 from strategies_crypto import run_b_new_5  # noqa: E402
-from strategies_stock import run_s_new_5  # noqa: E402
+from strategies_stock import run_s_new_5, run_s_new_6  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
 
@@ -145,6 +145,7 @@ def _forward_summary(folder: Path) -> dict:
     # User-facing breach badge: historical desk-limit breach counts (these trackers are not candidates).
     over_dd = (max_dd < -0.10) or bt_over
     awaiting_hist = bool(stats.get("awaiting_verified_historical_data"))
+    viral_claim = bool(meta.get("viral_claim_check") or state.get("viral_claim_check"))
     return {
         "id": meta["id"],
         "name": meta["name"],
@@ -155,7 +156,10 @@ def _forward_summary(folder: Path) -> dict:
         "why_fail": meta["why_fail"],
         "rules": meta["rules"],
         "claims_vs_reality": meta.get("claims_vs_reality"),
-        "viral_prompt_check": True,
+        "note": meta.get("note"),
+        "badge": meta.get("badge"),
+        "viral_claim_check": viral_claim,
+        "viral_prompt_check": bool(meta.get("viral_prompt_check", not viral_claim)),
         "forward_start": FORWARD_START.isoformat(),
         "as_of": as_of,
         "days_running": _days_running(as_of),
@@ -196,6 +200,7 @@ def _forward_summary(folder: Path) -> dict:
             "win_rate": stats.get("win_rate"),
             "average_trade": stats.get("average_trade"),
             "time_in_market": stats.get("time_in_market"),
+            "exposure": stats.get("exposure") or stats.get("time_in_market"),
             "over_10pct_dd": stats.get("over_10pct_dd"),
             "crash_periods": stats.get("crash_periods"),
             "label": stats.get("label"),
@@ -209,12 +214,13 @@ def _forward_summary(folder: Path) -> dict:
             "benchmark_gap": stats.get("benchmark_gap"),
             "in_sample": stats.get("in_sample"),
             "out_of_sample": stats.get("out_of_sample"),
+            "full_sample": stats.get("full_sample"),
             "extra": {
                 k: stats[k]
                 for k in stats
                 if k.startswith("benchmark")
                 or k.startswith("comparison")
-                or k in ("in_sample", "out_of_sample", "fill_count", "turnover")
+                or k in ("in_sample", "out_of_sample", "full_sample", "fill_count", "turnover", "exposure")
             },
         },
         "equity_curve": [
@@ -227,9 +233,10 @@ def _forward_summary(folder: Path) -> dict:
 
 
 def main() -> int:
-    print(f"Dec 2026 viral-prompt update {TODAY.isoformat()} — {EXPERIMENT_LABEL}")
+    print(f"Dec 2026 viral-prompt/claim update {TODAY.isoformat()} — {EXPERIMENT_LABEL}")
     runners = [
         ("S-NEW-5", run_s_new_5),
+        ("S-NEW-6", run_s_new_6),
         ("B-NEW-5", run_b_new_5),
     ]
     results = []

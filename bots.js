@@ -83,6 +83,7 @@
         " · Max DD " + pct(oos.max_drawdown) +
         (oos.benchmark_btc_cagr != null ? " · BTC BH CAGR " + pct(oos.benchmark_btc_cagr) : "") +
         (oos.benchmark_qqq_cagr != null ? " · QQQ BH CAGR " + pct(oos.benchmark_qqq_cagr) : "") +
+        (oos.benchmark_spy_cagr != null ? " · SPY BH CAGR " + pct(oos.benchmark_spy_cagr) : "") +
         ".</p>";
     }
     return       "<p>Label: Historical backtest, not forward results. Holdout " +
@@ -103,21 +104,34 @@
       (bt.vs_published_research ? "<p class=\"meta\">" + esc(bt.vs_published_research) + "</p>" : "");
   }
 
+  function viralBadge(s) {
+    if (s.viral_claim_check || s.badge === "Viral-claim check") {
+      return '<span class="viral-claim">Viral-claim check</span>';
+    }
+    if (s.viral_prompt_check) {
+      return '<span class="viral-claim">Viral-prompt check</span>';
+    }
+    return "";
+  }
+
   function botCard(s) {
     var ret = s.return;
     var benchGap = s.benchmark_return == null || ret == null ? null : ret - s.benchmark_return;
     var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
+    var vBadge = viralBadge(s);
     var chip = s.category === "Stock Strategy" ? "chip-stock" : "chip-bot";
     var claims = s.claims_vs_reality
       ? '<p class="meta"><strong>Claims vs reality:</strong> ' + esc(s.claims_vs_reality) + "</p>"
       : "";
+    var note = s.note ? '<p class="meta">' + esc(s.note) + "</p>" : "";
     return '<article class="bot-card" id="' + esc(s.id) + '">' +
-      '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span><span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
+      '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span>' + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
       "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + esc(s.id) + " · " + esc(s.name) + "</a></h2>" +
       '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
       '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward)</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
       claims +
+      note +
       '<dl class="bot-facts">' +
       "<div><dt>Exposure</dt><dd>" + (s.exposure == null ? "—" : (s.exposure * 100).toFixed(1) + "%") + "</dd></div>" +
       "<div><dt>Forward vs bench</dt><dd class=\"tone-" + tone(benchGap) + "\">" + (benchGap == null ? "—" : pct(benchGap)) + "</dd></div>" +
@@ -133,19 +147,50 @@
   function detail(s) {
     var ret = s.return;
     var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
+    var vBadge = viralBadge(s);
     var chip = s.category === "Stock Strategy" ? "chip-stock" : "chip-bot";
     var rules = (s.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("");
+    var bt = s.backtest || {};
+    var oos = bt.out_of_sample || (bt.extra || {}).out_of_sample || {};
+    var full = bt.full_sample || (bt.extra || {}).full_sample || {};
+    var splitExtra = "";
+    if (full.cagr != null) {
+      splitExtra += "<p class=\"meta\">Full sample: CAGR " + pct(full.cagr) +
+        " · Sharpe " + (full.sharpe != null ? Number(full.sharpe).toFixed(2) : "—") +
+        " · Max DD " + pct(full.max_drawdown) +
+        (full.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
+        " · Win rate " + (full.win_rate != null ? (full.win_rate * 100).toFixed(1) + "%" : "—") +
+        " · Trades " + (full.trades != null ? full.trades : "—") +
+        " · Exposure " + (full.exposure != null ? (full.exposure * 100).toFixed(1) + "%" : "—") +
+        (full.benchmark_spy_cagr != null ? " · SPY BH CAGR " + pct(full.benchmark_spy_cagr) : "") +
+        (full.benchmark_spy_max_drawdown != null ? " · SPY BH Max DD " + pct(full.benchmark_spy_max_drawdown) : "") +
+        ".</p>";
+    }
+    if (oos.cagr != null && oos.benchmark_spy_cagr != null) {
+      splitExtra += "<p class=\"meta\">Holdout vs SPY: strategy CAGR " + pct(oos.cagr) +
+        " / SPY " + pct(oos.benchmark_spy_cagr) +
+        " · Sharpe " + (oos.sharpe != null ? Number(oos.sharpe).toFixed(2) : "—") +
+        " / SPY " + (oos.benchmark_spy_sharpe != null ? Number(oos.benchmark_spy_sharpe).toFixed(2) : "—") +
+        " · Max DD " + pct(oos.max_drawdown) +
+        (oos.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
+        " / SPY " + pct(oos.benchmark_spy_max_drawdown) +
+        " · Win rate " + (oos.win_rate != null ? (oos.win_rate * 100).toFixed(1) + "%" : "—") +
+        " · Trades " + (oos.trades != null ? oos.trades : "—") +
+        " · Exposure " + (oos.exposure != null ? (oos.exposure * 100).toFixed(1) + "%" : "—") +
+        ".</p>";
+    }
     return '<article class="bot-detail">' +
       '<p><a class="back" href="bots.html">← All paper bots</a></p>' +
-      '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span><span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
+      '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span>' + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
       "<h1>" + esc(s.id) + " · " + esc(s.name) + "</h1>" +
       '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
       '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward paper)</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
+      (s.note ? '<p class="meta">' + esc(s.note) + "</p>" : "") +
       '<dl class="bot-facts">' +
       "<div><dt>Exposure</dt><dd>" + (s.exposure == null ? "—" : (s.exposure * 100).toFixed(1) + "%") + "</dd></div>" +
       "<div><dt>Benchmark return</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
-      "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + "</dd></div>" +
+      "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + " " + ddBadge + "</dd></div>" +
       "<div><dt>Last data update</dt><dd>" + esc(s.last_data_update || s.as_of || "—") + "</dd></div>" +
       "<div><dt>Days running</dt><dd>" + (s.days_running == null ? "—" : s.days_running) + "</dd></div>" +
       "<div><dt>" + esc(s.idle_cash_label || "Idle cash") + "</dt><dd>" + money(s.idle_cash_income) + "</dd></div>" +
@@ -158,7 +203,7 @@
       (s.claims_vs_reality ? "<h2>Claims vs reality</h2><p>" + esc(s.claims_vs_reality) + "</p>" : "") +
       "<h2>Latest decision</h2>" + decisionBlock(s) +
       "<h2>Simulated fill log</h2>" + fillTable(s.fills) +
-      "<h2>Historical backtest (not forward)</h2>" + histBlock(s) +
+      "<h2>Historical backtest (not forward)</h2>" + histBlock(s) + splitExtra +
       "</article>";
   }
 
