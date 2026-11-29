@@ -126,12 +126,18 @@
       var invested = stake * graded.length;
       var ret = invested ? pnl / invested : 0;
       var wins = graded.filter(function (g) { return g.net_return > 0; }).length;
-      var meme = { id: "memescan-v2", name: "Memescan paper book (CLEAN/WARN/UNKNOWN)", display_name: "Memescan Audit Book" };
+      var meme = {
+        id: "memescan-v2",
+        name: "Memescan paper book (CLEAN/WARN/UNKNOWN)",
+        display_name: "Memescan Audit Book",
+        family: "Memecoin Bot Strategy"
+      };
       rows.push({
         nameHtml: nameWithId(meme),
         name: displayName(meme),
         id: "memescan-v2",
         category: "Memecoin Audit",
+        family: "Memecoin Bot Strategy",
         start: "2026-11-25",
         days: dayCount("2026-11-25", board.generated_at),
         equity: invested + pnl,

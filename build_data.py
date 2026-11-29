@@ -316,8 +316,11 @@ def main():
     # 'why' (the original backtest that led to the pick) is REQUIRED for every strategy and always comes from template.json,
     # so it survives regeneration and the stale-record fallback. See README.md.
     # 'display_name' is the short public label; also always from template.json (same survival rule).
+    # 'family' is the factsheet badge (Stock / Bot / Memecoin Bot); always from template.json.
     why = {x["n"]: x.get("why") for x in tpl["strategies"]}
     display_names = {x["n"]: x.get("display_name") for x in tpl["strategies"]}
+    families = {x["n"]: x.get("family") for x in tpl["strategies"]}
+    backtest_text = {x["n"]: x.get("backtest") for x in tpl["strategies"]}
     for s in strategies:
         s["why"] = why.get(s["n"])
         if not (isinstance(s["why"], dict) and s["why"].get("text")):
@@ -325,6 +328,12 @@ def main():
         s["display_name"] = display_names.get(s["n"])
         if not (isinstance(s["display_name"], str) and s["display_name"].strip()):
             raise SystemExit("template.json strategy {} is missing the required 'display_name' field".format(s["n"]))
+        fam = families.get(s["n"])
+        if fam not in ("Stock Strategy", "Bot Strategy", "Memecoin Bot Strategy"):
+            raise SystemExit("template.json strategy {} is missing a valid 'family' field".format(s["n"]))
+        s["family"] = fam
+        if backtest_text.get(s["n"]) is not None:
+            s["backtest"] = backtest_text[s["n"]]
 
     # ---------- ranking: best to worst by forward return since each strategy's own start; recomputed every build ----------
     data_day_r = max(s["asOf"] for s in strategies if s.get("asOf"))

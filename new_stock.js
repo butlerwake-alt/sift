@@ -1,4 +1,4 @@
-/* New Stock Strategies (2026-11) gallery + optional ?new= detail. Presentation only. */
+/* New Stock Strategies (2026-11) gallery + ?new= factsheet detail. Presentation only. */
 (function () {
   "use strict";
 
@@ -59,7 +59,7 @@
       "<div><dt>Days running</dt><dd>" + (s.days_running == null ? "—" : s.days_running) + "</dd></div>" +
       "<div><dt>" + esc(s.idle_cash_label || "Idle cash (BIL)") + "</dt><dd>" + money(s.idle_cash_income) + "</dd></div>" +
       "</dl>" +
-      '<p class="meta"><a href="' + esc(s.source) + '" rel="noopener">Source</a></p>' +
+      '<p class="meta"><a href="' + esc(s.source) + '" rel="noopener">Source</a> · <a href="bots.html?id=' + encodeURIComponent(s.id) + '">Factsheet →</a></p>' +
       '<details class="lb-help"><summary>Why we picked this</summary><p>' + esc(s.why) + "</p></details>" +
       '<details class="lb-help"><summary>Why this could fail</summary><p>' + esc(s.why_fail) + "</p></details>" +
       '<details class="lb-help"><summary>Historical backtest (not forward)</summary><p>Label: Historical backtest, not forward results. CAGR ' +
@@ -68,36 +68,6 @@
       " · Max DD " + pct(bt.max_drawdown) + " · Trades " + (bt.trades != null ? bt.trades : "—") +
       " · Win rate " + pct(bt.win_rate) + " · Avg trade " + money(bt.average_trade) +
       " · Time in market " + pct(bt.time_in_market) + ".</p></details>" +
-      "</article>";
-  }
-
-  function detail(s) {
-    var bt = s.backtest || {};
-    var crash = bt.crash_periods || {};
-    var rules = (s.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("");
-    var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
-    return '<article class="strategy-detail new-stock-detail">' +
-      '<p class="desk-label">' + esc(s.experiment_label) + "</p>" +
-      '<p><span class="chip chip-stock">Stock Strategy</span> <span class="chip">' + esc(s.id) + "</span></p>" +
-      "<h1>" + nameWithId(s) + "</h1>" +
-      '<p class="bot-ret tone-' + tone(s.return) + '">' + money(s.equity) + " <small>(" + pct(s.return) + ")</small> " + ddBadge + "</p>" +
-      spark(s.equity_curve) +
-      "<h2>Rules (frozen)</h2><ul>" + rules + "</ul>" +
-      "<h2>Why we picked this</h2><p>" + esc(s.why) + "</p>" +
-      "<h2>Why this could fail</h2><p>" + esc(s.why_fail) + "</p>" +
-      '<p class="meta"><a href="' + esc(s.source) + '" rel="noopener">Source</a></p>' +
-      "<h2>Historical backtest, not forward results</h2>" +
-      "<p>CAGR " + pct(bt.cagr) + " · Sharpe " + (bt.sharpe != null ? Number(bt.sharpe).toFixed(2) : "—") +
-      " · Deflated Sharpe " + (bt.deflated_sharpe != null ? Number(bt.deflated_sharpe).toFixed(2) : "—") +
-      " · Max DD " + pct(bt.max_drawdown) + (bt.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
-      " · Trades " + (bt.trades != null ? bt.trades : "—") +
-      " · Win rate " + pct(bt.win_rate) +
-      " · Avg trade " + money(bt.average_trade) +
-      " · Time in market " + pct(bt.time_in_market) +
-      " · Window " + esc(bt.start) + " → " + esc(bt.end) + ".</p>" +
-      "<p>2020 crash: return " + pct(crash["2020"] && crash["2020"].return) + ", max DD " + pct(crash["2020"] && crash["2020"].max_drawdown) +
-      ". 2022 crash: return " + pct(crash["2022"] && crash["2022"].return) + ", max DD " + pct(crash["2022"] && crash["2022"].max_drawdown) + ".</p>" +
-      '<p class="meta"><a href="strategy.html#new-stock-strategies">← All new stock strategies</a> · <a href="scoreboard.html">Scoreboard</a></p>' +
       "</article>";
   }
 
@@ -113,20 +83,29 @@
       if (mount) mount.innerHTML = "<p>New experiment data file is missing.</p>";
       return;
     }
-    var stocks = (board.strategies || []).filter(function (s) { return s.category === "Stock Strategy"; });
+    var stocks = (board.strategies || []).filter(function (s) { return s.category === "Stock Strategy" || s.family === "Stock Strategy"; });
 
     if (id) {
-      var found = stocks.filter(function (s) { return s.id === id; })[0];
-      if (deskDetail) {
-        deskDetail.innerHTML = found ? detail(found) : "<p>Unknown new stock strategy id.</p>";
-      }
+      var found = stocks.filter(function (s) { return s.id === id; })[0] ||
+        (board.strategies || []).filter(function (s) { return s.id === id; })[0];
       if (section) section.hidden = true;
+      if (deskDetail) {
+        var FS = window.SiftFactsheet;
+        if (!found) {
+          deskDetail.innerHTML = "<p>Unknown new stock strategy id.</p>";
+        } else if (!FS) {
+          deskDetail.innerHTML = "<p>Factsheet module failed to load.</p>";
+        } else {
+          deskDetail.innerHTML = '<p><a class="back" href="bots.html">← Paper bots</a></p><div id="factsheet-mount"></div>';
+          FS.render(document.getElementById("factsheet-mount"), FS.fromNewExperiment(found));
+          document.title = displayName(found) + " · SIFT";
+        }
+      }
       return;
     }
 
     if (deskN && section) {
-      // Existing desk strategy detail — keep gallery below as secondary
-      section.classList.add("is-secondary");
+      section.hidden = true;
     }
 
     if (mount) {

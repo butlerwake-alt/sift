@@ -866,14 +866,17 @@ function copyPack(strategy) {
 function renderStrategy() {
   const params = new URLSearchParams(location.search);
   const root = document.getElementById("detail");
+  const gallery = document.getElementById("new-stock-strategies");
   // New Nov 2026 stock experiments use ?new=ID (handled by new_stock.js).
   if (params.get("new") && !params.get("n")) {
+    if (gallery) gallery.hidden = true;
     return;
   }
   if (!params.get("n")) {
     if (root) root.innerHTML = "";
     return;
   }
+  if (gallery) gallery.hidden = true;
   const strategy = SIFT.strategies.find((item) => item.n === Number(params.get("n")));
   if (!strategy) {
     root.textContent = "That strategy is not on the board.";
@@ -881,49 +884,39 @@ function renderStrategy() {
   }
   renderStamp();
   document.title = displayName(strategy) + " · SIFT";
-  const result = resultOf(strategy);
-  const daysLive = strategy.planned ? null : dayCount(strategy.start, strategy.asOf);
-  const plot = strategy.planned ? `<div class="empty-plot">Not launched. No marks to plot.</div>` : `<div class="plot" id="detail-plot"></div>`;
-  const pack = copyPack(strategy);
-  const backtestTitle = strategy.label ? "Backtest, historical (separate from the forward paper)" : "Backtest, in-sample";
-  root.innerHTML = `
-    <p class="eyebrow">Strategy ${String(strategy.n).padStart(2, "0")} · ${esc(strategy.category)}</p>
-    ${strategy.label ? `<p class="chip-row">${labelChip(strategy)}</p>` : ""}
-    <h1>${nameWithId(strategy)}</h1>
-    <p class="lede">${esc(strategy.plain)}</p>
-    ${foldBlock("forward", "strategy", "Forward paper results", result.figure + " · " + result.word + (daysLive != null && daysLive < 90 ? " · too early to tell" : ""), `
-      <section class="result-block forward-block" aria-labelledby="forward-heading">
-        <h2 id="forward-heading" class="fold-dup">Forward paper results</h2>
-        <p class="block-kicker">Simulated account from the daily paper test. Separate from the historical backtest below.</p>
-        <p class="result tone-${result.tone}"><span class="figure">${esc(result.figure)}</span><span class="status">${esc(result.word)}</span>${earlyFlag(daysLive)}</p>
-        ${factsHtml(result)}
-        <p class="scale-note">${esc(result.detail)}. ${esc(strategy.window)} ${esc(strategy.sleeveNote || "Each dot is one recorded daily mark from the paper-test records. Days without a mark are not drawn.")}</p>
-        ${plot}
-      </section>`)}
-    ${foldBlock("copy-strategy", "strategy", "Copy this strategy", holdingsSummary(strategy), pack.html)}
-    ${foldBlock("backtest", "strategy", "Backtest by year", "Hypothetical, with costs", `
-      <section class="result-block backtest-block" id="backtest-panel" aria-labelledby="backtest-heading">
-        <h2 id="backtest-heading" class="fold-dup">Backtest performance</h2>
-        <p class="backtest-banner">Backtest (hypothetical, includes costs)</p>
-        <p class="block-kicker" id="backtest-method">Loading historical backtest…</p>
-        <div id="backtest-body"></div>
-      </section>`)}
-    ${foldBlock("why", "strategy", "Why we picked this", strategy.why && strategy.why.hasRecord ? "Original backtest on record" : "Note from the published record", whyHtml(strategy))}
-    ${foldBlock("hypothesis", "strategy", "What it is testing", "The idea behind the rules", `<h2 class="fold-dup">What it is testing</h2><p>${esc(strategy.hypothesis)}</p>`)}
-    ${foldBlock("rules", "strategy", "Rules", (strategy.rules || []).length + " published lines", `<h2 class="fold-dup">Rules</h2><ul class="rules">${(strategy.rules || []).map((rule) => `<li>${esc(rule)}</li>`).join("")}</ul>`)}
-    ${strategy.regime ? foldBlock("regime-fit", "strategy", "Market regime fit", "Best and sit-out regimes", regimeFitHtml(strategy)) : ""}
-    ${foldBlock("backtest-note", "strategy", "Historical backtest", "Separate from the forward paper", `<h2 class="fold-dup">${esc(backtestTitle)}</h2><p>${esc(strategy.backtest)}</p>`)}
-    ${foldBlock("forward-note", "strategy", "Forward paper", strategy.asOfLabel || "The running account", `<h2 class="fold-dup">Forward paper</h2><p>${esc(strategy.forward)}</p>`)}
-    ${foldBlock("risk", "strategy", "Main risk", "What can go wrong", `<h2 class="fold-dup">Main risk</h2><p>${esc(strategy.risk)}</p>
-      ${strategy.label ? `<p class="fine">Backtest = new experiment dated ${strategy.n >= 18 ? "Nov 11, 2026" : "Nov 10, 2026"}.${strategy.riskLevel ? " Aggressive: expect very large drawdowns; 3x ETFs reset daily and lose value in choppy markets." : ""} Universe is today's list of large stocks/coins, so results carry survivorship bias. Halves are a stability check; parameters were not tuned. “Proven in backtest” means it passed the historical checks only; nothing is proven going forward. Forward paper only, not a forecast.</p>` : ""}
-      <p class="fine">Paper only. Simulated $10,000. No live orders. Not financial advice. None of these strategies is proven. Source: ${esc(SIFT.source)}, ${esc(SIFT.asOf)}.</p>`)}
-  `;
-  const host = document.getElementById("detail-plot");
-  if (host) {
-    drawChart(host, strategy);
-    host.after(legend(strategy));
+  const FS = window.SiftFactsheet;
+  if (!FS) {
+    root.textContent = "Factsheet module failed to load.";
+    return;
   }
-  mountBacktest(strategy);
+  const pack = copyPack(strategy);
+  root.innerHTML = `<p><a class="back" href="index.html#board">Back to the board</a></p><div id="factsheet-mount"></div>
+    <section class="fs-section" style="margin-top:1rem"><h2>Copy this strategy</h2>${pack.html}</section>`;
+  const mount = document.getElementById("factsheet-mount");
+  const paint = (rec, doc) => {
+    const model = FS.fromDesk(strategy, rec, { source: SIFT.source });
+    if (rec && rec.hasBacktest && rec.equityFrom2020 && doc) {
+      const shared = uses2019Anchor(rec.equityFrom2020);
+      const bench = benchSeriesFor(rec, doc, rec.equityFrom2020.startDate, rec.equityFrom2020.endDate, shared);
+      if (model.backtestCharts && !model.backtestCharts.placeholder) {
+        model.backtestCharts.benchmark = bench.points || [];
+      }
+      if (bench.points && bench.points.length > 1 && model.stats && model.stats.vsBench == null) {
+        const s0 = rec.equityFrom2020.points[0][1];
+        const s1 = rec.equityFrom2020.points[rec.equityFrom2020.points.length - 1][1];
+        const b0 = bench.points[0].equity;
+        const b1 = bench.points[bench.points.length - 1].equity;
+        if (s0 > 0 && b0 > 0) model.stats.vsBench = (s1 / s0 - 1) - (b1 / b0 - 1);
+      }
+    }
+    FS.render(mount, model);
+  };
+  loadBacktestDoc().then((doc) => {
+    const rec = (doc.strategies || []).find((item) => item.n === strategy.n) || null;
+    paint(rec, doc);
+  }).catch(() => {
+    paint(null, null);
+  });
   const status = document.getElementById("copy-status");
   const copyBtn = document.getElementById("copy-rules");
   const downloadBtn = document.getElementById("download-rules");

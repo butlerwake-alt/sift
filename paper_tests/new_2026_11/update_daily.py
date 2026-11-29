@@ -107,6 +107,74 @@ def _load_fills(folder: Path, limit: int = 12) -> list[dict]:
     return rows[-limit:]
 
 
+def _load_backtest_equity(folder: Path) -> dict:
+    """Publish existing equity_backtest.csv curves for factsheets. Never rewrite the CSV."""
+    path = folder / "equity_backtest.csv"
+    rel = str(path.relative_to(ROOT)).replace("\\", "/")
+    if not path.exists():
+        return {
+            "equity_curve": [],
+            "benchmark_curve": None,
+            "benchmark_key": None,
+            "source_path": rel,
+            "as_of": None,
+        }
+    lines = path.read_text().strip().splitlines()
+    if len(lines) < 2:
+        return {
+            "equity_curve": [],
+            "benchmark_curve": None,
+            "benchmark_key": None,
+            "source_path": rel,
+            "as_of": None,
+        }
+    headers = [h.strip() for h in lines[0].split(",")]
+    equity_curve = []
+    bench_key = None
+    for candidate in (
+        "benchmark_spy",
+        "benchmark_qqq",
+        "benchmark_btc",
+        "benchmark_50_50",
+        "benchmark_eth",
+    ):
+        if candidate in headers:
+            bench_key = candidate
+            break
+    if bench_key is None:
+        for h in headers:
+            if h.startswith("benchmark"):
+                bench_key = h
+                break
+    benchmark_curve = [] if bench_key else None
+    eq_i = headers.index("equity") if "equity" in headers else 1
+    date_i = headers.index("date") if "date" in headers else 0
+    bench_i = headers.index(bench_key) if bench_key else None
+    for line in lines[1:]:
+        parts = line.split(",")
+        if len(parts) <= max(eq_i, date_i):
+            continue
+        try:
+            date = parts[date_i]
+            equity = float(parts[eq_i])
+        except (ValueError, IndexError):
+            continue
+        equity_curve.append({"date": date, "equity": equity})
+        if bench_i is not None and len(parts) > bench_i:
+            try:
+                benchmark_curve.append({"date": date, "equity": float(parts[bench_i])})
+            except ValueError:
+                pass
+    as_of = equity_curve[-1]["date"] if equity_curve else None
+    return {
+        "equity_curve": equity_curve,
+        "benchmark_curve": benchmark_curve or None,
+        "benchmark_key": bench_key,
+        "source_path": rel,
+        "as_of": as_of,
+    }
+
+
 def _forward_summary(folder: Path) -> dict:
     state = json.loads((folder / "forward" / "state.json").read_text())
     eq_path = folder / "forward" / "equity.csv"
@@ -169,11 +237,22 @@ def _forward_summary(folder: Path) -> dict:
         category=meta["category"],
     )
     awaiting_hist = bool(stats.get("awaiting_verified_historical_data"))
+    bt_eq = _load_backtest_equity(folder)
+    family = meta.get("family")
+    if family not in ("Stock Strategy", "Bot Strategy", "Memecoin Bot Strategy"):
+        family = (
+            "Stock Strategy"
+            if meta.get("category") == "Stock Strategy" or str(meta.get("id", "")).startswith("S-NEW")
+            else "Memecoin Bot Strategy"
+            if str(meta.get("id", "")).startswith("M-NEW")
+            else "Bot Strategy"
+        )
     return {
         "id": meta["id"],
         "name": meta["name"],
         "display_name": meta.get("display_name") or meta["name"],
         "category": meta["category"],
+        "family": family,
         "experiment_label": EXPERIMENT_LABEL,
         "source": meta["source"],
         "why": meta["why"],
@@ -239,6 +318,11 @@ def _forward_summary(folder: Path) -> dict:
             "doubled_cost_max_drawdown": stats.get("doubled_cost_max_drawdown"),
             "benchmark_gap": stats.get("benchmark_gap") or stats.get("benchmark_gap_vs_drift"),
             "vs_published_research": stats.get("vs_published_research"),
+            "equity_curve": bt_eq["equity_curve"],
+            "benchmark_curve": bt_eq["benchmark_curve"],
+            "benchmark_key": bt_eq["benchmark_key"],
+            "equity_source_path": bt_eq["source_path"],
+            "equity_as_of": bt_eq["as_of"],
             "extra": {
                 k: stats[k]
                 for k in stats

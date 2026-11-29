@@ -1,4 +1,4 @@
-/* Paper Bots — list + detail from new_experiments_data.js (presentation only). */
+/* Paper Bots — list + factsheet detail from new_experiments_data.js (presentation only). */
 (function () {
   "use strict";
 
@@ -51,64 +51,6 @@
     var t = tone(values[values.length - 1] / values[0] - 1);
     return '<svg class="path-spark tone-' + t + '" viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/></svg>';
   }
-  function fillTable(fills) {
-    if (!fills || !fills.length) return '<p class="meta">No simulated fills yet.</p>';
-    var body = fills.slice().reverse().map(function (f) {
-      return "<tr><td>" + esc(f.timestamp || f.date || "") + "</td><td>" + esc(f.side) + "</td><td>" + esc(f.symbol) +
-        "</td><td class=\"num-col\">" + esc(f.price) + "</td><td class=\"num-col\">" + esc(f.qty || f.shares || "") +
-        "</td><td class=\"num-col\">" + esc(f.fees) + "</td><td>" + esc(f.reason) + "</td></tr>";
-    }).join("");
-    return '<div class="rtable lb-scroll"><table><thead><tr><th>When</th><th>Side</th><th>Symbol</th><th>Price</th><th>Qty</th><th>Fees</th><th>Reason</th></tr></thead><tbody>' +
-      body + "</tbody></table></div>";
-  }
-  function decisionBlock(s) {
-    var d = s.latest_decision;
-    if (!d) return '<p class="meta">No decision recorded yet.</p>';
-    return "<pre class=\"decision-json\">" + esc(JSON.stringify(d, null, 2)) + "</pre>";
-  }
-  function histBlock(s) {
-    var bt = s.backtest || {};
-    if (bt.awaiting_verified_historical_data) {
-      return '<p class="await-hist"><strong>Awaiting verified historical data.</strong> ' +
-        esc(bt.awaiting_reason || "Insufficient history for a trustworthy backtest.") +
-        " Historical stats are left empty. This does not imply the bot is profitable.</p>";
-    }
-    var extra = bt.extra || {};
-    var is = bt.in_sample || extra.in_sample;
-    var oos = bt.out_of_sample || extra.out_of_sample;
-    var split = "";
-    if (is && is.cagr != null) {
-      split += "<p class=\"meta\">In-sample (" + esc(is.start) + " → " + esc(is.end) + "): CAGR " +
-        pct(is.cagr) + " · Sharpe " + (is.sharpe != null ? Number(is.sharpe).toFixed(2) : "—") +
-        " · Max DD " + pct(is.max_drawdown) + ".</p>";
-    }
-    if (oos && oos.cagr != null) {
-      split += "<p class=\"meta\">Out-of-sample (" + esc(oos.start) + " → " + esc(oos.end) + "): CAGR " +
-        pct(oos.cagr) + " · Sharpe " + (oos.sharpe != null ? Number(oos.sharpe).toFixed(2) : "—") +
-        " · Max DD " + pct(oos.max_drawdown) +
-        (oos.benchmark_btc_cagr != null ? " · BTC BH CAGR " + pct(oos.benchmark_btc_cagr) : "") +
-        (oos.benchmark_qqq_cagr != null ? " · QQQ BH CAGR " + pct(oos.benchmark_qqq_cagr) : "") +
-        (oos.benchmark_spy_cagr != null ? " · SPY BH CAGR " + pct(oos.benchmark_spy_cagr) : "") +
-        ".</p>";
-    }
-    return       "<p>Label: Historical backtest, not forward results. Holdout " +
-      esc(bt.holdout_start || bt.start) + " → " + esc(bt.holdout_end || bt.end) +
-      ". Source: " + esc(bt.data_source || "see META") + ".</p>" +
-      "<p>" + (bt.cagr != null ? "CAGR " + pct(bt.cagr) : "CAGR —") +
-      " · Sharpe " + (bt.sharpe != null ? Number(bt.sharpe).toFixed(2) : "—") +
-      " · Max DD " + pct(bt.max_drawdown) +
-      (bt.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
-      " · Trades " + (bt.trades != null ? bt.trades : "—") +
-      " · Win rate " + (bt.win_rate != null ? (bt.win_rate * 100).toFixed(1) + "%" : "—") +
-      " · Turnover " + (bt.turnover != null ? Number(bt.turnover).toFixed(2) : "—") +
-      " · Fills " + (bt.fill_count != null ? bt.fill_count : (bt.trades != null ? bt.trades : "—")) +
-      " · Benchmark gap " + pct(bt.benchmark_gap) +
-      " · Doubled-cost return " + pct(bt.doubled_cost_total_return) +
-      " · Doubled-cost max DD " + pct(bt.doubled_cost_max_drawdown) + ".</p>" +
-      split +
-      (bt.vs_published_research ? "<p class=\"meta\">" + esc(bt.vs_published_research) + "</p>" : "");
-  }
-
   function viralBadge(s) {
     if (s.viral_claim_check || s.badge === "Viral-claim check") {
       return '<span class="viral-claim">Viral-claim check</span>';
@@ -118,19 +60,23 @@
     }
     return "";
   }
+  function familyChip(s) {
+    var fam = (window.SiftFactsheet && SiftFactsheet.familyOf(s)) || s.family || s.category || "Bot Strategy";
+    var chip = fam === "Stock Strategy" ? "chip-stock" : fam.indexOf("Meme") >= 0 ? "chip-bot" : "chip-bot";
+    return '<span class="chip ' + chip + '">' + esc(fam) + "</span>";
+  }
 
   function botCard(s) {
     var ret = s.return;
     var benchGap = s.benchmark_return == null || ret == null ? null : ret - s.benchmark_return;
     var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
     var vBadge = viralBadge(s);
-    var chip = s.category === "Stock Strategy" ? "chip-stock" : "chip-bot";
     var claims = s.claims_vs_reality
       ? '<p class="meta"><strong>Claims vs reality:</strong> ' + esc(s.claims_vs_reality) + "</p>"
       : "";
     var note = s.note ? '<p class="meta">' + esc(s.note) + "</p>" : "";
     return '<article class="bot-card" id="' + esc(s.id) + '">' +
-      '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span>' + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
+      '<div class="bot-card-top">' + familyChip(s) + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
       "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + nameWithId(s) + "</a></h2>" +
       '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
       '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward)</small> " + ddBadge + "</p>" +
@@ -145,70 +91,7 @@
       "<div><dt>Last data update</dt><dd>" + esc(s.last_data_update || s.as_of || "—") + "</dd></div>" +
       "<div><dt>Forward fills</dt><dd>" + (s.forward_trades == null ? "—" : s.forward_trades) + "</dd></div>" +
       "</dl>" +
-      '<p class="meta"><a href="bots.html?id=' + encodeURIComponent(s.id) + '">Open detail →</a></p>' +
-      "</article>";
-  }
-
-  function detail(s) {
-    var ret = s.return;
-    var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
-    var vBadge = viralBadge(s);
-    var chip = s.category === "Stock Strategy" ? "chip-stock" : "chip-bot";
-    var rules = (s.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("");
-    var bt = s.backtest || {};
-    var oos = bt.out_of_sample || (bt.extra || {}).out_of_sample || {};
-    var full = bt.full_sample || (bt.extra || {}).full_sample || {};
-    var splitExtra = "";
-    if (full.cagr != null) {
-      splitExtra += "<p class=\"meta\">Full sample: CAGR " + pct(full.cagr) +
-        " · Sharpe " + (full.sharpe != null ? Number(full.sharpe).toFixed(2) : "—") +
-        " · Max DD " + pct(full.max_drawdown) +
-        (full.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
-        " · Win rate " + (full.win_rate != null ? (full.win_rate * 100).toFixed(1) + "%" : "—") +
-        " · Trades " + (full.trades != null ? full.trades : "—") +
-        " · Exposure " + (full.exposure != null ? (full.exposure * 100).toFixed(1) + "%" : "—") +
-        (full.benchmark_spy_cagr != null ? " · SPY BH CAGR " + pct(full.benchmark_spy_cagr) : "") +
-        (full.benchmark_spy_max_drawdown != null ? " · SPY BH Max DD " + pct(full.benchmark_spy_max_drawdown) : "") +
-        ".</p>";
-    }
-    if (oos.cagr != null && oos.benchmark_spy_cagr != null) {
-      splitExtra += "<p class=\"meta\">Holdout vs SPY: strategy CAGR " + pct(oos.cagr) +
-        " / SPY " + pct(oos.benchmark_spy_cagr) +
-        " · Sharpe " + (oos.sharpe != null ? Number(oos.sharpe).toFixed(2) : "—") +
-        " / SPY " + (oos.benchmark_spy_sharpe != null ? Number(oos.benchmark_spy_sharpe).toFixed(2) : "—") +
-        " · Max DD " + pct(oos.max_drawdown) +
-        (oos.over_10pct_dd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") +
-        " / SPY " + pct(oos.benchmark_spy_max_drawdown) +
-        " · Win rate " + (oos.win_rate != null ? (oos.win_rate * 100).toFixed(1) + "%" : "—") +
-        " · Trades " + (oos.trades != null ? oos.trades : "—") +
-        " · Exposure " + (oos.exposure != null ? (oos.exposure * 100).toFixed(1) + "%" : "—") +
-        ".</p>";
-    }
-    return '<article class="bot-detail">' +
-      '<p><a class="back" href="bots.html">← All paper bots</a></p>' +
-      '<div class="bot-card-top"><span class="chip ' + chip + '">' + esc(s.category) + '</span>' + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
-      "<h1>" + nameWithId(s) + "</h1>" +
-      '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
-      '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward paper)</small> " + ddBadge + "</p>" +
-      spark(s.equity_curve) +
-      (s.note ? '<p class="meta">' + esc(s.note) + "</p>" : "") +
-      '<dl class="bot-facts">' +
-      "<div><dt>Exposure</dt><dd>" + (s.exposure == null ? "—" : (s.exposure * 100).toFixed(1) + "%") + "</dd></div>" +
-      "<div><dt>Benchmark return</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
-      "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + " " + ddBadge + "</dd></div>" +
-      "<div><dt>Last data update</dt><dd>" + esc(s.last_data_update || s.as_of || "—") + "</dd></div>" +
-      "<div><dt>Days running</dt><dd>" + (s.days_running == null ? "—" : s.days_running) + "</dd></div>" +
-      "<div><dt>" + esc(s.idle_cash_label || "Idle cash") + "</dt><dd>" + money(s.idle_cash_income) + "</dd></div>" +
-      "</dl>" +
-      (s.data_failure ? '<p class="data-fail" role="status">Data issue: ' + esc(s.data_failure) + "</p>" : "") +
-      "<h2>Exact rules (frozen)</h2><ul>" + rules + "</ul>" +
-      '<p class="meta"><a href="' + esc(s.source) + '" rel="noopener">Source</a></p>' +
-      "<h2>Why we picked this</h2><p>" + esc(s.why) + "</p>" +
-      "<h2>Why this could fail</h2><p>" + esc(s.why_fail) + "</p>" +
-      (s.claims_vs_reality ? "<h2>Claims vs reality</h2><p>" + esc(s.claims_vs_reality) + "</p>" : "") +
-      "<h2>Latest decision</h2>" + decisionBlock(s) +
-      "<h2>Simulated fill log</h2>" + fillTable(s.fills) +
-      "<h2>Historical backtest (not forward)</h2>" + histBlock(s) + splitExtra +
+      '<p class="meta"><a href="bots.html?id=' + encodeURIComponent(s.id) + '">Open factsheet →</a></p>' +
       "</article>";
   }
 
@@ -222,6 +105,68 @@
       "</article>";
   }
 
+  function hideIndexSections(hide) {
+    ["crypto-paper-lab", "bots-index-head", "bots-lede"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = !!hide;
+    });
+    document.querySelectorAll(".bot-grid[aria-label='Crypto lab strategy rules']").forEach(function (el) {
+      el.hidden = !!hide;
+    });
+    var h2s = document.querySelectorAll("main h2");
+    h2s.forEach(function (h) {
+      if (/Existing paper bots/i.test(h.textContent || "")) h.hidden = !!hide;
+    });
+  }
+
+  function renderDetail(s) {
+    var mount = document.getElementById("bots-mount");
+    hideIndexSections(true);
+    mount.className = "bot-detail-mount";
+    mount.innerHTML = '<p><a class="back" href="bots.html">← All paper bots</a></p><div id="factsheet-mount"></div>';
+    var FS = window.SiftFactsheet;
+    if (!FS) {
+      mount.innerHTML += "<p>Factsheet module failed to load.</p>";
+      return;
+    }
+    FS.render(document.getElementById("factsheet-mount"), FS.fromNewExperiment(s));
+    document.title = displayName(s) + " · Paper Bots · SIFT";
+  }
+
+  function renderLabFactsheet() {
+    var lab = param("lab");
+    var pair = param("pair") || "BTC-USD";
+    if (!lab) return false;
+    hideIndexSections(true);
+    var mount = document.getElementById("bots-mount");
+    mount.className = "bot-detail-mount";
+    mount.innerHTML = '<p><a class="back" href="bots.html">← All paper bots</a></p><div id="factsheet-mount"><p class="meta">Loading lab factsheet…</p></div>';
+    document.title = lab + " · BTC/ETH lab · SIFT";
+    import("./crypto-paper.mjs").then(function (mod) {
+      var strategies = mod.strategies || [];
+      var s = strategies.filter(function (x) { return x.name === lab || x.display_name === lab; })[0];
+      var FS = window.SiftFactsheet;
+      var host = document.getElementById("factsheet-mount");
+      if (!s || !FS) {
+        host.innerHTML = "<p>Unknown lab strategy.</p>";
+        return;
+      }
+      fetch("data/crypto-paper/" + encodeURIComponent(pair) + ".csv")
+        .then(function (r) { if (!r.ok) throw new Error("csv"); return r.text(); })
+        .then(function (csv) {
+          var rows = mod.parseSnapshot(csv);
+          var result = mod.simulate(rows, "2021-01-01", s.target);
+          FS.render(host, FS.fromCryptoLab(s, pair, result, "historical"));
+        })
+        .catch(function () {
+          FS.render(host, FS.fromCryptoLab(s, pair, null, "historical"));
+        });
+    }).catch(function () {
+      document.getElementById("factsheet-mount").innerHTML = "<p>Could not load crypto lab module.</p>";
+    });
+    return true;
+  }
+
   function render() {
     var board = window.NEW_EXPERIMENTS;
     var mount = document.getElementById("bots-mount");
@@ -231,14 +176,20 @@
       return;
     }
     if (stamp) stamp.textContent = board.experiment_label + " · generated " + (board.generated_at || "");
+    if (renderLabFactsheet()) return;
     var id = param("id") || (location.hash ? location.hash.replace(/^#/, "") : "");
     var all = board.strategies || [];
     if (id) {
       var found = all.filter(function (s) { return s.id === id; })[0];
-      mount.className = "bot-detail-mount";
-      mount.innerHTML = found ? detail(found) : "<p>Unknown paper bot id.</p>";
+      if (found) renderDetail(found);
+      else {
+        hideIndexSections(true);
+        mount.className = "bot-detail-mount";
+        mount.innerHTML = "<p>Unknown paper bot id.</p>";
+      }
       return;
     }
+    hideIndexSections(false);
     mount.className = "bot-grid";
     mount.innerHTML = all.map(botCard).join("") + (board.desk_bot_existing ? deskCard(board.desk_bot_existing) : "");
   }

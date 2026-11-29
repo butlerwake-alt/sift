@@ -13,11 +13,38 @@ export const strategies = [
   {
     name: "60-day momentum",
     display_name: "Sixty-Day Coin Trend",
+    family: "Bot Strategy",
+    plain: "Enter when the prior close is higher than the close 60 days earlier. Exit when the 60-day return is zero or negative.",
+    why: "Liu and Tsyvinski found time-series momentum in their crypto sample. This experiment tests a fixed 60-day rule on BTC and ETH.",
+    why_fail: "Sideways markets can trigger repeated trades and fees.",
+    rules: [
+      "Spot only. Start with $10,000 simulated cash.",
+      "Allocate 25% of cash per entry; model 0.375% cost per fill.",
+      "Signal on the prior UTC close; fill at the next daily open; mark at the daily close.",
+      "Enter when prior close > close 60 days earlier; exit when 60-day return ≤ 0.",
+      "A 10% drawdown from peak daily closing equity halts the bot and schedules any exit for the next open.",
+      "No leverage. Paper only.",
+    ],
+    source: "https://www.nber.org/papers/w24877",
     target: (closes, i) => closes[i] > closes[i - 60],
   },
   {
     name: "Trend-filtered pullback",
     display_name: "Uptrend Coin Dip",
+    family: "Bot Strategy",
+    plain: "Enter when the prior close is at least 5% below its 20-day average and above its 100-day average. Exit at or above the 20-day average or at or below the 100-day average.",
+    why: "Tests whether a short-term dip recovers while the longer trend is still positive.",
+    why_fail: "A dip can turn into a sustained decline before the bot can exit.",
+    rules: [
+      "Spot only. Start with $10,000 simulated cash.",
+      "Allocate 25% of cash per entry; model 0.375% cost per fill.",
+      "Signal on the prior UTC close; fill at the next daily open; mark at the daily close.",
+      "Enter when prior close ≤ 95% of its 20-day average and above its 100-day average.",
+      "Exit at or above the 20-day average, or at or below the 100-day average.",
+      "A 10% drawdown from peak daily closing equity halts the bot and schedules any exit for the next open.",
+      "No leverage. Paper only.",
+    ],
+    source: "SIFT BTC/ETH paper lab",
     target(closes, i, holding) {
       const close = closes[i];
       const short = average(closes, i, 20);
@@ -132,7 +159,8 @@ function renderResults(mount, runs, pair) {
     const row = body.insertRow();
     const label = document.createElement("th");
     label.scope = "row";
-    label.innerHTML = `${displayName({name, display_name})}<span class="strat-id">${name}</span>`;
+    const href = `bots.html?lab=${encodeURIComponent(name)}&pair=${encodeURIComponent(pair)}`;
+    label.innerHTML = `<a href="${href}">${displayName({name, display_name})}</a><span class="strat-id">${name}</span>`;
     row.append(label);
     const position = result.halted
       ? (result.position === "Long" ? "Exit at next open" : "Halted in cash")

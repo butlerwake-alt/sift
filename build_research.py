@@ -86,6 +86,11 @@ def enrich_strategies(strategies, res, curves):
             )
         for req in ("name", "display_name", "plain", "sources", "rules", "why", "verdict"):
             assert s.get(req), f"{k}: missing required field {req}"
+        fam = s.get("family")
+        assert fam in ("Stock Strategy", "Bot Strategy", "Memecoin Bot Strategy"), (
+            f"{k}: missing valid family (got {fam!r})"
+        )
+        # Keep research `category` as-is; family is the factsheet badge.
         out.append(s)
     order = {"Promising": 0, "Mixed": 1, "Failed": 2}
     out.sort(key=lambda s: (order[s["verdict"]], -(s["full"]["strat"]["sharpe"] - s["full"]["hold"]["sharpe"])))

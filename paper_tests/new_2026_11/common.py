@@ -424,6 +424,7 @@ class StrategyMeta:
     benchmarks: list[str]
     fee_per_side: float
     comparisons_note: str = "comparison only, not a pick"
+    family: str = ""  # Stock Strategy | Bot Strategy | Memecoin Bot Strategy
 
     def to_public(self) -> dict:
         d = asdict(self)
@@ -431,4 +432,13 @@ class StrategyMeta:
         d["forward_start"] = FORWARD_START.isoformat()
         d["capital"] = CAPITAL
         d["desk_dd_limit"] = 0.10
+        fam = d.get("family") or ""
+        if fam not in ("Stock Strategy", "Bot Strategy", "Memecoin Bot Strategy"):
+            if d.get("category") == "Stock Strategy" or str(d.get("id", "")).startswith("S-NEW"):
+                fam = "Stock Strategy"
+            elif str(d.get("id", "")).startswith("M-NEW"):
+                fam = "Memecoin Bot Strategy"
+            else:
+                fam = "Bot Strategy"
+        d["family"] = fam
         return d

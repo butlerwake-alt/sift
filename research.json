@@ -1,11 +1,11 @@
 {
   "title": "Researched strategies",
-  "label": "Historical backtests · experiments 2026-11-13 and 2026-11-10",
+  "label": "Historical backtests \u00b7 experiments 2026-11-13 and 2026-11-10",
   "experiments": [
     {
       "id": "run_20261113_cursor",
       "date": "2026-11-13",
-      "label": "Experiment · 2026-11-13 (cursor)",
+      "label": "Experiment \u00b7 2026-11-13 (cursor)",
       "folder": "research/run_20261113_cursor",
       "method": [
         "Every result here is a NEW historical backtest experiment dated Nov 13, 2026 (America/New_York). It does not reproduce or replace the Nov 10, 2026 research run archived under research/run_20261110/. None of it is forward paper, and none of it is a live signal.",
@@ -14,9 +14,9 @@
         "Windows: full available history per strategy (after its own lookback), and a separate fresh $10,000 run from Nov 1, 2021 to 2026-11-12. Both windows are history everyone has seen; neither is a clean holdout.",
         "Fills: a signal from the close of day t is filled at the OPEN of day t+1 (headline). Many sources assume a fill at the signal close; that version is shown as a sensitivity number.",
         "Costs: 0.10% per side on every traded dollar. A doubled-fee run is shown too. Idle cash earns nothing. Long only. No leverage. No shorts. No volatility sizing.",
-        "Sharpe: raw daily return × √365. Maximum drawdown is measured on daily closes, so intraday drops could be deeper.",
+        "Sharpe: raw daily return \u00d7 \u221a365. Maximum drawdown is measured on daily closes, so intraday drops could be deeper.",
         "Verdict rule, written before the run: Promising = higher Sharpe than buy-and-hold in BOTH windows AND a shallower maximum drawdown over the long window. Failed = lower Sharpe than buy-and-hold in BOTH windows. Mixed = anything else.",
-        "10% drawdown limit: PASS only if the long-window maximum drawdown is no worse than −10%."
+        "10% drawdown limit: PASS only if the long-window maximum drawdown is no worse than \u221210%."
       ],
       "strategies": [
         {
@@ -28,7 +28,7 @@
           "plain": "Own Bitcoin only while it sits above its short and medium averages and a 2-day RSI beats a 2-day ADX; cash when RSI falls back under ADX.",
           "sources": [
             {
-              "label": "Reddit r/algotrading — u/draderdim (2025-06-28), claimed beat HODL on BTC/ETH",
+              "label": "Reddit r/algotrading \u2014 u/draderdim (2025-06-28), claimed beat HODL on BTC/ETH",
               "url": "https://www.reddit.com/r/algotrading/comments/1lmu1qp/bitcoin_strategy_that_outperformed_buy_hold/"
             }
           ],
@@ -39,8 +39,9 @@
             "One position, all-in, long only. No stop."
           ],
           "interpretation": "Source posted equity curves without fees or slippage; our headline adds 0.10% per side and next-open fills. Short side skipped.",
-          "why": "Promising on Sharpe and drawdown versus buy-and-hold in both windows, but the −28% worst drop still blows through the 10% risk limit. Worth a small forward paper sleeve only as a risk-reduced trend filter, not as a full allocation.",
-          "display_name": "RSI-vs-ADX Filter"
+          "why": "Promising on Sharpe and drawdown versus buy-and-hold in both windows, but the \u221228% worst drop still blows through the 10% risk limit. Worth a small forward paper sleeve only as a risk-reduced trend filter, not as a full allocation.",
+          "display_name": "RSI-vs-ADX Filter",
+          "family": "Bot Strategy"
         },
         {
           "key": "double7_btc",
@@ -67,7 +68,8 @@
           ],
           "interpretation": "Published for liquid ETFs; crypto tests online reuse the same rules. We keep them frozen and apply them to BTC daily.",
           "why": "Mixed: it cut the long crash versus holding Bitcoin, yet full-history Sharpe lagged buy-and-hold badly. Not worth promoting to a forward paper account unless the goal is purely studying mean-reversion pullbacks.",
-          "display_name": "Connors Double Sevens"
+          "display_name": "Connors Double Sevens",
+          "family": "Bot Strategy"
         },
         {
           "key": "keltner_trio",
@@ -87,14 +89,15 @@
             }
           ],
           "rules": [
-            "Channel: 20-day EMA centre, bands at ±2 × ATR(20) (Wilder).",
+            "Channel: 20-day EMA centre, bands at \u00b12 \u00d7 ATR(20) (Wilder).",
             "Buy when the daily close is above the upper band.",
             "Sell when the daily close is at or below the centre EMA.",
             "BTC, ETH and SOL each get up to one-third of capital when their own signal is long; flat sleeve stays cash."
           ],
           "interpretation": "Sources also show shorts; SIFT is long-only, so short rules are skipped. Keel's portfolio uses 10 coins; this is the same rule on the three SIFT majors.",
-          "why": "Promising versus equal-weight BTC/ETH/SOL on Sharpe and drawdown in both windows, with a much shallower crash than buy-and-hold. Still a −27% drawdown (fails the 10% limit), so only a small paper sleeve is reasonable.",
-          "display_name": "Keltner Coin Breakout"
+          "why": "Promising versus equal-weight BTC/ETH/SOL on Sharpe and drawdown in both windows, with a much shallower crash than buy-and-hold. Still a \u221227% drawdown (fails the 10% limit), so only a small paper sleeve is reasonable.",
+          "display_name": "Keltner Coin Breakout",
+          "family": "Bot Strategy"
         },
         {
           "key": "weekly_rsi_accum_btc",
@@ -117,7 +120,8 @@
           ],
           "interpretation": "The article describes an accumulation window, not a day-trading system; we encode it as a full on/off switch for a fair $10,000 comparison.",
           "why": "Mixed and trade-starved (only a handful of weekly flips). It avoided some bear damage but left most of Bitcoin's bull market on the table. Skip as a primary paper strategy.",
-          "display_name": "Washed-Out RSI Window"
+          "display_name": "Washed-Out RSI Window",
+          "family": "Bot Strategy"
         },
         {
           "key": "rsi30_50_eth",
@@ -128,7 +132,7 @@
           "plain": "Buy Ethereum when daily RSI is oversold below 30; sell when RSI recovers to 50.",
           "sources": [
             {
-              "label": "altrady on X: “RSI Below 30 Means BUY?” BTC 4h test claiming the classic 30/50 rule",
+              "label": "altrady on X: \u201cRSI Below 30 Means BUY?\u201d BTC 4h test claiming the classic 30/50 rule",
               "url": "https://x.com/altradyapp/status/2119746824575840716"
             },
             {
@@ -142,8 +146,9 @@
             "One position, all-in, long only. No stop."
           ],
           "interpretation": "The viral claim is usually shown on BTC 4h; we freeze the same thresholds on ETH daily so the idea is tested on a major the SIFT board already watches.",
-          "why": "Failed in both windows with large losses and a deep drawdown. The classic RSI 30/50 claim does not survive fees and next-open fills on ETH daily — do not paper-trade it.",
-          "display_name": "ETH RSI Rebound"
+          "why": "Failed in both windows with large losses and a deep drawdown. The classic RSI 30/50 claim does not survive fees and next-open fills on ETH daily \u2014 do not paper-trade it.",
+          "display_name": "ETH RSI Rebound",
+          "family": "Bot Strategy"
         },
         {
           "key": "fear_greed_btc",
@@ -154,7 +159,7 @@
           "plain": "Buy Bitcoin in Extreme Fear and sell it in Extreme Greed, holding through the middle.",
           "sources": [
             {
-              "label": "Bitcoin Magazine — Matt Crosby Fear & Greed timing article",
+              "label": "Bitcoin Magazine \u2014 Matt Crosby Fear & Greed timing article",
               "url": "https://bitcoinmagazine.com/markets/how-a-bitcoin-fear-and-greed-index-trading-strategy-beats-buy-and-hold-investing"
             },
             {
@@ -170,7 +175,8 @@
           ],
           "interpretation": "The Magazine piece scaled 1% of capital per extreme day. Calculators often use hard thresholds. We freeze the hard 25/75 switch so the comparison matches the rest of this page.",
           "why": "Failed as an all-in/out switch: Extreme Fear/Greed timing underperformed Bitcoin buy-and-hold on Sharpe in both windows. The Magazine's 1% scaling story is a different strategy; this frozen binary form is not worth paper capital.",
-          "display_name": "Fear-Greed Switch"
+          "display_name": "Fear-Greed Switch",
+          "family": "Bot Strategy"
         },
         {
           "key": "dual_mom_4w",
@@ -178,22 +184,23 @@
           "category": "Momentum rotation",
           "market": "BTC / ETH / SOL",
           "color": "#3cd6c8",
-          "plain": "Each week, hold whichever of BTC, ETH or SOL rose most over four weeks — or sit in cash if that leader is still negative.",
+          "plain": "Each week, hold whichever of BTC, ETH or SOL rose most over four weeks \u2014 or sit in cash if that leader is still negative.",
           "sources": [
             {
-              "label": "FinzData: Bitcoin vs Ether dual momentum · 4-week · cash when both fall",
+              "label": "FinzData: Bitcoin vs Ether dual momentum \u00b7 4-week \u00b7 cash when both fall",
               "url": "https://data.finzdata.com/s/bitcoin-vs-ether-dual-momentum-4-week-cash-when-both-fall-32cfb7"
             }
           ],
           "rules": [
             "Once per ISO week (last daily bar of the week), compute 28-day total return for BTC, ETH and SOL.",
             "Hold 100% the asset with the highest 28-day return if that return is positive.",
-            "If the leader's 28-day return is ≤ 0, hold cash.",
+            "If the leader's 28-day return is \u2264 0, hold cash.",
             "SOL is added to the FinzData BTC/ETH pair so the SIFT universe is covered."
           ],
           "interpretation": "FinzData's published pair is BTC/ETH; adding SOL is a frozen universe choice, not a tuned parameter.",
           "why": "Failed: weekly rotation plus cash filter trailed equal-weight buy-and-hold on Sharpe in both windows after fees. Do not add as a forward paper test.",
-          "display_name": "Four-Week Coin Dual"
+          "display_name": "Four-Week Coin Dual",
+          "family": "Bot Strategy"
         },
         {
           "key": "funding_contrarian_btc",
@@ -210,13 +217,14 @@
           ],
           "rules": [
             "Build a 3-day average of public BTC perpetual funding prints.",
-            "Enter long when that average is ≤ 0.",
+            "Enter long when that average is \u2264 0.",
             "Exit to cash when that average rises above +0.01% per funding interval (0.0001).",
             "Spot only: funding is a signal, not a funding-arbitrage PnL."
           ],
           "interpretation": "Earnflow also scales DCA size and can distribute; we freeze a binary long/cash switch so the test matches the other all-in strategies on this page.",
           "why": "Failed: using funding only as a spot on/off switch lost to Bitcoin buy-and-hold in both windows. Interesting as a research overlay, not as a standalone paper account.",
-          "display_name": "Negative Funding Filter"
+          "display_name": "Negative Funding Filter",
+          "family": "Bot Strategy"
         },
         {
           "key": "mayer_lt_2p4_btc",
@@ -224,7 +232,7 @@
           "category": "Trend / valuation proxy",
           "market": "Bitcoin (BTC-USD)",
           "color": "#9ad14b",
-          "plain": "Own Bitcoin while its price is less than 2.4× its 200-day average; cash when the Mayer Multiple is stretched.",
+          "plain": "Own Bitcoin while its price is less than 2.4\u00d7 its 200-day average; cash when the Mayer Multiple is stretched.",
           "sources": [
             {
               "label": "CoinDesk: Mayer Multiples bubble/bottom framing (2.4 threshold)",
@@ -236,14 +244,15 @@
             }
           ],
           "rules": [
-            "Mayer Multiple = daily close ÷ 200-day SMA.",
+            "Mayer Multiple = daily close \u00f7 200-day SMA.",
             "Long while the multiple is below 2.4.",
             "Cash while the multiple is at or above 2.4.",
-            "No 0.8 buy-only filter in this encoding — Trace Mayer's published long-term simulation bought whenever the multiple was under 2.4."
+            "No 0.8 buy-only filter in this encoding \u2014 Trace Mayer's published long-term simulation bought whenever the multiple was under 2.4."
           ],
           "interpretation": "This is a price/SMA valuation proxy, not an on-chain MVRV feed. On-chain series were skipped when a free, frozen, full-history public dump was not available for this run.",
-          "why": "Mixed: the <2.4 filter kept almost all of Bitcoin's long-run return with a slightly better Sharpe and a bit less drawdown, but recent Sharpe only matched buy-and-hold and the −79% crash still fails the 10% limit. Low priority for paper — it is nearly always invested.",
-          "display_name": "Mayer Multiple Cap"
+          "why": "Mixed: the <2.4 filter kept almost all of Bitcoin's long-run return with a slightly better Sharpe and a bit less drawdown, but recent Sharpe only matched buy-and-hold and the \u221279% crash still fails the 10% limit. Low priority for paper \u2014 it is nearly always invested.",
+          "display_name": "Mayer Multiple Cap",
+          "family": "Bot Strategy"
         },
         {
           "key": "abs_dual_mom_monthly",
@@ -251,7 +260,7 @@
           "category": "Momentum rotation",
           "market": "BTC / ETH / SOL",
           "color": "#d9c7ae",
-          "plain": "Once a month, hold the strongest of BTC, ETH or SOL over 90 days — but only if that return is still positive; otherwise cash.",
+          "plain": "Once a month, hold the strongest of BTC, ETH or SOL over 90 days \u2014 but only if that return is still positive; otherwise cash.",
           "sources": [
             {
               "label": "Becoming Crypto Whale: dual momentum BTC/ETH monthly absolute filter",
@@ -270,14 +279,15 @@
           ],
           "interpretation": "Sources often use BTC/ETH only and sometimes a 100-day SMA gate; we freeze the absolute 90-day / monthly form on the three-coin SIFT universe.",
           "why": "Mixed: monthly absolute momentum cut the trio's crash sharply and beat buy-and-hold Sharpe in the Nov 2021 window, but lagged badly over the full sample. A cautious paper candidate only if the goal is drawdown control, not return chasing.",
-          "display_name": "Monthly Coin Dual"
+          "display_name": "Monthly Coin Dual",
+          "family": "Bot Strategy"
         }
       ]
     },
     {
       "id": "run_20261110",
       "date": "2026-11-10",
-      "label": "Experiment · 2026-11-10",
+      "label": "Experiment \u00b7 2026-11-10",
       "folder": "research/run_20261110",
       "method": [
         "Every result here is a NEW historical backtest run on Nov 10, 2026. None of it is forward paper, and none of it is a live signal.",
@@ -286,9 +296,9 @@
         "Fills: a signal from the close of day t is filled at the OPEN of day t+1 (headline numbers). Many sources assume a fill at the signal close; that version is shown as a sensitivity number.",
         "Costs: 0.05% per side on ETFs, 0.10% per side on Bitcoin, on every traded dollar. A doubled-fee run is shown too. Idle cash in the ETF tests earns the T-bill rate; idle Bitcoin cash earns nothing.",
         "Long only. No leverage. No shorts. No volatility sizing (so the Turtle test uses only its entry and exit channels, not its N-based position sizing).",
-        "Sharpe ratio: ETF tests use daily return above T-bills, times √252. Bitcoin tests use raw daily return, times √365. Maximum drawdown is measured on daily closes, so intraday drops could be deeper.",
+        "Sharpe ratio: ETF tests use daily return above T-bills, times \u221a252. Bitcoin tests use raw daily return, times \u221a365. Maximum drawdown is measured on daily closes, so intraday drops could be deeper.",
         "Verdict rule, written before the run: Promising = higher Sharpe than buy-and-hold in BOTH windows AND a shallower maximum drawdown over the long window. Failed = lower Sharpe than buy-and-hold in BOTH windows. Mixed = anything else.",
-        "10% drawdown limit: PASS only if the long-window maximum drawdown is no worse than −10%."
+        "10% drawdown limit: PASS only if the long-window maximum drawdown is no worse than \u221210%."
       ],
       "strategies": [
         {
@@ -312,7 +322,8 @@
           ],
           "interpretation": "Source allows RSI below 5 or below 10; we used 5, the level the article says Connors found stronger. The short side is skipped (no shorts).",
           "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2000-01-03 to 2026-11-09: +151.4% (max drawdown -15.71%) vs buy-and-hold +711.9% (-55.19%). Recent window 2024-11-11 to 2026-11-09: +18.4% vs buy-and-hold +28.3%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "Connors RSI Pullback"
+          "display_name": "Connors RSI Pullback",
+          "family": "Stock Strategy"
         },
         {
           "key": "faber_10m_sma",
@@ -338,7 +349,8 @@
           ],
           "interpretation": "Faber tested a five-asset portfolio; this is his single-asset S&P 500 example, using SPY's adjusted price as the total-return series.",
           "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2000-01-03 to 2026-11-09: +641.9% (max drawdown -24.43%) vs buy-and-hold +711.9% (-55.19%). Recent window 2024-11-11 to 2026-11-09: +11.4% vs buy-and-hold +28.3%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "Faber SPY Filter"
+          "display_name": "Faber SPY Filter",
+          "family": "Stock Strategy"
         },
         {
           "key": "ibs_reversion",
@@ -354,14 +366,15 @@
             }
           ],
           "rules": [
-            "IBS = (close − low) ÷ (high − low).",
+            "IBS = (close \u2212 low) \u00f7 (high \u2212 low).",
             "Buy when IBS is below 0.2.",
             "Sell when IBS is above 0.8.",
             "One position, all-in, long only."
           ],
           "interpretation": "The source buys and sells AT the signal close. Our headline waits for the next open, which is much stricter for this strategy; the at-close number is shown as the sensitivity.",
           "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2000-01-03 to 2026-11-09: +693.2% (max drawdown -27.24%) vs buy-and-hold +711.9% (-55.19%). Recent window 2024-11-11 to 2026-11-09: +19.6% vs buy-and-hold +28.3%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "SPY Range Dip"
+          "display_name": "SPY Range Dip",
+          "family": "Stock Strategy"
         },
         {
           "key": "turn_of_month",
@@ -383,7 +396,8 @@
           ],
           "interpretation": "Calendar dates are known in advance, so the source's close-to-close timing is realistic here; the headline still uses next-open fills for consistency.",
           "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2000-01-03 to 2026-11-09: +136.6% (max drawdown -22.78%) vs buy-and-hold +711.9% (-55.19%). Recent window 2024-11-11 to 2026-11-09: +16.5% vs buy-and-hold +28.3%. Verdict by the pre-written rule: Failed. 10% drawdown limit: BREACH.",
-          "display_name": "Month-Turn Study"
+          "display_name": "Month-Turn Study",
+          "family": "Stock Strategy"
         },
         {
           "key": "gem_dual_momentum",
@@ -406,7 +420,8 @@
           ],
           "interpretation": "Antonacci uses MSCI ACWI ex-US; EFA (developed ex-US) is used because it has longer ETF history. Exact rules are in his book; this follows the published summary.",
           "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2004-10-01 to 2026-11-09: +550.5% (max drawdown -33.72%) vs buy-and-hold +903.3% (-55.19%). Recent window 2024-11-11 to 2026-11-09: +24.7% vs buy-and-hold +28.3%. Verdict by the pre-written rule: Failed. 10% drawdown limit: BREACH.",
-          "display_name": "GEM Dual Momentum"
+          "display_name": "GEM Dual Momentum",
+          "family": "Stock Strategy"
         },
         {
           "key": "golden_cross_btc",
@@ -427,8 +442,9 @@
             "Signals checked on each daily (UTC) close."
           ],
           "interpretation": "No extra confirmation filters. Popular on crypto social media, where it is usually shown on a chart after the fact.",
-          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +11,392.5% (max drawdown -69.27%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: −28.1% vs buy-and-hold −6.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "Bitcoin Golden Cross"
+          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +11,392.5% (max drawdown -69.27%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: \u221228.1% vs buy-and-hold \u22126.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
+          "display_name": "Bitcoin Golden Cross",
+          "family": "Bot Strategy"
         },
         {
           "key": "turtle_55_20_btc",
@@ -449,8 +465,9 @@
             "All-in, long only."
           ],
           "interpretation": "Original Turtles bought intraday breakouts, sized by volatility (N), added units and used 2N stops. Volatility sizing is excluded by SIFT rules, so only the channels are tested. Related to, but different from, SIFT's 30-day breakout test.",
-          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +5,098.4% (max drawdown -57.34%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: −18.9% vs buy-and-hold −6.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "Bitcoin Turtle Channel"
+          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +5,098.4% (max drawdown -57.34%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: \u221218.9% vs buy-and-hold \u22126.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
+          "display_name": "Bitcoin Turtle Channel",
+          "family": "Bot Strategy"
         },
         {
           "key": "macd_12_26_9_btc",
@@ -470,8 +487,9 @@
             "Long when MACD is above the signal line, cash when below."
           ],
           "interpretation": "Default settings, no zero-line or trend filter.",
-          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +17,367.7% (max drawdown -50.67%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: −13.6% vs buy-and-hold −6.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "Bitcoin MACD Cross"
+          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +17,367.7% (max drawdown -50.67%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: \u221213.6% vs buy-and-hold \u22126.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
+          "display_name": "Bitcoin MACD Cross",
+          "family": "Bot Strategy"
         },
         {
           "key": "supertrend_10_3_btc",
@@ -487,12 +505,13 @@
             }
           ],
           "rules": [
-            "ATR period 10 (Wilder smoothing), multiplier 3, bands built from (high + low) ÷ 2 as in TradingView's formula.",
+            "ATR period 10 (Wilder smoothing), multiplier 3, bands built from (high + low) \u00f7 2 as in TradingView's formula.",
             "Long while the trend is up, cash while it is down."
           ],
           "interpretation": "TradingView default settings.",
-          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +6,992.9% (max drawdown -52.19%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: −26.2% vs buy-and-hold −6.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "TradingView Supertrend"
+          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +6,992.9% (max drawdown -52.19%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: \u221226.2% vs buy-and-hold \u22126.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
+          "display_name": "TradingView Supertrend",
+          "family": "Bot Strategy"
         },
         {
           "key": "bmsb_btc",
@@ -514,8 +533,9 @@
             "Fill on Monday's open."
           ],
           "interpretation": "The script is an indicator, not a trading system; the buy-above / sell-below-both rule is our interpretation of how it is described.",
-          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +18,885.7% (max drawdown -73.14%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: −8.7% vs buy-and-hold −6.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
-          "display_name": "Crypto Support Band"
+          "why": "Picked for testing because it is widely shared online with fixed, checkable rules (source linked). New backtest, Nov 10, 2026, next-open fills, fees included: 2016-01-01 to 2026-11-09: +18,885.7% (max drawdown -73.14%) vs buy-and-hold +17,347.0% (-83.4%). Recent window 2024-11-11 to 2026-11-09: \u22128.7% vs buy-and-hold \u22126.6%. Verdict by the pre-written rule: Mixed. 10% drawdown limit: BREACH.",
+          "display_name": "Crypto Support Band",
+          "family": "Bot Strategy"
         }
       ]
     }
