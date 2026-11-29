@@ -29,9 +29,21 @@ def test_homepage_structure():
     assert "disclaimer.html" in html
     assert "renderBoard()" in html
     assert "factsheet.js" in html
-    # Coming soon slots still present, collapsed in a fold
+    # Coming soon slots still present, collapsed under one More desk modules fold
     assert "Coming soon" in html or "coming soon" in html.lower()
     assert 'id="coming"' in html
+    assert 'id="more-desk"' in html
+    assert "More desk modules" in html
+    assert 'id="method-links"' in html
+    assert html.index('id="markets"') < html.index('id="more-desk"')
+    assert html.index('id="method-links"') < html.index('id="more-desk"')
+    css = read("styles.css")
+    assert "overflow-x: visible" in css
+    assert re.search(
+        r"@media \(max-width: 768px\)[\s\S]*?\.hero-facts\s*\{[\s\S]*?grid-template-columns:\s*1fr 1fr",
+        css,
+    )
+    assert re.search(r"\.lb-table \.col-spark\s*\{[^}]*min-width", css, re.S)
 
 
 def test_methodology_and_disclaimer():
@@ -165,6 +177,112 @@ console.log('OK rows=' + rows.length + ' stock=' + stock.length + ' bot=' + bot.
     print(proc.stdout.strip())
 
 
+def test_no_raw_iso_in_visible_stamps():
+    """No visible homepage/bots stamp may match /\\d{4}-\\d{2}-\\d{2}T\\d{2}:/."""
+    script = r"""
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = process.argv[1];
+const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:/;
+function load(name) {
+  vm.runInContext(fs.readFileSync(path.join(root, name), 'utf8'), ctx, { filename: name });
+}
+const stamps = {};
+function el(id) {
+  if (!stamps[id]) {
+    stamps[id] = {
+      id,
+      textContent: '',
+      innerHTML: '',
+      hidden: false,
+      className: '',
+      classList: { add() {}, remove() {}, toggle() {} },
+      setAttribute() {},
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      append() {},
+    };
+  }
+  return stamps[id];
+}
+const ctx = {
+  window: {},
+  document: {
+    readyState: 'complete',
+    getElementById(id) { return el(id); },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    createElement: () => ({ style: {}, append() {}, setAttribute() {}, addEventListener() {}, classList: { add() {}, toggle() {} } }),
+  },
+  location: { pathname: '/index.html', hash: '', search: '', href: 'index.html' },
+  fetch: () => Promise.reject(new Error('offline')),
+  console, Date, Math, Number, String, Array, Object, JSON, Intl,
+  parseInt, parseFloat, isFinite, isNaN, encodeURIComponent, URLSearchParams,
+  setInterval() {}, clearTimeout() {}, setTimeout() {},
+  AbortController: function () { this.abort = () => {}; this.signal = {}; },
+};
+ctx.window = ctx;
+ctx.globalThis = ctx;
+vm.createContext(ctx);
+load('site-config.js');
+load('data.js');
+load('new_experiments_data.js');
+load('factsheet.js');
+load('app.js');
+load('paper_bots_home.js');
+load('bots.js');
+// Drive stamp writers
+if (typeof ctx.renderStamp === 'function') ctx.renderStamp();
+if (typeof ctx.renderHero === 'function') ctx.renderHero();
+// paper_bots_home and bots auto-render on load via readyState complete
+const ids = ['paper-bots-stamp', 'bots-stamp', 'updated-stamp', 'stamp-when', 'board-stamp'];
+const failures = [];
+for (const id of ids) {
+  const node = stamps[id];
+  if (!node) continue;
+  const text = String(node.textContent || '') + ' ' + String(node.innerHTML || '');
+  if (ISO.test(text)) failures.push(id + ' => ' + text);
+}
+if (!(stamps['paper-bots-stamp'] && stamps['paper-bots-stamp'].textContent)) {
+  failures.push('paper-bots-stamp empty');
+}
+if (!(stamps['bots-stamp'] && stamps['bots-stamp'].textContent)) {
+  failures.push('bots-stamp empty');
+}
+const sample = ctx.prettyEtStamp('2026-11-29T09:25:43.131686-05:00');
+if (ISO.test(sample)) failures.push('prettyEtStamp left ISO: ' + sample);
+if (!/ET/.test(sample)) failures.push('prettyEtStamp missing ET: ' + sample);
+// Factsheet last-updated path (model field + pretty helper used in render template)
+const FS = ctx.SiftFactsheet;
+if (FS && FS.fromMemescan) {
+  const model = FS.fromMemescan({ generated_at: '2026-11-29T09:25:43.131686-05:00', graded: [] });
+  const shown = ctx.prettyEtStamp(model.lastUpdated);
+  if (ISO.test(String(model.lastUpdated)) && ISO.test(shown)) {
+    failures.push('factsheet lastUpdated still ISO after pretty: ' + shown);
+  }
+  if (ISO.test(shown)) failures.push('factsheet pretty lastUpdated ISO: ' + shown);
+}
+if (failures.length) {
+  console.error('FAIL\n' + failures.join('\n'));
+  process.exit(1);
+}
+console.log('OK stamps pretty; sample=' + sample);
+"""
+    proc = subprocess.run(
+        ["node", "-e", script, str(HERE)],
+        cwd=str(HERE),
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        print(proc.stdout)
+        print(proc.stderr)
+        raise AssertionError("ISO stamp test failed")
+    print(proc.stdout.strip())
+
+
 def test_existing_factsheet_suite():
     proc = subprocess.run(
         [sys.executable, str(HERE / "tools" / "test_factsheets.py")],
@@ -185,6 +303,7 @@ def main():
         test_nav_chrome_primary_and_more,
         test_leaderboard_js_rules,
         test_leaderboard_runtime_excludes_b1_b2_and_tabs,
+        test_no_raw_iso_in_visible_stamps,
         test_existing_factsheet_suite,
     ]
     failed = 0

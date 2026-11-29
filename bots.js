@@ -88,7 +88,7 @@
       "<div><dt>Forward vs bench</dt><dd class=\"tone-" + tone(benchGap) + "\">" + (benchGap == null ? "—" : pct(benchGap)) + "</dd></div>" +
       "<div><dt>Bench return</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
       "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + " " + ddBadge + "</dd></div>" +
-      "<div><dt>Last data update</dt><dd>" + esc(s.last_data_update || s.as_of || "—") + "</dd></div>" +
+      "<div><dt>Last data update</dt><dd>" + esc((typeof window.prettyEtStamp === "function" ? window.prettyEtStamp(s.last_data_update || s.as_of) : (s.last_data_update || s.as_of)) || "—") + "</dd></div>" +
       "<div><dt>Forward fills</dt><dd>" + (s.forward_trades == null ? "—" : s.forward_trades) + "</dd></div>" +
       "</dl>" +
       '<p class="meta"><a href="bots.html?id=' + encodeURIComponent(s.id) + '">Open factsheet →</a></p>' +
@@ -183,7 +183,12 @@
       if (mount) mount.innerHTML = "<p>New experiment data file is missing.</p>";
       return;
     }
-    if (stamp) stamp.textContent = board.experiment_label + " · generated " + (board.generated_at || "");
+    if (stamp) {
+      var when = (typeof window.prettyEtStamp === "function")
+        ? window.prettyEtStamp(board.generated_at)
+        : (board.generated_at || "");
+      stamp.textContent = board.experiment_label + " · generated " + when;
+    }
     if (renderLabFactsheet()) return;
     var id = param("id") || (location.hash ? location.hash.replace(/^#/, "") : "");
     var all = board.strategies || [];

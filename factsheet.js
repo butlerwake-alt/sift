@@ -489,8 +489,10 @@
       return '<p class="meta">Fill log not published for this strategy.</p>';
     }
     var body = fills.slice().reverse().map(function (f) {
+      var when = f.timestamp || f.date || "";
+      if (when && global.prettyEtStamp) when = global.prettyEtStamp(when);
       return (
-        "<tr><td>" + esc(f.timestamp || f.date || "") +
+        "<tr><td>" + esc(when) +
         "</td><td>" + esc(f.side) +
         "</td><td>" + esc(f.symbol || "") +
         '</td><td class="num-col">' + esc(f.price) +
@@ -575,7 +577,7 @@
       '<dl class="fs-meta-grid">' +
       "<div><dt>Data source</dt><dd>" + esc(model.dataSource || "—") + "</dd></div>" +
       "<div><dt>Costs</dt><dd>" + esc(model.costs || "—") + "</dd></div>" +
-      "<div><dt>Last updated</dt><dd>" + esc(model.lastUpdated || "—") + "</dd></div>" +
+      "<div><dt>Last updated</dt><dd>" + esc((global.prettyEtStamp ? global.prettyEtStamp(model.lastUpdated) : model.lastUpdated) || "—") + "</dd></div>" +
       "</dl></section>" +
       "</article>"
     );

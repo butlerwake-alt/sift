@@ -52,7 +52,7 @@
       "<div><dt>Exposure</dt><dd>" + (s.exposure == null ? "—" : (s.exposure * 100).toFixed(1) + "%") + "</dd></div>" +
       "<div><dt>Bench (matching period)</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
       "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + " " + ddBadge + "</dd></div>" +
-      "<div><dt>Last data update</dt><dd>" + esc(s.last_data_update || s.as_of || "—") + "</dd></div>" +
+      "<div><dt>Last data update</dt><dd>" + esc((typeof window.prettyEtStamp === "function" ? window.prettyEtStamp(s.last_data_update || s.as_of) : (s.last_data_update || s.as_of)) || "—") + "</dd></div>" +
       "</dl>" +
       '<p class="meta"><a href="' + href + '">Rules, decision, fills →</a></p>' +
       "</article>";
@@ -68,8 +68,11 @@
       return;
     }
     if (stamp) {
+      var when = (typeof window.prettyEtStamp === "function")
+        ? window.prettyEtStamp(board.generated_at)
+        : (board.generated_at || "");
       stamp.textContent = "Forward paper only · " + (board.experiment_label || "New experiment") +
-        " · last board build " + (board.generated_at || "");
+        " · last board build " + when;
     }
     host.innerHTML = board.strategies.map(card).join("");
   }

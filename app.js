@@ -284,6 +284,9 @@ function setSum(id, text) {
   if (el && text) el.textContent = text;
 }
 function prettyEtStamp(value) {
+  // Prefer the shared helper from site-config.js (same function after first assign).
+  const shared = window.__prettyEtStamp || null;
+  if (shared) return shared(value);
   if (!value) return "—";
   const text = String(value).trim();
   if (/[A-Za-z]{3}\s+\d{1,2},\s+\d{4}/.test(text) || /\bET\b/.test(text)) return text;
