@@ -38,8 +38,10 @@ function renderResearchFactsheet(exp, s) {
   const host = document.getElementById("rexperiments");
   const nav = document.getElementById("rruns");
   const sky = document.querySelector(".page-sky");
+  const chrome = document.getElementById("research-index-chrome");
   if (nav) nav.hidden = true;
   if (sky) sky.hidden = true;
+  if (chrome) chrome.hidden = true;
   const FS = window.SiftFactsheet;
   host.innerHTML = `<p><a class="back" href="research.html">← All researched strategies</a></p><div id="factsheet-mount"></div>`;
   document.title = displayName(s) + " · Research · SIFT";
@@ -129,6 +131,10 @@ function renderResearch() {
   }
 
   document.getElementById("rlabel").textContent = R.label;
+  const chrome = document.getElementById("research-index-chrome");
+  const sky = document.querySelector(".page-sky");
+  if (chrome) chrome.hidden = false;
+  if (sky) sky.hidden = false;
   const dates = experiments.map((e) => e.date).filter(Boolean);
   const preview = document.getElementById("rpreview");
   if (preview) {

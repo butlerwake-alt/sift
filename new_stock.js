@@ -89,6 +89,10 @@
       var found = stocks.filter(function (s) { return s.id === id; })[0] ||
         (board.strategies || []).filter(function (s) { return s.id === id; })[0];
       if (section) section.hidden = true;
+      var boardBack = document.getElementById("strategy-back");
+      if (boardBack) {
+        boardBack.innerHTML = '<a class="back" href="bots.html">← Paper bots</a>';
+      }
       if (deskDetail) {
         var FS = window.SiftFactsheet;
         if (!found) {
@@ -96,7 +100,7 @@
         } else if (!FS) {
           deskDetail.innerHTML = "<p>Factsheet module failed to load.</p>";
         } else {
-          deskDetail.innerHTML = '<p><a class="back" href="bots.html">← Paper bots</a></p><div id="factsheet-mount"></div>';
+          deskDetail.innerHTML = '<div id="factsheet-mount"></div>';
           FS.render(document.getElementById("factsheet-mount"), FS.fromNewExperiment(found));
           document.title = displayName(found) + " · SIFT";
         }

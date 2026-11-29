@@ -225,8 +225,18 @@
     return s.why_fail || s.risk || s.interpretation || "";
   }
 
+  function isStale(s) {
+    if (!s) return false;
+    if (s.stale === true) return true;
+    if (/^stale$/i.test(String(s.tag || ""))) return true;
+    if (/stale/i.test(String(s.status || ""))) return true;
+    if (/stale/i.test(String(s.asOfLabel || ""))) return true;
+    return false;
+  }
+
   function statusLabel(s, kind) {
     if (!s) return "Forward paper";
+    // Stale is never the status chip — callers add a separate "Stale data" badge.
     if (s.viral_claim_check || s.badge === "Viral-claim check") return "Viral-claim check";
     if (s.viral_prompt_check || s.badge === "Viral-prompt check") return s.badge || "Viral-claim check";
     if (s.planned) return "Planned";
@@ -237,8 +247,15 @@
     }
     if (s.label && /planned/i.test(String(s.tag || ""))) return "Planned";
     if (s.tag && /planned/i.test(s.tag)) return "Planned";
-    if (s.tag) return s.tag;
+    var tag = s.tag;
+    if (tag && !/^stale$/i.test(String(tag)) && !/stale/i.test(String(tag))) return tag;
+    if (s.status && !/stale/i.test(String(s.status))) return s.status;
     return "Forward paper";
+  }
+
+  function staleChip(model) {
+    if (!model || !model.stale) return "";
+    return '<span class="fs-status fs-stale" data-stale-chip="1">Stale data</span>';
   }
 
   function ddBadge(model) {
@@ -422,7 +439,16 @@
   }
 
   function placeholder(title, detail) {
-    return '<div class="fs-placeholder" data-placeholder="1"><strong>' + esc(title) + "</strong>" + esc(detail || "") + "</div>";
+    var t = title || "Chart coming";
+    var d = detail || "";
+    if (d && d === t) d = "";
+    return (
+      '<div class="fs-placeholder" data-placeholder="1"><strong>' +
+      esc(t) +
+      "</strong>" +
+      (d ? esc(d) : "") +
+      "</div>"
+    );
   }
 
   function publishedCaption(path, asOf) {
@@ -522,7 +548,8 @@
       '<div class="fs-title-row"><h1>' + esc(model.displayName) + '</h1><span class="fs-id">' + esc(id) + "</span></div>" +
       '<div class="fs-badges">' +
       '<span class="fs-badge ' + familyClass(family) + '">' + esc(family) + "</span>" +
-      '<span class="fs-status">' + esc(model.status) + "</span>" +
+      '<span class="fs-status" data-status-chip="1">' + esc(model.status) + "</span>" +
+      staleChip(model) +
       ddBadge(model) +
       "</div></header>" +
 
@@ -734,6 +761,7 @@
       displayName: displayName(strategy),
       family: familyOf(strategy),
       status: statusLabel(strategy, "desk"),
+      stale: isStale(strategy),
       over_10pct_dd: !!(fwdDd != null && fwdDd < -0.10) || !!(btDd != null && btDd < -0.10),
       forwardMaxDd: fwdDd,
       backtestMaxDd: btDd,
@@ -807,6 +835,7 @@
       displayName: displayName(s),
       family: familyOf(s),
       status: statusLabel(s, "new"),
+      stale: isStale(s),
       over_10pct_dd: !!s.over_10pct_dd || !!(bt.over_10pct_dd) || (fwdDd != null && fwdDd < -0.10) || (btDd != null && btDd < -0.10),
       forwardMaxDd: fwdDd,
       backtestMaxDd: btDd,
@@ -850,6 +879,7 @@
       displayName: displayName(s),
       family: familyOf(s),
       status: "Historical backtest",
+      stale: isStale(s),
       over_10pct_dd: s.ddLimit === "FAIL" || (stats.maxDd != null && stats.maxDd < -0.10),
       forwardMaxDd: null,
       backtestMaxDd: stats.maxDd,
@@ -894,6 +924,7 @@
       displayName: displayName(s),
       family: familyOf(s),
       status: mode === "forward" ? "Forward paper" : "Historical backtest",
+      stale: isStale(s),
       over_10pct_dd: !!(result && result.maxDrawdown <= -0.10),
       forwardMaxDd: mode === "forward" ? (result && result.maxDrawdown) : null,
       backtestMaxDd: mode !== "forward" ? (result && result.maxDrawdown) : null,
@@ -934,6 +965,7 @@
       displayName: "Memescan Audit Book",
       family: "Memecoin Bot Strategy",
       status: "New experiment",
+      stale: false,
       over_10pct_dd: false,
       forwardMaxDd: null,
       backtestMaxDd: null,
@@ -977,6 +1009,7 @@
     fromMemescan: fromMemescan,
     ensureChartsLib: ensureChartsLib,
     statusLabel: statusLabel,
+    isStale: isStale,
     whyText: whyText,
     failText: failText
   };

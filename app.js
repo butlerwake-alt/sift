@@ -890,7 +890,8 @@ function renderStrategy() {
     return;
   }
   const pack = copyPack(strategy);
-  root.innerHTML = `<p><a class="back" href="index.html#board">Back to the board</a></p><div id="factsheet-mount"></div>
+  // Keep the single static back link already in strategy.html — do not add another.
+  root.innerHTML = `<div id="factsheet-mount"></div>
     <section class="fs-section" style="margin-top:1rem"><h2>Copy this strategy</h2>${pack.html}</section>`;
   const mount = document.getElementById("factsheet-mount");
   const paint = (rec, doc) => {

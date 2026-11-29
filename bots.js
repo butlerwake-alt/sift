@@ -106,7 +106,15 @@
   }
 
   function hideIndexSections(hide) {
-    ["crypto-paper-lab", "bots-index-head", "bots-lede"].forEach(function (id) {
+    [
+      "bots-index-chrome",
+      "bots-index-title",
+      "bots-lede",
+      "bots-eyebrow",
+      "viral-prompt-note",
+      "bots-stamp",
+      "crypto-paper-lab"
+    ].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = !!hide;
     });
