@@ -258,18 +258,113 @@
     return '<span class="fs-status fs-stale" data-stale-chip="1">Stale data</span>';
   }
 
+  /**
+   * Presentation-only drawdown labels.
+   * Never infer a halt from a breach alone — only from recorded status / halted flag.
+   * Forward and historical breaches are judged from their own max-drawdown fields
+   * (and nested backtest.over_10pct_dd). Top-level over_10pct_dd may OR historical
+   * into forward for viral trackers; do not treat that alone as a forward breach.
+   */
+  function isHaltedStatus(status, explicitHalted) {
+    if (explicitHalted === true) return true;
+    var s = String(status || "");
+    return /\bhalt/i.test(s);
+  }
+
+  function drawdownState(opts) {
+    opts = opts || {};
+    var fwdDd = opts.forwardMaxDd;
+    var btDd = opts.backtestMaxDd;
+    if (fwdDd == null && opts.max_drawdown != null) fwdDd = opts.max_drawdown;
+    if (btDd == null && opts.backtest && opts.backtest.max_drawdown != null) {
+      btDd = opts.backtest.max_drawdown;
+    }
+    var fwdBreach = fwdDd != null && Number.isFinite(fwdDd) && fwdDd < -0.10;
+    var btFlag = opts.backtest && opts.backtest.over_10pct_dd;
+    var btBreach = (btDd != null && Number.isFinite(btDd) && btDd < -0.10) || !!btFlag;
+    var halted = isHaltedStatus(opts.status, opts.halted);
+    var labels = [];
+    if (halted) {
+      labels.push("Halted · in cash");
+    } else if (fwdBreach) {
+      labels.push("Forward limit breached · still tracking");
+    }
+    if (btBreach && !fwdBreach && !halted) {
+      labels.push("Historical breach only");
+    } else if (btBreach && (fwdBreach || halted)) {
+      labels.push("Historical breach");
+    }
+    return {
+      forwardMaxDd: fwdDd,
+      backtestMaxDd: btDd,
+      forwardBreach: fwdBreach,
+      historicalBreach: btBreach,
+      halted: halted,
+      labels: labels,
+      hasAny: labels.length > 0 || fwdBreach || btBreach || halted
+    };
+  }
+
   function ddBadge(model) {
-    var fwdDd = model.forwardMaxDd;
-    var btDd = model.backtestMaxDd;
-    var flag = model.over_10pct_dd;
-    var fwdBreach = fwdDd != null && fwdDd < -0.10;
-    var btBreach = btDd != null && btDd < -0.10;
-    if (!flag && !fwdBreach && !btBreach) return "";
-    var label = "Over 10% DD";
-    if (btBreach && !fwdBreach) label = "Over 10% DD · historical breach";
-    else if (fwdBreach && btBreach) label = "Over 10% DD · forward & historical";
-    else if (fwdBreach) label = "Over 10% DD · forward breach";
-    return '<span class="fs-dd">' + esc(label) + "</span>";
+    var state = drawdownState({
+      forwardMaxDd: model.forwardMaxDd,
+      backtestMaxDd: model.backtestMaxDd,
+      max_drawdown: model.max_drawdown,
+      backtest: model.backtest,
+      status: model.status,
+      halted: model.halted
+    });
+    if (!state.hasAny && !model.over_10pct_dd) return "";
+    if (!state.labels.length && model.over_10pct_dd) {
+      // Combined flag without a measurable forward breach → treat as historical warning.
+      state.labels.push("Historical breach only");
+      state.historicalBreach = true;
+    }
+    return state.labels.map(function (label) {
+      var cls = "fs-dd";
+      if (/Historical/i.test(label)) cls += " fs-dd-hist";
+      if (/Halted/i.test(label)) cls += " fs-dd-halt";
+      if (/Forward limit/i.test(label)) cls += " fs-dd-fwd";
+      return '<span class="' + cls + '">' + esc(label) + "</span>";
+    }).join(" ");
+  }
+
+  function ddBadgeFromStrategy(s) {
+    if (!s) return "";
+    var bt = s.backtest || {};
+    var state = drawdownState({
+      forwardMaxDd: s.max_drawdown,
+      backtestMaxDd: bt.max_drawdown,
+      backtest: bt,
+      status: s.status,
+      halted: s.halted
+    });
+    if (!state.labels.length && s.over_10pct_dd && !state.forwardBreach) {
+      state.labels.push("Historical breach only");
+      state.historicalBreach = true;
+    }
+    if (!state.labels.length) return "";
+    return state.labels.map(function (label) {
+      var cls = "dd-breach";
+      if (/Historical/i.test(label)) cls += " dd-hist";
+      if (/Halted/i.test(label)) cls += " dd-halt";
+      if (/Forward limit/i.test(label)) cls += " dd-fwd";
+      return '<span class="' + cls + '">' + esc(label) + "</span>";
+    }).join(" ");
+  }
+
+  function historicalDdWarning(s) {
+    if (!s) return "";
+    var bt = s.backtest || {};
+    var btDd = bt.max_drawdown;
+    var hist = (btDd != null && Number.isFinite(btDd) && btDd < -0.10) || !!bt.over_10pct_dd;
+    if (!hist) return "";
+    var pctText = "Not reported";
+    if (btDd != null && Number.isFinite(btDd)) {
+      pctText = (btDd < 0 ? "−" : "") + (Math.abs(btDd) * 100).toFixed(2) + "%";
+    }
+    return '<p class="dd-hist-note" role="note"><span class="dd-breach dd-hist">Historical breach only</span> Historical backtest max drawdown ' +
+      esc(pctText) + ". Separate from forward max drawdown.</p>";
   }
 
   function ensureChartsLib() {
@@ -563,7 +658,7 @@
       "</ul></section>" +
 
       '<section class="fs-section" data-fs="charts"><h2>Charts</h2><div class="fs-chart-panels">' +
-      '<div class="fs-panel" data-panel="forward"><div class="fs-panel-head"><h3>Forward paper</h3><div class="fs-scale-toggle" data-scale="forward"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="forward-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-dd"></div><div data-chart="forward-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-roll"></div><div data-forward-captions></div></div>' +
+      '<div class="fs-panel" data-panel="forward"><div class="fs-panel-head"><h3>Forward ledger</h3><div class="fs-scale-toggle" data-scale="forward"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="forward-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-dd"></div><div data-chart="forward-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-roll"></div><div data-forward-captions></div></div>' +
       '<div class="fs-panel" data-panel="backtest"><div class="fs-panel-head"><h3>Historical backtest</h3><div class="fs-scale-toggle" data-scale="backtest"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="backtest-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="backtest-dd"></div><div data-chart="backtest-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="backtest-roll"></div><div data-backtest-captions></div></div>' +
       "</div></section>" +
 
@@ -802,9 +897,30 @@
       vsBench: bt.benchmark_gap
     });
     var days = s.days_running != null ? s.days_running : daySpan(points);
+    var benchName = s.benchmark_key
+      ? String(s.benchmark_key).replace(/^benchmark_/, "").replace(/_/g, " ").toUpperCase()
+      : "Benchmark";
+    var gapPts = (s.return != null && s.benchmark_return != null && Number.isFinite(s.return) && Number.isFinite(s.benchmark_return))
+      ? (s.return - s.benchmark_return) * 100
+      : null;
+    var gapText = gapPts == null
+      ? "Not reported"
+      : ((gapPts > 0 ? "+" : gapPts < 0 ? "−" : "") + Math.abs(gapPts).toFixed(2) + " pts vs " + benchName);
+    var exposureText = s.exposure == null
+      ? "Not reported"
+      : (s.exposure < 0.005 || /cash/i.test(String(s.status || ""))
+        ? "In cash (0% exposure)"
+        : (s.exposure * 100).toFixed(1) + "% exposed");
+    var histWarn = historicalDdWarning(s);
     var forwardHtml =
-      "<p>Current equity: <b>" + esc(money(s.equity)) + "</b> (" + esc(pct(s.return)) + ")</p>" +
-      "<p>Vs benchmark: " + esc(pct(s.benchmark_return)) + "</p>" +
+      "<p class=\"fs-ledger-label\">Forward ledger</p>" +
+      "<p>Current equity: <b>" + esc(money(s.equity)) + "</b> (" + esc(pct(s.return)) + " forward)</p>" +
+      "<p>Days tracked: " + esc(days == null ? "Not reported" : String(days)) +
+      " · " + esc(exposureText) + "</p>" +
+      "<p>Forward max drawdown: " + esc(pct(fwdDd)) + "</p>" +
+      histWarn +
+      "<p>" + esc(benchName) + " matching-period return: " + esc(pct(s.benchmark_return)) +
+      " · " + esc(gapText) + "</p>" +
       "<p>Window: " + esc((s.forward_start || "") + " → " + (s.as_of || "")) + "</p>" +
       (days != null && days < 90 ? '<p class="meta">Too early to tell (under 90 days).</p>' : "") +
       (s.note ? "<p>" + esc(s.note) + "</p>" : "") +
@@ -838,6 +954,8 @@
       family: familyOf(s),
       status: statusLabel(s, "new"),
       stale: isStale(s),
+      halted: isHaltedStatus(s.status, s.halted),
+      backtest: bt,
       over_10pct_dd: !!s.over_10pct_dd || !!(bt.over_10pct_dd) || (fwdDd != null && fwdDd < -0.10) || (btDd != null && btDd < -0.10),
       forwardMaxDd: fwdDd,
       backtestMaxDd: btDd,
@@ -921,12 +1039,17 @@
       "<h3>Simulated fill log</h3>" + fillLogHtml(fills.map(function (f) {
         return { date: f.date, side: f.side, symbol: pair, price: f.price, units: f.units, fee: f.fee };
       }));
+    var labHalted = !!(result && result.halted);
+    var labStatus = labHalted
+      ? "Halted · in cash"
+      : (mode === "forward" ? "Forward paper" : "Historical backtest");
     return {
       id: "lab:" + s.name + ":" + pair,
       displayName: displayName(s),
       family: familyOf(s),
-      status: mode === "forward" ? "Forward paper" : "Historical backtest",
+      status: labStatus,
       stale: isStale(s),
+      halted: labHalted,
       over_10pct_dd: !!(result && result.maxDrawdown <= -0.10),
       forwardMaxDd: mode === "forward" ? (result && result.maxDrawdown) : null,
       backtestMaxDd: mode !== "forward" ? (result && result.maxDrawdown) : null,
@@ -1013,6 +1136,11 @@
     statusLabel: statusLabel,
     isStale: isStale,
     whyText: whyText,
-    failText: failText
+    failText: failText,
+    drawdownState: drawdownState,
+    ddBadge: ddBadge,
+    ddBadgeFromStrategy: ddBadgeFromStrategy,
+    historicalDdWarning: historicalDdWarning,
+    isHaltedStatus: isHaltedStatus
   };
 })(typeof window !== "undefined" ? window : globalThis);

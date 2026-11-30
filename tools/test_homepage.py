@@ -19,24 +19,35 @@ def test_homepage_structure():
     assert 'id="home-hero"' in html or "desk-hero" in html
     assert "Paper only" in html or "paper only" in html.lower()
     assert "$10,000" in html
+    assert 'id="paper-bots"' in html
+    assert "Paper Bots Now" in html
     assert 'id="leaderboard"' in html
     assert 'id="lb-tabs"' in html
     assert 'id="leaderboard-mount"' in html
+    assert 'data-lb-preview=' in html
     assert 'id="markets"' in html
-    # Leaderboard appears before markets in source order
+    assert 'id="board"' in html
+    assert 'id="home-risk-mount"' in html
+    assert 'id="home-updates-mount"' in html
+    # Paper bots immediately after hero; leaderboard preview before markets
+    assert html.index('id="home-hero"') < html.index('id="paper-bots"')
+    assert html.index('id="paper-bots"') < html.index('id="leaderboard"')
     assert html.index('id="leaderboard"') < html.index('id="markets"')
+    assert "bots.html#crypto-paper-lab" in html or "BTC and ETH Paper Lab" in html
+    assert "scoreboard.html" in html
     assert "methodology.html" in html
     assert "disclaimer.html" in html
     assert "renderBoard()" in html
     assert "factsheet.js" in html
-    # Coming soon slots still present, collapsed under one More desk modules fold
-    assert "Coming soon" in html or "coming soon" in html.lower()
-    assert 'id="coming"' in html
+    # Coming Soon tiles removed from homepage; more desk modules remain
+    assert 'id="coming"' not in html
+    assert "Coming soon" not in html and "coming soon" not in html.lower()
     assert 'id="more-desk"' in html
     assert "More desk modules" in html
     assert 'id="method-links"' in html
     assert html.index('id="markets"') < html.index('id="more-desk"')
     assert html.index('id="method-links"') < html.index('id="more-desk"')
+    assert "Latest Changes" in html or "updates.html" in html
     css = read("styles.css")
     assert "overflow-x: visible" in css
     assert re.search(
@@ -44,6 +55,8 @@ def test_homepage_structure():
         css,
     )
     assert re.search(r"\.lb-table \.col-spark\s*\{[^}]*min-width", css, re.S)
+    assert "home-desk-strip" in css
+    assert "dd-hist" in css
 
 
 def test_methodology_and_disclaimer():
@@ -85,7 +98,19 @@ def test_leaderboard_js_rules():
     assert "familyBadge" in app
     assert "Stock Strategy" in app and "Bot Strategy" in app and "Memecoin Bot Strategy" in app
     assert "loadMemescanLeaderboardRow" in app
+    assert "Market data through" in app
+    assert "Page rebuilt" in app
+    assert "Historical Backtest" in app
     assert "data-lb-tab" in read("index.html")
+    fs = read("factsheet.js")
+    assert "Forward limit breached · still tracking" in fs
+    assert "Halted · in cash" in fs
+    assert "Historical breach only" in fs
+    assert "drawdownState" in fs
+    bots_home = read("paper_bots_home.js")
+    assert "Paper Bots Now" in read("index.html") or "paper-bots-title" in read("index.html")
+    assert "pickLatest" in bots_home or "markKey" in bots_home
+    assert "Not reported" in bots_home
 
 
 def test_leaderboard_runtime_excludes_b1_b2_and_tabs():
@@ -283,6 +308,92 @@ console.log('OK stamps pretty; sample=' + sample);
     print(proc.stdout.strip())
 
 
+def test_drawdown_label_runtime():
+    script = r"""
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = process.argv[1];
+function load(name) {
+  vm.runInContext(fs.readFileSync(path.join(root, name), 'utf8'), ctx, { filename: name });
+}
+const ctx = {
+  window: {},
+  document: {
+    readyState: 'complete',
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    createElement: () => ({ style: {}, append() {}, setAttribute() {}, addEventListener() {}, classList: { add() {}, toggle() {} } }),
+  },
+  location: { pathname: '/index.html', hash: '', search: '', href: 'index.html' },
+  fetch: () => Promise.reject(new Error('offline')),
+  console, Date, Math, Number, String, Array, Object, JSON, Intl,
+  parseInt, parseFloat, isFinite, isNaN, encodeURIComponent, URLSearchParams,
+  setInterval() {}, clearTimeout() {}, setTimeout() {},
+  AbortController: function () { this.abort = () => {}; this.signal = {}; },
+  Number: Number,
+};
+ctx.window = ctx;
+ctx.globalThis = ctx;
+ctx.Number.isFinite = Number.isFinite;
+vm.createContext(ctx);
+load('site-config.js');
+load('factsheet.js');
+const FS = ctx.SiftFactsheet;
+const hist = FS.drawdownState({
+  forwardMaxDd: 0,
+  backtestMaxDd: -0.18,
+  backtest: { over_10pct_dd: true, max_drawdown: -0.18 },
+  status: 'In cash'
+});
+if (!hist.historicalBreach || hist.forwardBreach || hist.halted) {
+  console.error('FAIL hist-only', hist); process.exit(1);
+}
+if (hist.labels.indexOf('Historical breach only') < 0) {
+  console.error('FAIL hist label', hist.labels); process.exit(1);
+}
+const fwd = FS.drawdownState({
+  forwardMaxDd: -0.12,
+  backtestMaxDd: -0.05,
+  status: 'Invested'
+});
+if (!fwd.forwardBreach || fwd.halted || fwd.labels.indexOf('Forward limit breached · still tracking') < 0) {
+  console.error('FAIL fwd', fwd); process.exit(1);
+}
+const halt = FS.drawdownState({
+  forwardMaxDd: -0.15,
+  status: 'Halted · in cash',
+  halted: true
+});
+if (!halt.halted || halt.labels.indexOf('Halted · in cash') < 0) {
+  console.error('FAIL halt', halt); process.exit(1);
+}
+const badge = FS.ddBadgeFromStrategy({
+  max_drawdown: 0,
+  over_10pct_dd: true,
+  status: 'In cash',
+  backtest: { max_drawdown: -0.5, over_10pct_dd: true }
+});
+if (!/Historical breach only/.test(badge)) {
+  console.error('FAIL viral hist badge', badge); process.exit(1);
+}
+console.log('OK drawdown labels');
+"""
+    proc = subprocess.run(
+        ["node", "-e", script, str(HERE)],
+        cwd=str(HERE),
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        print(proc.stdout)
+        print(proc.stderr)
+        raise AssertionError("drawdown label runtime test failed")
+    print(proc.stdout.strip())
+
+
 def test_existing_factsheet_suite():
     proc = subprocess.run(
         [sys.executable, str(HERE / "tools" / "test_factsheets.py")],
@@ -304,6 +415,7 @@ def main():
         test_leaderboard_js_rules,
         test_leaderboard_runtime_excludes_b1_b2_and_tabs,
         test_no_raw_iso_in_visible_stamps,
+        test_drawdown_label_runtime,
         test_existing_factsheet_suite,
     ]
     failed = 0

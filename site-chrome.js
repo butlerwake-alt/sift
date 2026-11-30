@@ -50,8 +50,19 @@
     setInert(foldBody(fold), false);
   }
 
+  function openAncestorFolds(fold) {
+    var node = fold.parentElement;
+    while (node) {
+      var ancestor = node.closest ? node.closest(".fold") : null;
+      if (!ancestor || ancestor === fold) break;
+      forceOpen(ancestor);
+      node = ancestor.parentElement;
+    }
+  }
+
   function openFold(fold, opts) {
     opts = opts || {};
+    openAncestorFolds(fold);
     var group = fold.getAttribute("data-fold-group");
     if (group) {
       document.querySelectorAll('.fold[data-fold-group="' + group + '"]').forEach(function (other) {

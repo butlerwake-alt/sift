@@ -32,6 +32,7 @@
   }
   function statusClass(status) {
     var s = String(status || "");
+    if (/\bhalt/i.test(s)) return "status-halt";
     if (s === "Data stale") return "status-stale";
     if (s === "In cash") return "status-cash";
     if (s === "No signal") return "status-nosignal";
@@ -69,28 +70,49 @@
   function botCard(s) {
     var ret = s.return;
     var benchGap = s.benchmark_return == null || ret == null ? null : ret - s.benchmark_return;
-    var ddBadge = s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "";
+    var gapPts = benchGap == null ? null : benchGap * 100;
+    var ddBadge = (window.SiftFactsheet && SiftFactsheet.ddBadgeFromStrategy)
+      ? SiftFactsheet.ddBadgeFromStrategy(s)
+      : (s.over_10pct_dd ? '<span class="dd-breach">Over 10% DD limit</span>' : "");
+    var histNote = (window.SiftFactsheet && SiftFactsheet.historicalDdWarning)
+      ? SiftFactsheet.historicalDdWarning(s)
+      : "";
     var vBadge = viralBadge(s);
     var claims = s.claims_vs_reality
       ? '<p class="meta"><strong>Claims vs reality:</strong> ' + esc(s.claims_vs_reality) + "</p>"
       : "";
     var note = s.note ? '<p class="meta">' + esc(s.note) + "</p>" : "";
+    var benchLabel = s.benchmark_key
+      ? String(s.benchmark_key).replace(/^benchmark_/, "").replace(/_/g, " ").toUpperCase()
+      : "Benchmark";
+    var exposure = s.exposure == null
+      ? "Not reported"
+      : (s.exposure < 0.005 || /cash/i.test(String(s.status || ""))
+        ? "In cash"
+        : (s.exposure * 100).toFixed(1) + "%");
+    var ptsText = gapPts == null
+      ? "Not reported"
+      : ((gapPts > 0.00005 ? "+" : gapPts < -0.00005 ? "−" : "") + Math.abs(gapPts).toFixed(2) + " pts");
     return '<article class="bot-card" id="' + esc(s.id) + '">' +
-      '<div class="bot-card-top">' + familyChip(s) + vBadge + '<span class="exp-label">' + esc(s.experiment_label) + "</span></div>" +
+      '<div class="bot-card-top">' + familyChip(s) + vBadge + '<span class="exp-label">' + esc(s.experiment_label || "New experiment") + "</span></div>" +
       "<h2><a href=\"bots.html?id=" + encodeURIComponent(s.id) + "\">" + nameWithId(s) + "</a></h2>" +
-      '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "—") + "</p>" +
+      '<p class="bot-status ' + statusClass(s.status) + '">' + esc(s.status || "Not reported") + "</p>" +
       '<p class="bot-ret tone-' + tone(ret) + '">' + money(s.equity) + " <small>(" + pct(ret) + " forward)</small> " + ddBadge + "</p>" +
       spark(s.equity_curve) +
+      histNote +
       claims +
       note +
+      '<p class="meta">Forward ledger</p>' +
       '<dl class="bot-facts">' +
-      "<div><dt>Exposure</dt><dd>" + (s.exposure == null ? "—" : (s.exposure * 100).toFixed(1) + "%") + "</dd></div>" +
-      "<div><dt>Forward vs bench</dt><dd class=\"tone-" + tone(benchGap) + "\">" + (benchGap == null ? "—" : pct(benchGap)) + "</dd></div>" +
-      "<div><dt>Bench return</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
-      "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + " " + ddBadge + "</dd></div>" +
-      "<div><dt>Last data update</dt><dd>" + esc((typeof window.prettyEtStamp === "function" ? window.prettyEtStamp(s.last_data_update || s.as_of) : (s.last_data_update || s.as_of)) || "—") + "</dd></div>" +
-      "<div><dt>Forward fills</dt><dd>" + (s.forward_trades == null ? "—" : s.forward_trades) + "</dd></div>" +
+      "<div><dt>Days tracked</dt><dd>" + (s.days_running == null ? "Not reported" : s.days_running) + "</dd></div>" +
+      "<div><dt>Exposure</dt><dd>" + esc(exposure) + "</dd></div>" +
+      "<div><dt>Vs bench</dt><dd class=\"tone-" + tone(benchGap) + "\">" + esc(ptsText) + "</dd></div>" +
+      "<div><dt>" + esc(benchLabel) + " (matching)</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
+      "<div><dt>Forward max DD</dt><dd>" + pct(s.max_drawdown) + "</dd></div>" +
+      "<div><dt>Last mark</dt><dd>" + esc((typeof window.prettyEtStamp === "function" ? window.prettyEtStamp(s.last_data_update || s.as_of) : (s.last_data_update || s.as_of)) || "Not reported") + "</dd></div>" +
+      "<div><dt>Forward fills</dt><dd>" + (s.forward_trades == null ? "Not reported" : s.forward_trades) + "</dd></div>" +
       "</dl>" +
+      (s.days_running != null && s.days_running < 90 ? '<p class="meta early-flag">Too early to tell</p>' : "") +
       '<p class="meta"><a href="bots.html?id=' + encodeURIComponent(s.id) + '">Open factsheet →</a></p>' +
       "</article>";
   }
@@ -190,7 +212,9 @@
       stamp.textContent = board.experiment_label + " · generated " + when;
     }
     if (renderLabFactsheet()) return;
-    var id = param("id") || (location.hash ? location.hash.replace(/^#/, "") : "");
+    var SECTION_HASHES = { "crypto-paper-lab": 1, "top": 1 };
+    var rawHash = location.hash ? location.hash.replace(/^#/, "").split("?")[0] : "";
+    var id = param("id") || (rawHash && !SECTION_HASHES[rawHash] ? rawHash : "");
     var all = board.strategies || [];
     if (id) {
       if (id === "memescan-v2") {
@@ -227,6 +251,14 @@
     hideIndexSections(false);
     mount.className = "bot-grid";
     mount.innerHTML = all.map(botCard).join("") + (board.desk_bot_existing ? deskCard(board.desk_bot_existing) : "");
+    if (rawHash && SECTION_HASHES[rawHash]) {
+      var section = document.getElementById(rawHash);
+      if (section) {
+        window.setTimeout(function () {
+          section.scrollIntoView({ block: "start", behavior: "smooth" });
+        }, 0);
+      }
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);

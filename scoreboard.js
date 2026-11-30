@@ -93,6 +93,7 @@
         bench = bp[bp.length - 1].equity / capital - 1;
       }
       var fam = familyOf(s);
+      var gapPts = ret != null && bench != null ? (ret - bench) * 100 : null;
       rows.push({
         nameHtml: nameWithId(s, String(s.n).padStart(2, "0")),
         name: displayName(s),
@@ -106,8 +107,15 @@
         ret: ret,
         benchRet: bench,
         beat: ret != null && bench != null ? ret > bench : null,
+        gapPts: gapPts,
         maxDd: dd,
+        histDd: null,
         overDd: dd != null && dd < -0.10,
+        ddBadge: (dd != null && dd < -0.10)
+          ? ' <span class="dd-breach dd-fwd">Forward limit breached · still tracking</span>'
+          : "",
+        histNote: "",
+        cashBeat: false,
         sharpe: forwardSharpe(s.points),
         trades: null,
         href: "strategy.html?n=" + s.n
@@ -121,6 +129,20 @@
       var labels = "";
       if (s.viral_claim_check || s.viral_prompt_check) labels += ' <span class="viral-claim">Viral-claim check</span>';
       if (s.experiment_label) labels += ' <span class="chip chip-new">New experiment</span>';
+      var histDd = s.backtest && s.backtest.max_drawdown != null ? s.backtest.max_drawdown : null;
+      var fwdBreach = s.max_drawdown != null && s.max_drawdown < -0.10;
+      var histBreach = (histDd != null && histDd < -0.10) || !!(s.backtest && s.backtest.over_10pct_dd);
+      var ddBadge = (window.SiftFactsheet && SiftFactsheet.ddBadgeFromStrategy)
+        ? (" " + SiftFactsheet.ddBadgeFromStrategy(s))
+        : (fwdBreach
+          ? ' <span class="dd-breach dd-fwd">Forward limit breached · still tracking</span>'
+          : (histBreach ? ' <span class="dd-breach dd-hist">Historical breach only</span>' : ""));
+      var gapPts = s.return != null && s.benchmark_return != null
+        ? (s.return - s.benchmark_return) * 100
+        : null;
+      var cashBeat = (s.exposure == null || s.exposure < 0.005) &&
+        s.return != null && s.benchmark_return != null &&
+        s.return > s.benchmark_return && s.benchmark_return < 0;
       rows.push({
         nameHtml: nameWithId(s) + labels,
         name: displayName(s),
@@ -134,8 +156,13 @@
         ret: s.return,
         benchRet: s.benchmark_return,
         beat: s.beat_benchmark,
+        gapPts: gapPts,
         maxDd: s.max_drawdown,
-        overDd: !!s.over_10pct_dd,
+        histDd: histDd,
+        overDd: fwdBreach || histBreach,
+        ddBadge: ddBadge,
+        histNote: "",
+        cashBeat: cashBeat,
         sharpe: forwardSharpe(s.equity_curve),
         trades: s.forward_trades,
         href: "bots.html?id=" + encodeURIComponent(s.id)
@@ -215,15 +242,20 @@
       return "<tr>" +
         "<td class=\"num-col\">" + (i + 1) + "</td>" +
         "<th scope=\"row\"><a href=\"" + esc(r.href) + "\">" + (r.nameHtml || esc(r.name)) + "</a>" +
-        (r.overDd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "") + "</th>" +
+        (r.ddBadge || (r.overDd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "")) +
+        (r.histNote || "") + "</th>" +
         "<td>" + (r.familyHtml || esc(r.family || r.category || "—")) + "</td>" +
         "<td>" + esc(r.start || "—") + "</td>" +
         "<td class=\"num-col\">" + (r.days == null ? "—" : r.days) + "</td>" +
         "<td class=\"num-col\">" + money(r.equity) + "</td>" +
-        "<td class=\"num-col " + tone(r.ret) + "\">" + pct(r.ret) + "</td>" +
-        "<td class=\"num-col " + tone(r.benchRet) + "\">" + pct(r.benchRet) + "</td>" +
-        "<td>" + (r.beat == null ? "—" : r.beat ? "Yes" : "No") + "</td>" +
-        "<td class=\"num-col\">" + pct(r.maxDd) + "</td>" +
+        "<td class=\"num-col " + tone(r.ret) + "\">" + pct(r.ret) +
+        (r.days != null && r.days < 90 ? ' <span class="early-flag">Too early</span>' : "") + "</td>" +
+        "<td class=\"num-col " + tone(r.benchRet) + "\">" + pct(r.benchRet) +
+        (r.gapPts == null ? "" : ' <span class="lb-sub">' + (r.gapPts > 0 ? "+" : r.gapPts < 0 ? "−" : "") + Math.abs(r.gapPts).toFixed(2) + " pts</span>") + "</td>" +
+        "<td>" + (r.beat == null ? "—" : r.beat ? "Yes" : "No") +
+        (r.cashBeat ? ' <span class="lb-sub">In cash · falling bench</span>' : "") + "</td>" +
+        "<td class=\"num-col\">" + pct(r.maxDd) +
+        (r.histDd != null ? '<span class="lb-sub">Hist ' + pct(r.histDd) + "</span>" : "") + "</td>" +
         "<td class=\"num-col\">" + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</td>" +
         "<td class=\"num-col\">" + (r.trades == null ? "—" : r.trades) + "</td>" +
         "</tr>";
