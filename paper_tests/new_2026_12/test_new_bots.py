@@ -58,8 +58,8 @@ def test_scan_artifacts() -> None:
         assert (folder / "forward" / "trades.csv").exists(), sid
         meta = json.loads((folder / "META.json").read_text())
         assert meta["id"] == sid
-        assert meta["forward_start"] == "2026-12-01"
-        assert meta["experiment_label"] == "New experiment, started December 1, 2026"
+        assert meta["forward_start"] == "2026-11-30"
+        assert meta["experiment_label"] == "New experiment, started November 30, 2026"
         assert meta.get("why") and meta.get("why_fail") and meta.get("source")
         assert meta.get("badge") == "New experiment" or "New experiment" in (meta.get("experiment_label") or "")
         stats = json.loads((folder / "backtest_stats.json").read_text())
@@ -189,7 +189,7 @@ def test_board_dd_badge() -> None:
             # Scan panel DD under 10% — badge follows over_10pct_dd
             assert s["over_10pct_dd"] is False, s["id"]
             assert s.get("why") and s.get("source")
-            assert "December 1, 2026" in (s.get("experiment_label") or "")
+            assert "November 30, 2026" in (s.get("experiment_label") or "")
         else:
             assert s["over_10pct_dd"] is True, s["id"]
             assert s.get("claims_vs_reality")
@@ -289,8 +289,12 @@ def test_btc_5_95_rebalance() -> None:
     t1 = pd.Timestamp("2026-01-03")
     t2 = pd.Timestamp("2026-02-01")
     assert is_month_open_bar(t0, None) is True
+    assert is_month_open_bar(pd.Timestamp("2026-01-15"), None) is False
     assert is_month_open_bar(t1, t0) is False
     assert is_month_open_bar(t2, t1) is True
+    # Mid-month forward start must not look like a month-open when prior bar exists
+    assert is_month_open_bar(pd.Timestamp("2026-11-30"), pd.Timestamp("2026-11-28")) is False
+    assert is_month_open_bar(pd.Timestamp("2026-12-01"), pd.Timestamp("2026-11-30")) is True
     cash, units, fee, qty, side = rebalance_btc_cash(
         cash=10_000.0, btc_units=0.0, open_px=100_000.0, cost_side=0.00375, target_btc_w=0.05
     )

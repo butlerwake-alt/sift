@@ -305,7 +305,8 @@ def simulate_canary_quarters(
         if prev in me_set:
             mom = {t: momentum_avg(me_closes[t].loc[:prev]) for t in me_closes}
             haa_w = haa_target_weights(mom)
-            perm_w = permanent_quarter_weights() if prev.month == 12 else permanent_quarter_weights()
+            # Empty Permanent sleeve at warm-start → equal quarters either way.
+            perm_w = permanent_quarter_weights()
             pending = {
                 "haa": haa_w,
                 "perm": perm_w,

@@ -57,9 +57,13 @@ RULES = [
 
 
 def is_month_open_bar(ts: pd.Timestamp, prev: pd.Timestamp | None) -> bool:
-    """True on the first daily bar of each calendar month."""
+    """True on the first daily bar of each calendar month.
+
+    When prev is None (no prior bar in the feed), treat ts as a month-open only if
+    it falls on calendar day 1–3 (covers weekends/holidays before the first print).
+    """
     if prev is None:
-        return True
+        return int(ts.day) <= 3
     return ts.month != prev.month or ts.year != prev.year
 
 
@@ -162,7 +166,10 @@ def simulate_bitcoin_pinch(
     idle = 0.0
     equity_rows: list[dict] = []
     trades: list[dict] = []
-    prev: pd.Timestamp | None = None
+    # Seed prev from the last bar before the window so a mid-month start
+    # (e.g. forward Nov 30) does not false-trigger as a month-open.
+    prior = [d for d in idx if d.date() < start]
+    prev: pd.Timestamp | None = prior[-1] if prior else None
     n_rebal = 0
 
     # Benchmarks
@@ -173,7 +180,7 @@ def simulate_bitcoin_pinch(
     bil0 = float(bil_a.loc[dates[0]]) if dates[0] in bil_a.index and bil_a.loc[dates[0]] > 0 else None
     bil_units = (capital / bil0) if bil0 else 0.0
 
-    # Forward books start flat cash; first month-open on/after start triggers rebalance
+    # Forward books start flat cash; first calendar month-open on/after start triggers rebalance
     for ts in dates:
         # Rebalance at month-open
         if is_month_open_bar(ts, prev):

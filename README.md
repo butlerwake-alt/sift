@@ -14,7 +14,7 @@ Eight frozen paper tests under `paper_tests/new_2026_11/` (S-NEW-1..4 stock/ETF,
 
 ## Viral-prompt / viral-claim check (November 28, 2026)
 
-Frozen trackers under `paper_tests/new_2026_12/` (**B-NEW-5** Trend Rider daily BTC+ETH; **S-NEW-5** QQQ 200-day band unlevered; **S-NEW-6** Williams %R(2) Dip SPY). Labeled “New experiment, started November 28, 2026.” Forward books $10,000 each starting in cash. Historical paths breach the 10% drawdown limit — **Viral-prompt / viral-claim check: these are not winners.** IDs continue past Nov’s B-NEW-4/S-NEW-4 so existing ledgers stay untouched. `update_daily.py` merges into `new_experiments_data.js` after the Nov updater.
+Frozen trackers under `paper_tests/new_2026_12/` (**B-NEW-5** Trend Rider daily BTC+ETH; **S-NEW-5** QQQ 200-day band unlevered; **S-NEW-6** Williams %R(2) Dip SPY). Labeled “New experiment, started November 28, 2026.” Forward books $10,000 each starting in cash. Historical paths breach the 10% drawdown limit — **Viral-prompt / viral-claim check: these are not winners.** Also **S-NEW-7** Canary & Quarters and **B-NEW-6** Bitcoin Pinch from the Nov 29, 2026 scan (forward start November 30, 2026; panel DD under 10%). IDs continue past Nov’s B-NEW-4/S-NEW-4 so existing ledgers stay untouched. `update_daily.py` merges into `new_experiments_data.js` after the Nov updater.
 
 ## Required field: `why` ("Why we picked this")
 

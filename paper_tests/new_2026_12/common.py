@@ -44,9 +44,9 @@ FORWARD_START = date(2026, 11, 28)
 EXPERIMENT_LABEL = "New experiment, started November 28, 2026"
 VIRAL_NOTE = "Viral-prompt check: these are not winners"
 
-# Nov 29, 2026 scan — first US trading day after that Sunday merge.
-SCAN_FORWARD_START = date(2026, 12, 1)
-SCAN_EXPERIMENT_LABEL = "New experiment, started December 1, 2026"
+# Nov 29, 2026 scan — first US trading day after that Sunday merge (Mon Nov 30).
+SCAN_FORWARD_START = date(2026, 11, 30)
+SCAN_EXPERIMENT_LABEL = "New experiment, started November 30, 2026"
 SCAN_NOTE = (
     "Backtest panel figures from a new experiment run Nov 29, 2026; "
     "not original evidence."
@@ -67,11 +67,11 @@ class StrategyMeta(_StrategyMeta):
 
 
 def scan_meta_public(meta: StrategyMeta) -> dict:
-    """Public META for the Nov 29, 2026 scan trackers (Dec 1 forward start)."""
+    """Public META for the Nov 29, 2026 scan trackers (Nov 30 forward start)."""
     d = meta.to_public()
     d["experiment_label"] = SCAN_EXPERIMENT_LABEL
     d["forward_start"] = SCAN_FORWARD_START.isoformat()
     d["viral_prompt_check"] = False
     d["viral_claim_check"] = False
-    d.pop("badge", None)
+    d["badge"] = "New experiment"
     return d

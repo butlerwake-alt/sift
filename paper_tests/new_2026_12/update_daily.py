@@ -411,7 +411,7 @@ def main() -> int:
             + VIRAL_NOTE
         ),
         "dd_limit": 0.10,
-        "ranking_note": "Vol-targeted trend b1/b2 variants are excluded from all rankings. Viral-prompt Dec trackers are not candidates for real money. S-NEW-7 / B-NEW-6 are new scan experiments (Dec 1, 2026 forward start).",
+        "ranking_note": "Vol-targeted trend b1/b2 variants are excluded from all rankings. Viral-prompt Dec trackers are not candidates for real money. S-NEW-7 / B-NEW-6 are new scan experiments (Nov 30, 2026 forward start).",
         "strategies": merged_strategies,
         "desk_bot_existing": desk_bot,
         **nov_meta,

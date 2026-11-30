@@ -20,7 +20,7 @@ Frozen rules. No parameter tuning. Paper only.
 - S-NEW-6: Yahoo SPY Williams %R(2) dip; 0.075%/side; cash earns BIL. Badge: **Viral-claim check**.
 - Desk drawdown limit: 10% — historical paths breach it (badge on). Tracker only.
 
-## Nov 29, 2026 scan (Dec 1 forward start)
+## Nov 29, 2026 scan (Nov 30 forward start)
 
 Backtest panel figures from a new experiment run Nov 29, 2026; not original evidence. No vol-sizing / vol-brake / leverage variants. Vol-targeted trend b1/b2 stay out of rankings.
 
@@ -29,8 +29,8 @@ Backtest panel figures from a new experiment run Nov 29, 2026; not original evid
 | S-NEW-7 | Canary & Quarters (HAA + Permanent 50/50) | Stock Strategy |
 | B-NEW-6 | Bitcoin Pinch (5% BTC / 95% T-bills) | Bot Strategy |
 
-- Forward start: **2026-12-01**, $10,000 each. Books start in cash.
-- Label: `New experiment, started December 1, 2026`.
+- Forward start: **2026-11-30**, $10,000 each. Books start in cash.
+- Label: `New experiment, started November 30, 2026`.
 - S-NEW-7: Keller & Keuning HAA + Browne Permanent Portfolio blend; 0.075%/side; cash earns BIL. Panel max DD −8.9% (under desk limit).
 - B-NEW-6: Fixed 5% Coinbase BTC-USD / 95% BIL, month-open rebalance; 0.375%/side. Panel max DD −6.2% (under desk limit).
 - `over_10pct_dd` follows the panel / live path as usual (both under 10% historically).
