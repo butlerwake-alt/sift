@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S-NEW-5 QQQ 200-day band; S-NEW-6 Williams %R(2) Dip (SPY). Paper only."""
+"""S-NEW-5 QQQ 200-day band; S-NEW-6 Williams %R(2) Dip; S-NEW-7 Canary & Quarters. Paper only."""
 from __future__ import annotations
 
 from datetime import date
@@ -23,6 +23,14 @@ from common import (
     write_csv,
     write_forward_ledger,
     write_json,
+)
+from s_new_7 import (  # noqa: E402
+    blend_sleeve_weights,
+    haa_target_weights,
+    momentum_avg,
+    permanent_quarter_weights,
+    pick_defensive,
+    run_s_new_7,
 )
 
 BACKTEST_START = date(1999, 12, 21)

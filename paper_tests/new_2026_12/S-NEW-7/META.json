@@ -1,0 +1,33 @@
+{
+  "id": "S-NEW-7",
+  "name": "HAA-Balanced + Permanent Portfolio blend",
+  "display_name": "Canary & Quarters",
+  "category": "Stock Strategy",
+  "source": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4346906",
+  "why": "Two published, long-only allocation rules that hedge each other. Keller & Keuning's HAA uses TIPS as a 'canary' to step aside when yields or inflation rise, and Browne's Permanent Portfolio holds stocks, long Treasuries, gold and T-bills in fixed quarters. The 50/50 blend kept max drawdown under 10% (-8.9%) in an 18-year backtest. Source: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4346906",
+  "why_fail": "The blend was picked after seeing the single-strategy results, so it carries selection bias. The deflated Sharpe probability is 0.88, not significant at 95%. HAA alone fell 14.5% in the April 2025 tariff shock.",
+  "rules": [
+    "Two sleeves, 50% each. Rebalance both sleeves back to 50/50 at each month-end.",
+    "HAA sleeve (month-end adjusted closes): momentum = average of 1-/3-/6-/12-month total returns.",
+    "Offensive universe: SPY, IWM, VEA, VWO, VNQ, DBC, IEF, TLT. Canary: TIP. Defensive: BIL or IEF (higher momentum).",
+    "If TIP momentum \u2264 0, hold 100% of the defensive pick; else top 4 offensive at 25% each, replacing any with non-positive momentum by the defensive pick.",
+    "Permanent sleeve: 25% each SPY, TLT, GLD, BIL. Rebalance to 25% at each December month-end; let weights drift otherwise.",
+    "Execute at the next trading day's open (match S-NEW-4). Cost 0.075%/side on turnover (1.5\u00d7 desk); also report doubled cost. Cash earns BIL.",
+    "Long-only, no leverage, paper only \u2014 no broker keys."
+  ],
+  "benchmarks": [
+    "SPY buy-and-hold",
+    "60/40 SPY/IEF rebalanced monthly"
+  ],
+  "fee_per_side": 0.00075,
+  "comparisons_note": "comparison only, not a pick",
+  "family": "Stock Strategy",
+  "experiment_label": "New experiment, started December 1, 2026",
+  "forward_start": "2026-12-01",
+  "capital": 10000.0,
+  "desk_dd_limit": 0.1,
+  "viral_prompt_check": false,
+  "viral_claim_check": false,
+  "badge": "New experiment",
+  "note": "Backtest panel figures from a new experiment run Nov 29, 2026; not original evidence."
+}

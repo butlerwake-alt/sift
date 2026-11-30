@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B-NEW-5 Trend Rider (daily, BTC+ETH). Paper only."""
+"""B-NEW-5 Trend Rider; B-NEW-6 Bitcoin Pinch. Paper only."""
 from __future__ import annotations
 
 from datetime import date
@@ -21,6 +21,12 @@ from common import (
     summarize_backtest,
     write_csv,
     write_json,
+)
+from b_new_6 import (  # noqa: E402
+    is_month_open_bar,
+    rebalance_btc_cash,
+    run_b_new_6,
+    target_btc_fraction,
 )
 
 BACKTEST_START = date(2020, 6, 1)

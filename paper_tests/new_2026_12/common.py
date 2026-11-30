@@ -27,6 +27,7 @@ classify_status = _nov.classify_status
 fetch_coinbase_daily = _nov.fetch_coinbase_daily
 load_yahoo = _nov.load_yahoo
 load_yahoo_ohlc = _nov.load_yahoo_ohlc
+load_yahoo_ohlc_panel = _nov.load_yahoo_ohlc_panel
 max_drawdown = _nov.max_drawdown
 sharpe_ratio = _nov.sharpe_ratio
 summarize_backtest = _nov.summarize_backtest
@@ -34,11 +35,22 @@ turnover_from_trades = _nov.turnover_from_trades
 write_csv = _nov.write_csv
 write_forward_ledger = _nov.write_forward_ledger
 write_json = _nov.write_json
+ensure_dir = _nov.ensure_dir
+# Re-export for strategy modules that import HERE from common
+# (HERE is defined above in this module)
 _StrategyMeta = _nov.StrategyMeta
 
 FORWARD_START = date(2026, 11, 28)
 EXPERIMENT_LABEL = "New experiment, started November 28, 2026"
 VIRAL_NOTE = "Viral-prompt check: these are not winners"
+
+# Nov 29, 2026 scan — first US trading day after that Sunday merge.
+SCAN_FORWARD_START = date(2026, 12, 1)
+SCAN_EXPERIMENT_LABEL = "New experiment, started December 1, 2026"
+SCAN_NOTE = (
+    "Backtest panel figures from a new experiment run Nov 29, 2026; "
+    "not original evidence."
+)
 
 
 class StrategyMeta(_StrategyMeta):
@@ -52,3 +64,14 @@ class StrategyMeta(_StrategyMeta):
         d["desk_dd_limit"] = 0.10
         d["viral_prompt_check"] = True
         return d
+
+
+def scan_meta_public(meta: StrategyMeta) -> dict:
+    """Public META for the Nov 29, 2026 scan trackers (Dec 1 forward start)."""
+    d = meta.to_public()
+    d["experiment_label"] = SCAN_EXPERIMENT_LABEL
+    d["forward_start"] = SCAN_FORWARD_START.isoformat()
+    d["viral_prompt_check"] = False
+    d["viral_claim_check"] = False
+    d.pop("badge", None)
+    return d

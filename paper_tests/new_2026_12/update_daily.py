@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Daily update for Dec 2026 viral-prompt / viral-claim paper experiments.
+"""Daily update for Dec 2026 viral-prompt / viral-claim / scan paper experiments.
 
-Refreshes B-NEW-5 / S-NEW-5 / S-NEW-6 forward marks, writes board.json, and merges
-into new_experiments_data.js alongside the Nov 2026 board (does not rewrite Nov
-ledgers, data.js inputs, or memescan/data).
+Refreshes B-NEW-5 / S-NEW-5 / S-NEW-6 / S-NEW-7 / B-NEW-6 forward marks, writes
+board.json, and merges into new_experiments_data.js alongside the Nov 2026 board
+(does not rewrite Nov ledgers, data.js inputs, or memescan/data).
 """
 from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -21,23 +21,27 @@ sys.path.insert(0, str(HERE))
 from common import (  # noqa: E402
     EXPERIMENT_LABEL,
     FORWARD_START,
+    SCAN_EXPERIMENT_LABEL,
+    SCAN_FORWARD_START,
     TODAY,
     VIRAL_NOTE,
     classify_status,
     write_json,
 )
-from strategies_crypto import run_b_new_5  # noqa: E402
-from strategies_stock import run_s_new_5, run_s_new_6  # noqa: E402
+from strategies_crypto import run_b_new_5, run_b_new_6  # noqa: E402
+from strategies_stock import run_s_new_5, run_s_new_6, run_s_new_7  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
+SCAN_IDS = {"S-NEW-7", "B-NEW-6"}
 
 
-def _days_running(as_of: str | None) -> int:
+def _days_running(as_of: str | None, forward_start: date | None = None) -> int:
+    start = forward_start or FORWARD_START
     try:
         mark = datetime.fromisoformat(str(as_of)).date() if as_of else TODAY
     except ValueError:
         mark = TODAY
-    return max(0, (mark - FORWARD_START).days)
+    return max(0, (mark - start).days)
 
 
 def _exposure_from_state(state: dict, equity: float) -> float:
@@ -178,7 +182,14 @@ def _forward_summary(folder: Path) -> dict:
     bench = None
     bench_key = None
     # Prefer primary benchmark column order
-    for k in ("benchmark_btc", "benchmark_qqq", "benchmark_50_50", "benchmark_spy"):
+    for k in (
+        "benchmark_btc",
+        "benchmark_qqq",
+        "benchmark_50_50",
+        "benchmark_spy",
+        "benchmark_60_40",
+        "benchmark_bil",
+    ):
         if k in latest and latest[k] not in (None, ""):
             try:
                 bench = float(latest[k])
@@ -210,10 +221,11 @@ def _forward_summary(folder: Path) -> dict:
         category=meta["category"] if meta["category"] != "Bot Strategy" else "Crypto Bot",
     )
     bt_over = bool(stats.get("over_10pct_dd"))
-    # User-facing breach badge: historical desk-limit breach counts (these trackers are not candidates).
+    # User-facing breach badge: historical desk-limit breach OR live forward breach.
     over_dd = (max_dd < -0.10) or bt_over
     awaiting_hist = bool(stats.get("awaiting_verified_historical_data"))
     viral_claim = bool(meta.get("viral_claim_check") or state.get("viral_claim_check"))
+    is_scan = meta.get("id") in SCAN_IDS or bool(meta.get("forward_start") == SCAN_FORWARD_START.isoformat())
     bt_eq = _load_backtest_equity(folder)
     family = meta.get("family")
     if family not in ("Stock Strategy", "Bot Strategy", "Memecoin Bot Strategy"):
@@ -224,25 +236,35 @@ def _forward_summary(folder: Path) -> dict:
             if str(meta.get("id", "")).startswith("M-NEW")
             else "Bot Strategy"
         )
+    exp_label = meta.get("experiment_label") or (
+        SCAN_EXPERIMENT_LABEL if is_scan else EXPERIMENT_LABEL
+    )
+    fwd_start = meta.get("forward_start") or (
+        SCAN_FORWARD_START.isoformat() if is_scan else FORWARD_START.isoformat()
+    )
+    try:
+        fwd_start_date = date.fromisoformat(str(fwd_start)[:10])
+    except ValueError:
+        fwd_start_date = SCAN_FORWARD_START if is_scan else FORWARD_START
     return {
         "id": meta["id"],
         "name": meta["name"],
         "display_name": meta.get("display_name") or meta["name"],
         "category": meta["category"],
         "family": family,
-        "experiment_label": EXPERIMENT_LABEL,
+        "experiment_label": exp_label,
         "source": meta["source"],
         "why": meta["why"],
         "why_fail": meta["why_fail"],
         "rules": meta["rules"],
         "claims_vs_reality": meta.get("claims_vs_reality"),
         "note": meta.get("note"),
-        "badge": meta.get("badge"),
+        "badge": meta.get("badge") or ("New experiment" if is_scan else None),
         "viral_claim_check": viral_claim,
-        "viral_prompt_check": bool(meta.get("viral_prompt_check", not viral_claim)),
-        "forward_start": FORWARD_START.isoformat(),
+        "viral_prompt_check": bool(meta.get("viral_prompt_check", False if is_scan else not viral_claim)),
+        "forward_start": fwd_start,
         "as_of": as_of,
-        "days_running": _days_running(as_of),
+        "days_running": _days_running(as_of, fwd_start_date),
         "equity": round(equity, 2),
         "return": ret,
         "benchmark_equity": bench,
@@ -318,11 +340,13 @@ def _forward_summary(folder: Path) -> dict:
 
 
 def main() -> int:
-    print(f"Dec 2026 viral-prompt/claim update {TODAY.isoformat()} — {EXPERIMENT_LABEL}")
+    print(f"Dec 2026 viral-prompt/claim/scan update {TODAY.isoformat()} — {EXPERIMENT_LABEL}")
     runners = [
         ("S-NEW-5", run_s_new_5),
         ("S-NEW-6", run_s_new_6),
+        ("S-NEW-7", run_s_new_7),
         ("B-NEW-5", run_b_new_5),
+        ("B-NEW-6", run_b_new_6),
     ]
     results = []
     for sid, fn in runners:
@@ -387,7 +411,7 @@ def main() -> int:
             + VIRAL_NOTE
         ),
         "dd_limit": 0.10,
-        "ranking_note": "Vol-targeted trend b1/b2 variants are excluded from all rankings. Viral-prompt Dec trackers are not candidates for real money.",
+        "ranking_note": "Vol-targeted trend b1/b2 variants are excluded from all rankings. Viral-prompt Dec trackers are not candidates for real money. S-NEW-7 / B-NEW-6 are new scan experiments (Dec 1, 2026 forward start).",
         "strategies": merged_strategies,
         "desk_bot_existing": desk_bot,
         **nov_meta,
