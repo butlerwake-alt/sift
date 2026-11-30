@@ -239,8 +239,8 @@ function factsHtml(result) {
   return `<dl class="facts">
     <div><dt>Latest</dt><dd>${result.latestText}</dd></div>
     <div><dt>Dollars</dt><dd class="tone-${result.tone}">${signedMoney(result.delta)}</dd></div>
-    <div><dt>Span</dt><dd>${result.span}</dd></div>
-    <div><dt>Versus hold</dt><dd>${result.versus}</dd></div>
+    <div><dt>Days tracked</dt><dd>${result.span}</dd></div>
+    <div><dt>Vs bench (pts)</dt><dd>${result.versus}</dd></div>
   </dl>`;
 }
 
@@ -349,6 +349,26 @@ function statusOfRow(s, days, points) {
   if (days != null && days < 5) return "New";
   return "Live";
 }
+function marketDataThroughText() {
+  const reg = SIFT.regime || {};
+  const stock = reg.stock;
+  const crypto = reg.crypto;
+  const bits = [];
+  if (stock && stock.date) {
+    bits.push("SPY session " + shortDate(stock.date) + " (paper regime feed)");
+  }
+  if (crypto && crypto.date) {
+    bits.push("BTC UTC day " + shortDate(crypto.date) + " (paper regime feed)");
+  }
+  const marks = (SIFT.strategies || [])
+    .map((s) => s.asOf)
+    .filter(Boolean)
+    .sort();
+  const latestMark = marks.length ? marks[marks.length - 1] : null;
+  if (latestMark) bits.push("latest desk mark " + shortDate(latestMark));
+  return bits.length ? bits.join(" · ") : (SIFT.asOf || "Not reported");
+}
+
 function renderHero() {
   renderStamp();
   renderUpdates();
@@ -356,32 +376,26 @@ function renderHero() {
   if (!host) return;
   const rows = leaderboardRows().filter((x) => !x.excluded);
   const live = rows.filter((x) => x.days != null).length;
-  const ranked = rows
-    .filter((row) => row.pct != null && Number.isFinite(row.pct))
-    .sort((a, b) => b.pct - a.pct || String(a.id).localeCompare(String(b.id)));
-  const best = ranked[0];
-  const bestEarly = best && best.days != null && best.days < 90;
-  const bestHtml = best
-    ? `<a href="${esc(best.href)}">${nameWithId(best.s)}</a> <b class="tone-${best.r && best.r.tone ? best.r.tone : toneOf(best.pct).tone}">${esc(signedPct(best.pct))}</b>${bestEarly ? '<small class="early-flag">Too early to tell</small>' : ""}`
-    : "—";
-  const asOf = prettyEtStamp(SIFT.lastUpdatedET || SIFT.asOf);
+  const rebuilt = prettyEtStamp(SIFT.builtAt || SIFT.lastUpdatedET || SIFT.asOf);
+  const marketThrough = marketDataThroughText();
   const next = SIFT.nextUpdate || "Daily after the market close (about 8:30 PM ET)";
   host.innerHTML = `
     <div><dt>Strategies</dt><dd>${rows.length} <small>(${live} with marks)</small></dd></div>
-    <div><dt>As of</dt><dd>${esc(asOf)}</dd></div>
-    <div><dt>Next update</dt><dd>${esc(next)}</dd></div>
-    <div><dt>Best forward</dt><dd>${bestHtml}</dd></div>`;
+    <div><dt>Market data through</dt><dd>${esc(marketThrough)}</dd></div>
+    <div><dt>Page rebuilt</dt><dd>${esc(rebuilt)}</dd></div>
+    <div><dt>Latest Changes</dt><dd><a href="updates.html">Updates log →</a></dd></div>`;
   const stamp = document.getElementById("board-stamp");
-  if (stamp) stamp.textContent = "As of " + asOf + " · click a column to sort";
+  if (stamp) stamp.textContent = "Market data through " + marketThrough + " · click a column to sort";
   const counts = { up: 0, down: 0, flat: 0, wait: 0 };
   rows.forEach((x) => {
     const tone = x.pct == null ? "wait" : toneOf(x.pct).tone;
     counts[tone] += 1;
   });
   const line = document.getElementById("score-line");
-  if (line) line.textContent = counts.up + " up · " + counts.down + " down · " + counts.flat + " flat · " + counts.wait + " waiting";
+  if (line) line.textContent = counts.up + " up · " + counts.down + " down · " + counts.flat + " flat · " + counts.wait + " waiting · Next: " + next;
   const kicker = document.getElementById("hero-kicker");
   if (kicker && SIFT.asOf) kicker.textContent = "Daily check-in · " + SIFT.asOf;
+  renderMarketFreshness();
 }
 const LB_COLS = [
   { key: "rank", label: "#", num: true, cls: "col-rank" },
@@ -429,6 +443,8 @@ function deskLeaderboardRows() {
     const family = familyLabelOf(s);
     const pct = r.pct;
     const dd = s.planned ? null : maxDrawdownOf(s);
+    const cells = positionCells(s);
+    const inCash = cells.some((c) => c.kind === "cash" || c.kind === "idle");
     return {
       source: "desk",
       s,
@@ -441,13 +457,17 @@ function deskLeaderboardRows() {
       pct,
       delta: r.delta,
       dd,
+      histDd: null,
+      benchPct: b,
+      benchName: (s.benchmark && s.benchmark.name) || "Benchmark",
+      exposure: inCash ? 0 : null,
       days,
       gap: pct == null || b == null ? null : pct - b,
       sharpe: s.planned ? null : forwardSharpe(points),
       points,
       href: "strategy.html?n=" + s.n,
       excluded,
-      labels: s.label ? labelChip(s) : (s.isNew ? '<span class="chip chip-new">New</span>' : "")
+      labels: s.label ? labelChip(s) : (s.isNew ? '<span class="chip chip-new">New experiment</span>' : "")
     };
   }).filter((x) => !x.excluded);
 }
@@ -471,7 +491,12 @@ function neoLeaderboardRows() {
     if (s.viral_claim_check || s.viral_prompt_check) {
       labelBits.push('<span class="chip chip-hybrid">Viral-claim check</span>');
     }
-    if (s.over_10pct_dd) labelBits.push('<span class="dd-breach">Over 10% DD limit</span>');
+    if (window.SiftFactsheet && SiftFactsheet.ddBadgeFromStrategy) {
+      labelBits.push(SiftFactsheet.ddBadgeFromStrategy(s));
+    } else if (s.over_10pct_dd) {
+      labelBits.push('<span class="dd-breach">Over 10% DD limit</span>');
+    }
+    const histDd = s.backtest && s.backtest.max_drawdown != null ? s.backtest.max_drawdown * 100 : null;
     return {
       source: "neo",
       s,
@@ -484,6 +509,10 @@ function neoLeaderboardRows() {
       pct,
       delta: pct == null ? null : capital * (pct / 100),
       dd,
+      histDd,
+      benchPct: bench,
+      benchName: s.benchmark_key ? String(s.benchmark_key).replace(/^benchmark_/, "").replace(/_/g, " ").toUpperCase() : "Benchmark",
+      exposure: s.exposure,
       days,
       gap: pct == null || bench == null ? null : pct - bench,
       sharpe: forwardSharpe(points),
@@ -544,40 +573,10 @@ function loadMemescanLeaderboardRow() {
   }).catch(() => {});
 }
 function renderTopStrategies() {
+  /* Homepage no longer mounts Top Strategies cards (duplicate ranking). Keep for optional hosts. */
   const host = document.getElementById("top-strategies-mount");
   if (!host) return;
-  const ranked = leaderboardRows()
-    .filter((x) => x.tab === "stock" && x.pct != null && Number.isFinite(x.pct))
-    .sort((a, b) => b.pct - a.pct || String(a.id).localeCompare(String(b.id)))
-    .slice(0, 5);
-  if (!ranked.length) {
-    host.innerHTML = `<div class="top-strats"><div class="top-strats-head"><div><p class="desk-label">Forward paper</p><h2>Top Strategies</h2></div><p>No paper returns yet.</p></div></div>`;
-    return;
-  }
-  const tone = (v) => v == null ? "flat" : v > 0.005 ? "up" : v < -0.005 ? "down" : "flat";
-  const cards = ranked.map((x, i) => {
-    const t = tone(x.pct);
-    const ddText = x.dd == null ? "—" : (Math.abs(x.dd) < 0.005 ? "0.00%" : signedPct(x.dd));
-    return `<a class="top-card tone-${t}" href="${esc(x.href)}">
-      <span class="top-card-rank">#${i + 1}</span>
-      <h3 class="top-card-name">${nameWithId(x.s)}</h3>
-      ${familyBadge(x.family)}
-      <div class="top-card-ret tone-${t}">${signedPct(x.pct)}</div>
-      ${pathSpark(x.points, t)}
-      <div class="top-card-meta">
-        <span>Max drawdown<b>${esc(ddText)}</b></span>
-        <span>Status<b>${esc(x.status)}</b></span>
-      </div>
-      ${earlyFlag(x.days)}
-    </a>`;
-  }).join("");
-  host.innerHTML = `<div class="top-strats">
-    <div class="top-strats-head">
-      <div><p class="desk-label">Forward paper</p><h2 id="top-strats-title">Top Strategies</h2></div>
-      <p>Stock-family cards by forward return · as of ${esc(prettyEtStamp(SIFT.lastUpdatedET || SIFT.asOf))}</p>
-    </div>
-    <div class="top-strats-grid">${cards}</div>
-  </div>`;
+  host.innerHTML = "";
 }
 function bindLbTabs() {
   const tabs = document.getElementById("lb-tabs");
@@ -599,6 +598,7 @@ function renderLeaderboard() {
   bindLbTabs();
   loadMemescanLeaderboardRow();
   renderTopStrategies();
+  const previewN = Number(host.getAttribute("data-lb-preview") || 0);
   let rows = leaderboardRows().filter((x) => LB_TAB === "all" || x.tab === LB_TAB);
   rows.forEach((x, i) => { x._i = i; });
   const k = LB_SORT.key, dir = LB_SORT.dir;
@@ -611,9 +611,11 @@ function renderLeaderboard() {
     return dir * (av - bv) || String(a.id).localeCompare(String(b.id));
   });
   rows.forEach((x, i) => { x.rank = i + 1; });
+  const totalRows = rows.length;
+  if (previewN > 0) rows = rows.slice(0, previewN);
   const tone = (v) => v == null ? "" : v > 0.005 ? "tone-up" : v < -0.005 ? "tone-down" : "tone-flat";
   const sparkTone = (v) => v == null ? "flat" : v > 0.005 ? "up" : v < -0.005 ? "down" : "flat";
-  const pts = (v) => v == null ? "—" : (Math.abs(v) < 0.005 ? "even" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2) + " pts");
+  const pts = (v) => v == null ? "Not reported" : (Math.abs(v) < 0.005 ? "even" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2) + " pts");
   const head = LB_COLS.map((c) => {
     const arrow = LB_SORT.key === c.key ? (LB_SORT.dir < 0 ? " ▼" : " ▲") : "";
     const inner = c.nosort ? c.label : `<button type="button" data-key="${c.key}" aria-label="Sort by ${c.label}">${c.label}${arrow}</button>`;
@@ -621,22 +623,33 @@ function renderLeaderboard() {
   }).join("");
   const body = rows.map((x) => {
     const ddBreach = x.dd != null && x.dd <= -10;
+    const histOnly = !ddBreach && x.histDd != null && x.histDd <= -10;
+    const cashBeat = (x.exposure == null || x.exposure < 0.005) && x.pct != null && x.benchPct != null && x.pct > x.benchPct && x.benchPct < 0;
     const sharpeHtml = x.sharpe == null
       ? "—"
       : `<span class="num-mono">${x.sharpe.toFixed(2)}</span>${earlyFlag(x.days)}`;
+    const ddCell = x.dd == null
+      ? "Not reported"
+      : (Math.abs(x.dd) < 0.005 ? "0.00%" : signedPct(x.dd));
+    let ddNote = "";
+    if (ddBreach) ddNote = '<span class="lb-sub tone-down">Forward limit breached · still tracking</span>';
+    else if (histOnly) ddNote = '<span class="lb-sub">Historical breach only</span>';
+    const expo = x.exposure == null
+      ? ""
+      : (x.exposure < 0.005 ? " · in cash" : " · " + (x.exposure * 100).toFixed(0) + "% exposed");
     return `<tr class="${x.s.stale ? "is-stale" : ""}" data-family-tab="${esc(x.tab)}" data-strategy-id="${esc(x.id)}">
       <td class="num-col col-rank rank-col">${x.rank}</td>
-      <th scope="row" class="col-name"><a href="${esc(x.href)}">${nameWithId(x.s)}</a> ${x.labels || ""}<span class="lb-sub">${esc(x.status)} · ${x.days == null ? "not started" : x.days + "d"}</span></th>
+      <th scope="row" class="col-name"><a href="${esc(x.href)}">${nameWithId(x.s)}</a> ${x.labels || ""}<span class="lb-sub">${esc(x.status)}${expo} · ${x.days == null ? "not started" : x.days + "d"}</span>${cashBeat ? '<span class="lb-sub">In cash · ahead of falling bench</span>' : ""}</th>
       <td class="col-family">${familyBadge(x.family)}</td>
       <td class="col-status">${esc(x.status)}</td>
-      <td class="num-col col-ret ${tone(x.pct)}">${x.pct == null ? "—" : `<span class="ret-num num-mono">${signedPct(x.pct)}</span>`}${earlyFlag(x.days)}</td>
-      <td class="num-col col-gap ${tone(x.gap)}">${pts(x.gap)}</td>
-      <td class="num-col col-dd">${x.dd == null ? "—" : (Math.abs(x.dd) < 0.005 ? "0.00%" : signedPct(x.dd))}${ddBreach ? '<span class="lb-sub tone-down">Beyond 10% limit</span>' : ""}</td>
+      <td class="num-col col-ret ${tone(x.pct)}">${x.pct == null ? "Not reported" : `<span class="ret-num num-mono">${signedPct(x.pct)}</span>`}${earlyFlag(x.days)}</td>
+      <td class="num-col col-gap ${tone(x.gap)}">${pts(x.gap)}${x.benchName ? `<span class="lb-sub">${esc(x.benchName)} ${x.benchPct == null ? "" : signedPct(x.benchPct)}</span>` : ""}</td>
+      <td class="num-col col-dd">${ddCell}${ddNote}</td>
       <td class="col-spark">${pathSpark(x.points, sparkTone(x.pct))}</td>
       <td class="num-col col-sharpe">${sharpeHtml}</td>
     </tr>`;
   }).join("");
-  const tracked = rows.filter((x) => x.days != null);
+  const tracked = leaderboardRows().filter((x) => (LB_TAB === "all" || x.tab === LB_TAB) && x.days != null);
   const earlyN = tracked.filter((x) => x.days < 90).length;
   const banner = document.getElementById("early-banner");
   if (banner) {
@@ -644,7 +657,11 @@ function renderLeaderboard() {
     else if (earlyN) banner.textContent = earlyN + " of " + tracked.length + " forward tests have fewer than 90 days of marks: too early to tell.";
     else banner.textContent = "";
   }
-  host.innerHTML = `<details class="lb-help"><summary>How this rank works</summary><p>Forward paper return only — backtests are never mixed in. Default sort is forward return. Vol-targeted trend b1/b2 books stay excluded. Sparklines need at least two forward marks; otherwise the cell reads “awaiting marks.” Sharpe is shown with a too-early note when the book is under 90 days. Family badges are Stock Strategy, Bot Strategy, or Memecoin Bot Strategy.</p></details>
+  const previewNote = previewN > 0
+    ? `<p class="meta lb-preview-note">Showing top ${rows.length} of ${totalRows} in this tab. <a href="scoreboard.html">Full Scoreboard</a> · <a href="#board">All strategies</a>.</p>`
+    : "";
+  host.innerHTML = `<details class="lb-help"><summary>How this rank works</summary><p>Forward paper return only — historical backtests are never mixed in. Default sort is forward return. Vol-targeted trend b1/b2 books stay excluded here and on the Scoreboard; open All strategies for the complete desk list. Sparklines need at least two forward marks; otherwise the cell reads “awaiting marks.” Sharpe is shown with a too-early note when the book is under 90 days. Vs bench is in percentage points versus the named matching-period benchmark.</p></details>
+    ${previewNote}
     <div class="rtable lb-table lb-scroll"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${LB_COLS.length}">No strategies in this family yet.</td></tr>`}</tbody></table></div>`;
   host.querySelectorAll("thead button").forEach((btn) => btn.addEventListener("click", () => {
     const key = btn.dataset.key;
@@ -716,7 +733,7 @@ function renderBoard() {
     const top = document.createElement("div");
     top.className = "card-top";
     const rankBadge = strategy.rank ? `<span class="rank-badge" title="Rank by forward return">#${strategy.rank}${rankMoveHtml(strategy)}${strategy.isNew ? '<em>New</em>' : ""}</span>` : `<span class="rank-badge rank-none">Not ranked</span>`;
-    top.innerHTML = `<span class="num">${rankBadge}${String(strategy.n).padStart(2, "0")} · ${strategy.category}</span>${strategy.label ? labelChip(strategy) : `<span class="tag">${strategy.tag}</span>`}`;
+    top.innerHTML = `<span class="num">${rankBadge}${String(strategy.n).padStart(2, "0")} · ${strategy.category}</span>${strategy.label ? labelChip(strategy) : `<span class="tag">${esc(displayTag(strategy.tag))}</span>`}`;
     const title = document.createElement("h2");
     title.innerHTML = nameWithId(strategy);
     const plain = document.createElement("p");
@@ -838,8 +855,13 @@ function regimeName(key) { return (REGIME_TEXT[key] || { name: key || "n/a" }).n
 
 function labelChip(strategy) {
   const proven = strategy.label === "proven in backtest";
-  const risk = strategy.riskLevel ? `<span class="chip chip-aggr" title="High-risk strategy: large drawdowns in its backtest">${strategy.riskLevel}</span>` : "";
-  return `<span class="chips"><span class="chip ${proven ? "chip-proven" : "chip-hybrid"}">${proven ? "Proven in backtest" : "New forward-test hybrid"}</span>${risk}</span>`;
+  const risk = strategy.riskLevel ? `<span class="chip chip-aggr" title="High-risk strategy: large drawdowns in its historical backtest">${strategy.riskLevel}</span>` : "";
+  return `<span class="chips"><span class="chip ${proven ? "chip-proven" : "chip-hybrid"}">${proven ? "Historical Backtest" : "New forward-test hybrid"}</span>${risk}</span>`;
+}
+
+function displayTag(tag) {
+  if (!tag) return "";
+  return String(tag).replace(/Proven in backtest/gi, "Historical Backtest");
 }
 
 function regimeFitToday(strategy) {
@@ -1150,17 +1172,41 @@ function renderStrategy() {
 function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function renderStamp() {
   const host = document.getElementById("updated-stamp");
-  if (host && (SIFT.lastUpdatedISO || SIFT.lastUpdatedET || SIFT.asOf)) {
+  if (host && (SIFT.lastUpdatedISO || SIFT.lastUpdatedET || SIFT.asOf || SIFT.builtAt)) {
     const ageDays = SIFT.lastUpdatedISO ? (Date.now() - Date.parse(SIFT.lastUpdatedISO)) / 86400000 : 0;
     const stale = SIFT.lastUpdatedISO ? ageDays > 2 : false;
     host.classList.toggle("stale", stale);
-    const when = prettyEtStamp(SIFT.lastUpdatedET || SIFT.asOf);
-    host.innerHTML = `<b id="stamp-when">Last updated: ${esc(when)}</b>` +
+    const marketThrough = marketDataThroughText();
+    const rebuilt = prettyEtStamp(SIFT.builtAt || SIFT.lastUpdatedET || SIFT.asOf);
+    host.innerHTML = `<b id="stamp-when">Market data through: ${esc(marketThrough)}</b>` +
+      `<span class="stamp-rebuilt">Page rebuilt: ${esc(rebuilt)}</span>` +
       (stale ? `<span class="stamp-stale">Stale: no new data for ${Math.floor(ageDays)} days</span>` : "") +
-      `<span class="stamp-next">Next update: ${esc(SIFT.nextUpdate || "daily after the market close (about 8:30 PM ET)")}</span><a href="updates.html">All updates →</a>`;
+      `<span class="stamp-next">Next update: ${esc(SIFT.nextUpdate || "daily after the market close (about 8:30 PM ET)")}</span><a href="updates.html">Latest Changes →</a>`;
   }
   const foot = document.getElementById("footer-updated");
-  if (foot && SIFT.asOf) foot.textContent = "Latest mark " + prettyEtStamp(SIFT.asOf) + (SIFT.builtAt ? ". Board built " + prettyEtStamp(SIFT.builtAt) + "." : ".");
+  if (foot) {
+    foot.textContent = "Market data through " + marketDataThroughText() +
+      (SIFT.builtAt ? ". Page rebuilt " + prettyEtStamp(SIFT.builtAt) + "." : ".");
+  }
+}
+
+function renderMarketFreshness() {
+  const host = document.getElementById("market-freshness");
+  if (!host) return;
+  const stock = SIFT.regime && SIFT.regime.stock;
+  const crypto = SIFT.regime && SIFT.regime.crypto;
+  const moodSpy = stock
+    ? `Market mood SPY ${Number.isFinite(stock.close) ? stock.close.toLocaleString("en-US") : "—"} on ${stock.date ? shortDate(stock.date) : "—"} (paper regime feed · US session)`
+    : "Market mood SPY: Not reported";
+  const moodBtc = crypto
+    ? `Market mood BTC ${Number.isFinite(crypto.close) ? crypto.close.toLocaleString("en-US") : "—"} on ${crypto.date ? shortDate(crypto.date) : "—"} (paper regime feed · UTC day)`
+    : "Market mood BTC: Not reported";
+  const moodLine = `${moodSpy}. ${moodBtc}. Market Watch uses a separate Nasdaq / Coinbase snapshot (data/markets.json) and may show a different session — each panel shows its own source and as-of. Page rebuilt ${prettyEtStamp(SIFT.builtAt || SIFT.lastUpdatedET || "Not reported")}.`;
+  host.setAttribute("data-mood", moodLine);
+  // Prefer Market Watch numbers once markets.js has painted; otherwise show mood feed now.
+  if (!host.querySelector("strong") || !/Market Watch SPY/.test(host.textContent || "")) {
+    host.innerHTML = `<strong>Data freshness.</strong> ${esc(moodLine)}`;
+  }
 }
 function updateEntryHtml(e) {
   const tag = e.kind === "milestone" ? `<span class="chip chip-milestone">Milestone</span>` : `<span class="chip chip-daily">Daily</span>`;
@@ -1834,7 +1880,12 @@ function renderMood() {
   }).join("");
   const days = loggedRegimeDays();
   renderMoodCompact(stock, crypto);
-  host.innerHTML = `<div class="section-head"><h2>Market mood</h2><p>The dial is today’s regime, the same daily label as the market regime section. Left is shock, right is trend up. It describes the last close. It is not a forecast.</p></div>
+  const spyClose = stock && Number.isFinite(stock.close) ? stock.close.toLocaleString("en-US") : "Not reported";
+  const spyDate = stock && stock.date ? shortDate(stock.date) : "Not reported";
+  const btcClose = crypto && Number.isFinite(crypto.close) ? crypto.close.toLocaleString("en-US") : "Not reported";
+  const btcDate = crypto && crypto.date ? shortDate(crypto.date) : "Not reported";
+  host.innerHTML = `<div class="section-head"><h2>Market mood</h2><p>The dial is today’s regime, the same daily label as the market regime section. Left is shock, right is trend up. It describes the last close. It is not a forecast.</p>
+    <p class="meta" role="note">Source: paper regime feed (engine prices), not Market Watch. SPY ${esc(spyClose)} on ${esc(spyDate)} (US session). BTC ${esc(btcClose)} on ${esc(btcDate)} (UTC day). Market Watch reads Nasdaq / Coinbase closes from <code>data/markets.json</code> and may show a different session.</p></div>
     <div class="mood-grid">${card(stock, "stocks", "Stocks · SPY")}${card(crypto, "crypto", "Crypto · BTC")}</div>
     <ul class="mood-key">${keyList}</ul>
     <div class="mood-log">

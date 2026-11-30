@@ -165,15 +165,31 @@
       : "https://www.nasdaq.com/market-activity/" + (asset.kind === "etf" ? "etf/" : "stocks/")
         + selected.toLowerCase() + "/historical";
     get("source").replaceChildren(
-      last ? "Close of " + date(last[0]) + (crypto ? " (UTC day)" : " (US session)") + " · " : "",
+      last ? "Market Watch · close of " + date(last[0]) + (crypto ? " (UTC day)" : " (US session)") + " · " : "",
       source
     );
     const age = last && Date.now() - Date.parse(last[0]);
     get("note").textContent = age > (crypto ? 3 : 5) * dayMs
       ? "Data may be stale. Check the closing date before using this price."
-      : "Change in Market watch is versus the previous recorded close.";
+      : "Change in Market watch is versus the previous recorded close. This feed is separate from Market mood’s paper regime prices.";
     updateSave();
     drawChart();
+    paintFreshness();
+  }
+
+  function paintFreshness() {
+    const host = document.getElementById("market-freshness");
+    if (!host || !assets) return;
+    const spy = assets.SPY && assets.SPY.points && assets.SPY.points.at(-1);
+    const btc = assets.BTC && assets.BTC.points && assets.BTC.points.at(-1);
+    const watch = [
+      spy ? "Market Watch SPY " + price(spy[1]) + " on " + date(spy[0]) + " (Nasdaq · US session)" : "Market Watch SPY: Not reported",
+      btc ? "Market Watch BTC " + price(btc[1]) + " on " + date(btc[0]) + " (Coinbase · UTC day)" : "Market Watch BTC: Not reported"
+    ].join(". ");
+    const existing = host.getAttribute("data-mood") || "";
+    host.innerHTML = "<strong>Data freshness.</strong> " + watch + ". " +
+      (existing || "Market mood uses the separate paper regime feed — see the Market mood panel for its SPY/BTC closes and session dates.") +
+      " Page rebuilt stamps are on the hero.";
   }
 
   function selectButton(id, button) {
@@ -193,6 +209,7 @@
       get("load").hidden = true;
       renderList();
       renderChart();
+      paintFreshness();
     } catch {
       get("dashboard").hidden = true;
       get("load").hidden = false;
