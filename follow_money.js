@@ -1,9 +1,11 @@
-/* Renders follow_money.html from data/follow_money.json (public disclosures, refreshed daily). Research only. No returns. */
+/* Renders follow_money.html from data/follow_money.json + trade_stories.json. Research only. */
 (function () {
   "use strict";
 
   var DATA_URL = "data/follow_money.json";
+  var STORIES_URL = "data/trade_stories.json";
   var STORE_KEY = "sift.followMoney.v1";
+  var NFA = "Research only, not financial advice. Place any trade yourself at your own broker.";
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -37,12 +39,41 @@
     return rows.some(function (row) { return row.id === id; });
   }
 
-  function version() {
+  function qsVersion(url) {
     var src = (document.querySelector('script[src*="follow_money.js"]') || {}).src || "";
-    return (src.match(/[?&]v=([^&]+)/) || [])[1] || "1";
+    var q = src.indexOf("?") >= 0 ? src.slice(src.indexOf("?")) : "";
+    return url + q;
   }
 
-  var NFA = "Research only, not financial advice. Place any trade yourself at your own broker.";
+  function pct(v, digits) {
+    if (v == null || !isFinite(v)) return "—";
+    var d = digits == null ? 1 : digits;
+    var sign = v > 0.0005 ? "+" : v < -0.0005 ? "−" : "";
+    return sign + (Math.abs(v) * 100).toFixed(d) + "%";
+  }
+
+  function winRatePct(v) {
+    if (v == null || !isFinite(v)) return "—";
+    return (Math.abs(v) * 100).toFixed(0) + "%";
+  }
+
+  function personSlug(sectionId, card) {
+    var who = card.who || card.entity || "";
+    var key = (sectionId === "congress" || sectionId === "insiders") ? who : (card.entity || who);
+    return sectionId + "-" + String(key || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function tone(v) {
+    if (v == null || !isFinite(v)) return "flat";
+    if (v > 0.0005) return "up";
+    if (v < -0.0005) return "down";
+    return "flat";
+  }
+
+  function money(v) {
+    if (v == null || !isFinite(v)) return "—";
+    return "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 
   function copyWithStatus(btn, text, statusNode) {
     var chrome = window.siftChrome;
@@ -53,7 +84,10 @@
       if (statusNode) statusNode.textContent = "Copied ✓ Research only.";
       setTimeout(function () { btn.textContent = label; btn.classList.remove("is-copied"); }, 1800);
     };
-    var fail = function () { if (statusNode) statusNode.textContent = "Could not copy. Select the text on the card instead."; else btn.textContent = "Copy failed"; };
+    var fail = function () {
+      if (statusNode) statusNode.textContent = "Could not copy. Select the text on the card instead.";
+      else btn.textContent = "Copy failed";
+    };
     if (chrome && chrome.copyText) chrome.copyText(text).then(done, fail);
     else fail();
   }
@@ -87,7 +121,277 @@
     return out.join("\n");
   }
 
-  function cardNode(section, card, rows) {
+  function avatar(initials) {
+    var span = el("span", "fm-avatar", initials || "?");
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
+
+  function storyChart(chart) {
+    var wrap = el("div", "story-chart tone-" + (chart.direction === "up" ? "up" : chart.direction === "down" ? "down" : "flat"));
+    var pts = (chart && chart.points) || [];
+    if (pts.length < 2) {
+      wrap.append(el("p", "meta", "Chart unavailable"));
+      return wrap;
+    }
+    var w = 320, h = 120, padL = 4, padR = 58, padT = 10, padB = 18;
+    var values = pts.map(function (p) { return p.c; });
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var span = max - min || 1;
+    var xy = pts.map(function (p, i) {
+      var x = padL + (i / (pts.length - 1)) * (w - padL - padR);
+      var y = padT + (1 - (p.c - min) / span) * (h - padT - padB);
+      return { x: x, y: y, d: p.d, c: p.c };
+    });
+    var line = xy.map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
+    var area = padL + "," + (h - padB) + " " + line + " " + xy[xy.length - 1].x.toFixed(1) + "," + (h - padB);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.setAttribute("class", "story-chart-svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Price path for " + (chart.latest_price != null ? money(chart.latest_price) : "ticker"));
+
+    var defs = document.createElementNS(svg.namespaceURI, "defs");
+    var grad = document.createElementNS(svg.namespaceURI, "linearGradient");
+    grad.setAttribute("id", "storyFill");
+    grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
+    grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
+    var s1 = document.createElementNS(svg.namespaceURI, "stop");
+    s1.setAttribute("offset", "0%"); s1.setAttribute("stop-color", "currentColor"); s1.setAttribute("stop-opacity", "0.28");
+    var s2 = document.createElementNS(svg.namespaceURI, "stop");
+    s2.setAttribute("offset", "100%"); s2.setAttribute("stop-color", "currentColor"); s2.setAttribute("stop-opacity", "0.02");
+    grad.appendChild(s1); grad.appendChild(s2); defs.appendChild(grad); svg.appendChild(defs);
+
+    var polyArea = document.createElementNS(svg.namespaceURI, "polygon");
+    polyArea.setAttribute("points", area);
+    polyArea.setAttribute("fill", "url(#storyFill)");
+    svg.appendChild(polyArea);
+
+    var poly = document.createElementNS(svg.namespaceURI, "polyline");
+    poly.setAttribute("points", line);
+    poly.setAttribute("fill", "none");
+    poly.setAttribute("stroke", "currentColor");
+    poly.setAttribute("stroke-width", "2");
+    poly.setAttribute("stroke-linejoin", "round");
+    poly.setAttribute("stroke-linecap", "round");
+    svg.appendChild(poly);
+
+    // Trade marker + arrow
+    var tradeIdx = 0;
+    for (var i = 0; i < pts.length; i++) {
+      if (pts[i].d >= chart.trade_date) { tradeIdx = i; break; }
+      tradeIdx = i;
+    }
+    var tm = xy[tradeIdx];
+    var marker = document.createElementNS(svg.namespaceURI, "circle");
+    marker.setAttribute("cx", tm.x); marker.setAttribute("cy", tm.y);
+    marker.setAttribute("r", "4.5");
+    marker.setAttribute("fill", "currentColor");
+    marker.setAttribute("stroke", "var(--bg, #0a1018)");
+    marker.setAttribute("stroke-width", "2");
+    svg.appendChild(marker);
+
+    var arrowY = Math.max(14, tm.y - 16);
+    var arrow = document.createElementNS(svg.namespaceURI, "path");
+    arrow.setAttribute("d", "M" + tm.x + " " + (arrowY - 8) + " L" + tm.x + " " + (tm.y - 7));
+    arrow.setAttribute("stroke", "currentColor");
+    arrow.setAttribute("stroke-width", "1.5");
+    arrow.setAttribute("marker-end", "none");
+    svg.appendChild(arrow);
+    var head = document.createElementNS(svg.namespaceURI, "polygon");
+    head.setAttribute("points", tm.x + "," + (tm.y - 6) + " " + (tm.x - 4) + "," + (tm.y - 12) + " " + (tm.x + 4) + "," + (tm.y - 12));
+    head.setAttribute("fill", "currentColor");
+    svg.appendChild(head);
+
+    var last = xy[xy.length - 1];
+    var label = document.createElementNS(svg.namespaceURI, "text");
+    label.setAttribute("x", Math.min(last.x + 6, w - 4));
+    label.setAttribute("y", last.y + 4);
+    label.setAttribute("text-anchor", "start");
+    label.setAttribute("class", "story-px-label");
+    var pxText = money(chart.latest_price);
+    if (pxText.length > 7) pxText = "$" + Number(chart.latest_price).toFixed(0);
+    label.textContent = pxText;
+    svg.appendChild(label);
+
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
+  function storyCard(story) {
+    var article = el("article", "trade-story tone-" + tone(story.return_from_trade));
+    var head = el("div", "story-head");
+    head.append(avatar(story.initials));
+    var titles = el("div", "story-titles");
+    titles.append(el("h3", "story-headline", story.headline));
+    titles.append(el("p", "story-meta", (story.who_short || story.who) + " · $" + story.ticker));
+    head.append(titles);
+    article.append(head);
+    article.append(storyChart(story.chart || {}));
+    article.append(el("p", "story-result tone-" + tone(story.return_from_trade), story.result_line));
+    article.append(el("p", "story-copy", story.copy_line));
+    if (story.disclosure_lag_days != null) {
+      article.append(el("p", "story-lag", "Disclosure lag: " + story.disclosure_lag_days + " day" + (story.disclosure_lag_days === 1 ? "" : "s")));
+    }
+    var actions = el("div", "story-actions");
+    var follow = el("a", "btn-cta story-follow", "Follow " + (story.who_short || "trader") + "’s trades");
+    follow.href = "#trader=" + encodeURIComponent(story.trader_id);
+    actions.append(follow);
+    if (story.source_url) {
+      var src = el("a", "text-btn", "Filing");
+      src.href = story.source_url;
+      src.target = "_blank";
+      src.rel = "noopener noreferrer";
+      actions.append(src);
+    }
+    article.append(actions);
+    article.append(el("p", "story-disclaimer", "Past performance is not indicative of future results. Research, not advice."));
+    return article;
+  }
+
+  function renderStories(mount, storiesDoc) {
+    var section = el("section", "fm-stories");
+    section.id = "trade-stories";
+    section.append(el("h2", "", "Biggest moves (last 30 days)"));
+    section.append(el("p", "lede-tight", "Real closes only. Wins for buys are stock gains; for sales, a drop after the sale is a loss avoided. No claims about why they traded."));
+    var grid = el("div", "story-grid");
+    var list = (storiesDoc && storiesDoc.stories) || [];
+    if (!list.length) {
+      grid.append(el("p", "meta", "No priced wins in the last 30 days yet."));
+    } else {
+      list.forEach(function (s) { grid.append(storyCard(s)); });
+    }
+    section.append(grid);
+    section.append(el("p", "disclaimer-line", (storiesDoc && storiesDoc.disclaimer) || NFA));
+    mount.append(section);
+  }
+
+  function leaderboardCards(board) {
+    var wrap = el("div", "lb-top-cards");
+    (board.top || []).forEach(function (row) {
+      var card = el("article", "fm-lb-card");
+      var top = el("div", "fm-lb-top");
+      top.append(el("span", "fm-lb-rank", "#" + row.rank));
+      top.append(avatar(row.initials));
+      card.append(top);
+      var link = el("a", "fm-lb-name", row.entity);
+      link.href = "#trader=" + encodeURIComponent(row.id);
+      card.append(link);
+      card.append(el("p", "bot-ret tone-" + tone(row.avg_return), pct(row.avg_return)));
+      card.append(el("p", "meta", "Win rate " + winRatePct(row.win_rate) + " · " + row.n_scored + " scored trades"));
+      wrap.append(card);
+    });
+    return wrap;
+  }
+
+  function leaderboardTable(board) {
+    var wrap = el("div", "rtable fm-lb-table");
+    wrap.tabIndex = 0;
+    var table = el("table");
+    table.id = "fm-leaderboard-table";
+    var thead = el("thead");
+    var hr = el("tr");
+    ["Rank", "Trader", "Avg result", "Win rate", "Scored", "Missing prices", "Stream"].forEach(function (label, i) {
+      var th = el("th", "", label);
+      th.scope = "col";
+      if (i >= 2 && i <= 4) {
+        th.className = "is-sortable";
+        th.dataset.sort = ["", "", "avg_return", "win_rate", "n_scored"][i];
+        th.tabIndex = 0;
+        th.setAttribute("role", "button");
+      }
+      hr.append(th);
+    });
+    thead.append(hr);
+    table.append(thead);
+    var tbody = el("tbody");
+    var traders = (board.traders || []).filter(function (t) { return t.eligible; });
+    function paint(rows) {
+      clear(tbody);
+      rows.forEach(function (row, idx) {
+        var tr = el("tr");
+        tr.append(el("td", "", String(idx + 1)));
+        var nameTd = el("td");
+        var a = el("a", "", row.entity);
+        a.href = "#trader=" + encodeURIComponent(row.id);
+        nameTd.append(a);
+        tr.append(nameTd);
+        tr.append(el("td", "tone-" + tone(row.avg_return), pct(row.avg_return)));
+        tr.append(el("td", "", winRatePct(row.win_rate)));
+        tr.append(el("td", "", String(row.n_scored)));
+        tr.append(el("td", "", String(row.missing_price_count || 0)));
+        tr.append(el("td", "", row.section));
+        tbody.append(tr);
+      });
+    }
+    paint(traders);
+    table.append(tbody);
+    wrap.append(table);
+
+    var sortState = { key: "avg_return", dir: -1 };
+    function sortBy(key) {
+      if (sortState.key === key) sortState.dir *= -1;
+      else { sortState.key = key; sortState.dir = -1; }
+      var rows = traders.slice().sort(function (a, b) {
+        var av = a[key], bv = b[key];
+        if (av == null && bv == null) return 0;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        return av === bv ? 0 : (av > bv ? sortState.dir : -sortState.dir);
+      });
+      paint(rows);
+    }
+    thead.addEventListener("click", function (ev) {
+      var th = ev.target.closest("th[data-sort]");
+      if (!th || !th.dataset.sort) return;
+      sortBy(th.dataset.sort);
+    });
+    return wrap;
+  }
+
+  function renderLeaderboard(mount, doc) {
+    var board = (doc.performance && doc.performance.leaderboard) || { top: [], traders: [], min_trades: 3 };
+    var section = el("section", "fm-leaderboard fold");
+    section.id = "fm-leaderboard";
+    section.setAttribute("data-fold-group", "follow");
+    section.append(foldHeading("Trader leaderboard", "Min " + (board.min_trades || 3) + " scored trades", "fm-leaderboard-panel"));
+    var body = el("div", "fold-body");
+    body.id = "fm-leaderboard-panel";
+    var inner = el("div", "fold-inner");
+    inner.append(el("p", "", board.metric || "Ranked by average disclosure-to-date result."));
+    inner.append(el("p", "fm-nfa", "Research only. A high historical result is not proof it will continue."));
+    if ((board.top || []).length) inner.append(leaderboardCards(board));
+    else inner.append(el("p", "meta", "Not enough scored traders yet for a leaderboard."));
+    inner.append(el("h3", "", "All eligible traders"));
+    inner.append(leaderboardTable(board));
+    body.append(inner);
+    section.append(body);
+    mount.append(section);
+  }
+
+  function perfBits(card) {
+    var perf = card.performance;
+    if (!perf) return null;
+    var box = el("div", "trade-perf");
+    if (perf.price_missing) {
+      box.append(el("p", "perf-missing", perf.note || "Price history unavailable."));
+      return box;
+    }
+    var ret = perf.return_from_trade;
+    var copyRet = perf.return_from_disclosure;
+    box.append(el("p", "perf-main tone-" + tone(ret),
+      pct(ret) + " since trade" + (perf.days_since_trade != null ? " · " + perf.days_since_trade + "d" : "")));
+    box.append(el("p", "perf-copy",
+      "If you copied on disclosure: " + pct(copyRet) +
+      (perf.days_since_disclosure != null ? " · " + perf.days_since_disclosure + "d held" : "")));
+    if (perf.disclosure_lag_days != null) {
+      box.append(el("p", "perf-lag", "Disclosure lag: " + perf.disclosure_lag_days + " days"));
+    }
+    if (perf.note) box.append(el("p", "meta", perf.note));
+    return box;
+  }
+
+  function cardNode(section, card) {
     var article = el("article", "signal-card drawer");
     article.setAttribute("data-drawer-group", "fm-" + section.id);
     article.id = card.id;
@@ -97,8 +401,21 @@
     var weight = (card.weights || []).length ? " · " + card.weights.join(", ") : "";
     if (card.sample) toggle.append(el("span", "chip chip-sample", "Sample"));
     else if (card.sector) toggle.append(el("span", "chip chip-sector", card.sector));
-    toggle.append(el("span", "row-name", section.id === "funds" || section.id === "insiders" || section.id === "crypto" ? card.what + " · " + card.action + weight : card.what + " · " + card.action));
-    toggle.append(el("span", "row-pnl", card.public_date && card.public_date !== "—" ? (section.public_label || "Public") + " " + card.public_date : ""));
+    var perf = card.performance;
+    var retLabel = "";
+    if (perf && !perf.price_missing && perf.return_from_trade != null) {
+      retLabel = pct(perf.return_from_trade);
+    } else if (perf && perf.price_missing) {
+      retLabel = "No price";
+    }
+    toggle.append(el("span", "row-name",
+      (section.id === "funds" || section.id === "insiders" || section.id === "crypto"
+        ? card.what + " · " + card.action + weight
+        : card.what + " · " + card.action)));
+    var right = el("span", "row-pnl" + (retLabel && retLabel !== "No price" ? " tone-" + tone(perf.return_from_trade) : ""));
+    right.textContent = retLabel || (card.public_date && card.public_date !== "—"
+      ? (section.public_label || "Public") + " " + card.public_date : "");
+    toggle.append(right);
     toggle.append(el("span", "fold-chevron"));
     toggle.lastChild.setAttribute("aria-hidden", "true");
 
@@ -108,6 +425,9 @@
     else if (card.sector) desk.append(el("span", "chip chip-sector", card.sector));
     desk.append(el("strong", "", card.who));
     body.append(desk);
+
+    var bits = perfBits(card);
+    if (bits) body.append(bits);
 
     var dl = el("dl", "signal-facts");
     [
@@ -190,23 +510,161 @@
     mount.append(ul);
   }
 
-  var currentDoc = null;
+  function foldHeading(title, summary, controls) {
+    var heading = el("h2", "fold-heading");
+    var btn = el("button", "fold-toggle");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", controls);
+    btn.append(el("span", "fold-name", title));
+    btn.append(el("span", "fold-sum", summary));
+    var chev = el("span", "fold-chevron");
+    chev.setAttribute("aria-hidden", "true");
+    btn.append(chev);
+    heading.append(btn);
+    return heading;
+  }
 
-  function paint(doc) {
+  function traderIdFromHash() {
+    var h = (location.hash || "").replace(/^#/, "");
+    if (h.indexOf("trader=") === 0) return decodeURIComponent(h.slice(7));
+    return null;
+  }
+
+  function findTrader(doc, traderId) {
+    var board = doc.performance && doc.performance.leaderboard;
+    if (board) {
+      for (var i = 0; i < (board.traders || []).length; i++) {
+        if (board.traders[i].id === traderId) return board.traders[i];
+      }
+    }
+    // Fallback: build a lightweight view from cards.
+    for (var s = 0; s < (doc.sections || []).length; s++) {
+      var section = doc.sections[s];
+      for (var c = 0; c < (section.cards || []).length; c++) {
+        var card = section.cards[c];
+        var entity = card.entity || card.who;
+        var slug = section.id + "-" + String(entity || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (slug === traderId || slug.indexOf(traderId) === 0) {
+          return { id: traderId, entity: entity, who: card.who, section: section.id, trades: null };
+        }
+      }
+    }
+    return null;
+  }
+
+  function renderTrader(mount, doc, traderId) {
+    var trader = findTrader(doc, traderId);
+    clear(mount);
+    var back = el("p");
+    var backLink = el("a", "back", "← Back to Follow the Money");
+    backLink.href = "#trade-stories";
+    backLink.addEventListener("click", function () {
+      history.replaceState(null, "", location.pathname + location.search);
+      paint(doc, currentStories);
+    });
+    back.append(backLink);
+    mount.append(back);
+    if (!trader) {
+      mount.append(el("p", "fm-error", "Trader not found."));
+      return;
+    }
+    var head = el("div", "trader-head");
+    head.append(avatar(trader.initials || "?"));
+    var titles = el("div");
+    var rawName = trader.who || trader.entity || "Trader";
+    var nice = String(rawName).split(/,|\(|·/)[0].trim();
+    titles.append(el("h1", "", nice || rawName));
+    if (nice && nice !== rawName) titles.append(el("p", "meta", rawName));
+    titles.append(el("p", "meta", (trader.section || "") +
+      (trader.avg_return != null ? " · Avg " + pct(trader.avg_return) + " · Win rate " + winRatePct(trader.win_rate) : "")));
+    head.append(titles);
+    mount.append(head);
+    mount.append(el("p", "disclaimer-line", "Past performance is not indicative of future results. Research, not advice."));
+
+    var trades = trader.trades;
+    if (!trades || !trades.length) {
+      trades = [];
+      (doc.sections || []).forEach(function (section) {
+        (section.cards || []).forEach(function (card) {
+          if (personSlug(section.id, card) !== traderId &&
+              (card.who !== trader.who && (card.entity || card.who) !== trader.entity)) {
+            return;
+          }
+          var perf = card.performance || {};
+          trades.push({
+            card_id: card.id,
+            ticker: (perf.ticker || card.what),
+            action: card.action,
+            trade_date: card.trade_date,
+            public_date: card.public_date,
+            return_from_trade: perf.return_from_trade,
+            return_from_disclosure: perf.return_from_disclosure,
+            days_since_trade: perf.days_since_trade,
+            price_missing: perf.price_missing,
+            source_url: card.source_url
+          });
+        });
+      });
+    }
+
+    var list = el("div", "trader-trades");
+    if (!trades.length) list.append(el("p", "meta", "No scored trades on file."));
+    trades.forEach(function (t) {
+      var row = el("article", "trader-trade");
+      row.append(el("h3", "", "$" + t.ticker + " · " + t.action));
+      row.append(el("p", "meta", "Traded " + t.trade_date + " · Filed " + t.public_date));
+      if (t.price_missing) row.append(el("p", "perf-missing", "Price history unavailable."));
+      else {
+        row.append(el("p", "perf-main tone-" + tone(t.return_from_trade),
+          pct(t.return_from_trade) + " since trade" + (t.days_since_trade != null ? " · " + t.days_since_trade + "d" : "")));
+        row.append(el("p", "perf-copy", "If you copied on disclosure: " + pct(t.return_from_disclosure)));
+      }
+      if (t.source_url) {
+        var a = el("a", "", "Open filing");
+        a.href = t.source_url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        row.append(a);
+      }
+      list.append(row);
+    });
+    mount.append(list);
+  }
+
+  var currentDoc = null;
+  var currentStories = null;
+
+  function paint(doc, storiesDoc) {
     var root = document.getElementById("fm-root");
     if (!root) return;
     currentDoc = doc;
+    currentStories = storiesDoc;
+    var traderId = traderIdFromHash();
+    if (traderId) {
+      renderTrader(root, doc, traderId);
+      if (window.siftChrome) window.siftChrome.refresh();
+      return;
+    }
     clear(root);
     var rows = loadFollow();
 
+    renderStories(root, storiesDoc || { stories: [] });
+    renderLeaderboard(root, doc);
+
     var jump = el("nav", "fm-jump");
     jump.setAttribute("aria-label", "Streams");
+    var storyLink = el("a", "", "Story cards");
+    storyLink.href = "#trade-stories";
+    jump.append(storyLink);
+    var lbLink = el("a", "", "Leaderboard");
+    lbLink.href = "#fm-leaderboard";
+    jump.append(lbLink);
     doc.sections.forEach(function (section) {
       var link = el("a", "", section.title);
       link.href = "#" + section.id;
       jump.append(link);
     });
-    root.append(jump);
+    // Insert jump after stories: move node
+    root.insertBefore(jump, root.children[1] || null);
 
     var coverage = el("section", "fold");
     coverage.id = "coverage";
@@ -217,6 +675,9 @@
     var coverageInner = el("div", "fold-inner coverage-box");
     coverageInner.append(el("p", "", doc.coverage.publication_label));
     coverageInner.append(el("p", "", doc.coverage.freshness));
+    if (doc.performance && doc.performance.price_source) {
+      coverageInner.append(el("p", "", "Prices: " + doc.performance.price_source + ". " + (doc.performance.method || "")));
+    }
     var gaps = el("ul", "coverage-gaps");
     (doc.coverage.gaps || []).forEach(function (gap) {
       gaps.append(el("li", "", gap));
@@ -251,7 +712,7 @@
       asOf.append(document.createTextNode([newest, stamp, section.stale_note || ""].filter(Boolean).join(" · ")));
       if (asOf.textContent) inner.append(asOf);
       if (section.note) inner.append(el("p", "stream-lag", section.note));
-      inner.append(el("p", "fm-nfa", "Not financial advice. Research only. If you act on anything here, place the trade yourself at your own broker."));
+      inner.append(el("p", "fm-nfa", "Not financial advice. Research only. Returns use public daily closes; missing prices are labeled."));
 
       var groups = new Map();
       (section.cards || []).forEach(function (card) {
@@ -262,14 +723,18 @@
       groups.forEach(function (cards, entity) {
         var group = el("div", "entity");
         var head = el("div", "entity-head");
-        head.append(el("h3", "", entity));
+        var h3 = el("h3", "");
+        var personLink = el("a", "", entity);
+        personLink.href = "#trader=" + encodeURIComponent(personSlug(section.id, cards[0] || { entity: entity, who: entity }));
+        h3.append(personLink);
+        head.append(h3);
         var tools = el("div", "entity-tools");
         if (linesFor(cards).length) tools.append(copyButton(listText(section, cards, entity + " (" + section.title + ")"), section.id === "funds" ? "Copy all + weights" : "Copy all"));
         tools.append(followButton(section, entity, rows));
         head.append(tools);
         group.append(head);
         cards.forEach(function (card) {
-          group.append(cardNode(section, card, rows));
+          group.append(cardNode(section, card));
         });
         inner.append(group);
       });
@@ -287,7 +752,7 @@
       }
       actions.append(status);
       inner.append(actions);
-      inner.append(el("p", "how-note", "Not financial advice. Copy buttons give you plain text to research or paper-trade; SIFT places no orders. If you trade, do it yourself at your own broker and start small. The lag above is part of the list, and copying a disclosed name is not the same as copying a result."));
+      inner.append(el("p", "how-note", "Not financial advice. Copy buttons give you plain text to research or paper-trade; SIFT places no orders. Disclosure dates are when a copier could act — not the trade date."));
       body.append(inner);
       block.append(body);
       root.append(block);
@@ -311,21 +776,6 @@
     if (window.siftChrome) window.siftChrome.refresh();
   }
 
-  function foldHeading(title, summary, controls) {
-    var heading = el("h2", "fold-heading");
-    var btn = el("button", "fold-toggle");
-    btn.type = "button";
-    btn.setAttribute("aria-expanded", "false");
-    btn.setAttribute("aria-controls", controls);
-    btn.append(el("span", "fold-name", title));
-    btn.append(el("span", "fold-sum", summary));
-    var chev = el("span", "fold-chevron");
-    chev.setAttribute("aria-hidden", "true");
-    btn.append(chev);
-    heading.append(btn);
-    return heading;
-  }
-
   function renderFollowMoney() {
     var root = document.getElementById("fm-root");
     if (!root) return;
@@ -345,20 +795,27 @@
         });
       }
       saveFollow(saved);
-      paint(currentDoc);
+      paint(currentDoc, currentStories);
     });
-    var src = (document.querySelector('script[src*="follow_money.js"]') || {}).src || "";
-    var file = DATA_URL + (src.indexOf("?") >= 0 ? src.slice(src.indexOf("?")) : "");
-    fetch(file, { cache: "no-store" })
-      .then(function (res) {
+    window.addEventListener("hashchange", function () {
+      if (currentDoc) paint(currentDoc, currentStories);
+    });
+
+    Promise.all([
+      fetch(qsVersion(DATA_URL), { cache: "no-store" }).then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
-      })
-      .then(paint)
-      .catch(function () {
-        clear(root);
-        root.append(el("p", "fm-error", "The feed could not be loaded. Try again in a minute."));
-      });
+      }),
+      fetch(qsVersion(STORIES_URL), { cache: "no-store" }).then(function (res) {
+        if (!res.ok) return { stories: [], disclaimer: NFA };
+        return res.json();
+      }).catch(function () { return { stories: [], disclaimer: NFA }; })
+    ]).then(function (pair) {
+      paint(pair[0], pair[1]);
+    }).catch(function () {
+      clear(root);
+      root.append(el("p", "fm-error", "The feed could not be loaded. Try again in a minute."));
+    });
   }
 
   window.renderFollowMoney = renderFollowMoney;

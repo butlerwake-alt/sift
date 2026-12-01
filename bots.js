@@ -135,7 +135,8 @@
       "bots-eyebrow",
       "viral-prompt-note",
       "bots-stamp",
-      "crypto-paper-lab"
+      "crypto-paper-lab",
+      "fm-copy-bots"
     ].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = !!hide;
@@ -147,6 +148,27 @@
     h2s.forEach(function (h) {
       if (/Existing paper bots/i.test(h.textContent || "")) h.hidden = !!hide;
     });
+  }
+
+  function renderFmCopyBots() {
+    var mount = document.getElementById("fm-bots-mount");
+    if (!mount) return;
+    fetch("data/follow_money_bots.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("missing");
+        return r.json();
+      })
+      .then(function (doc) {
+        var bots = doc.bots || [];
+        if (!bots.length) {
+          mount.innerHTML = "<p class=\"meta\">No Follow the Money copy bots published yet.</p>";
+          return;
+        }
+        mount.innerHTML = bots.map(botCard).join("");
+      })
+      .catch(function () {
+        mount.innerHTML = "<p class=\"meta\">Follow the Money copy bots could not be loaded.</p>";
+      });
   }
 
   function renderDetail(s) {
@@ -212,10 +234,29 @@
       stamp.textContent = board.experiment_label + " · generated " + when;
     }
     if (renderLabFactsheet()) return;
-    var SECTION_HASHES = { "crypto-paper-lab": 1, "top": 1 };
+    var SECTION_HASHES = { "crypto-paper-lab": 1, "fm-copy-bots": 1, "top": 1 };
     var rawHash = location.hash ? location.hash.replace(/^#/, "").split("?")[0] : "";
     var id = param("id") || (rawHash && !SECTION_HASHES[rawHash] ? rawHash : "");
     var all = board.strategies || [];
+    if (id && /^FM-COPY-/.test(id)) {
+      fetch("data/follow_money_bots.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("bots"); return r.json(); })
+        .then(function (doc) {
+          var found = (doc.bots || []).filter(function (s) { return s.id === id; })[0];
+          if (found) renderDetail(found);
+          else {
+            hideIndexSections(true);
+            mount.className = "bot-detail-mount";
+            mount.innerHTML = "<p>Unknown Follow the Money copy bot id.</p>";
+          }
+        })
+        .catch(function () {
+          hideIndexSections(true);
+          mount.className = "bot-detail-mount";
+          mount.innerHTML = "<p>Could not load Follow the Money copy bots.</p>";
+        });
+      return;
+    }
     if (id) {
       if (id === "memescan-v2") {
         hideIndexSections(true);
@@ -251,6 +292,7 @@
     hideIndexSections(false);
     mount.className = "bot-grid";
     mount.innerHTML = all.map(botCard).join("") + (board.desk_bot_existing ? deskCard(board.desk_bot_existing) : "");
+    renderFmCopyBots();
     if (rawHash && SECTION_HASHES[rawHash]) {
       var section = document.getElementById(rawHash);
       if (section) {
