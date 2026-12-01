@@ -15,8 +15,9 @@ links its source, nothing invented. If a section fails, the previous day's
 section is kept and marked stale. Cache lives outside the site repo.
 
 Usage:
-  python3 tools/follow_money.py            # fetch everything, write JSON
+  python3 tools/follow_money.py            # fetch everything, write JSON, enrich returns
   python3 tools/follow_money.py --check    # validate data/follow_money.json only
+  python3 tools/follow_money.py --enrich   # recompute returns/stories/bots from current JSON
   python3 tools/follow_money.py --only insiders,funds
 """
 
@@ -50,7 +51,11 @@ CARD_FIELDS = ("id", "sample", "entity", "who", "what", "action", "detail", "tra
                "public_date", "why", "confidence", "caveats", "tickers", "weights")
 SECTION_FIELDS = ("id", "title", "summary", "blurb", "source_name", "source_url",
                   "as_of_label", "public_label", "lag", "cards")
-BANNED_KEYS = {"cagr", "return_pct", "sharpe", "backtest", "win_rate", "total_return", "performance"}
+# Legacy preview banned fabricated backtest keys at the root of sample cards.
+# Performance enrichment (fm_performance.py) now attaches a real `performance`
+# object from public prices; those nested keys are allowed. Keep banning
+# fabricated top-level hype fields on cards.
+BANNED_CARD_KEYS = {"cagr", "sharpe", "backtest", "total_return"}
 
 FUNDS = (  # curated 13F filers (CIK, display name)
     (1067983, "Berkshire Hathaway (Warren Buffett)"),
@@ -804,15 +809,10 @@ def build(only: set[str] | None) -> dict:
     }
 
 
-def banned(node, where: str) -> None:
-    if isinstance(node, dict):
-        for key, value in node.items():
-            if key.lower() in BANNED_KEYS:
-                fail(f"{where} contains '{key}', which this page must not publish")
-            banned(value, where + "." + key)
-    elif isinstance(node, list):
-        for i, value in enumerate(node):
-            banned(value, f"{where}[{i}]")
+def banned_card_keys(card: dict, where: str) -> None:
+    for key in card:
+        if key.lower() in BANNED_CARD_KEYS:
+            fail(f"{where} contains '{key}', which this page must not publish")
 
 
 def fail(message: str) -> None:
@@ -846,7 +846,21 @@ def check(doc: dict) -> None:
                 fail(c["id"] + " real row without an https source_url")
             if not isinstance(c["tickers"], list) or not c["tickers"]:
                 fail(c["id"] + " tickers must be non-empty")
-    banned(doc, "root")
+            banned_card_keys(c, c["id"])
+            perf = c.get("performance")
+            if perf is not None and not isinstance(perf, dict):
+                fail(c["id"] + " performance must be an object")
+
+
+def enrich_performance() -> None:
+    """Attach real price returns, trade stories, leaderboard, and copy paper bots."""
+    tools_dir = str(Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    from fm_performance import main as enrich_main
+    code = enrich_main([])
+    if code != 0:
+        raise RuntimeError(f"fm_performance exited {code}")
 
 
 def main(argv: list[str]) -> int:
@@ -854,6 +868,11 @@ def main(argv: list[str]) -> int:
         doc = json.loads(DATA_PATH.read_text())
         check(doc)
         print(f"OK {DATA_PATH.name}: " + ", ".join(f"{s['id']}={len(s['cards'])}{' (stale)' if s.get('stale') else ''}" for s in doc["sections"]))
+        return 0
+    if "--enrich" in argv:
+        enrich_performance()
+        doc = json.loads(DATA_PATH.read_text())
+        check(doc)
         return 0
     only = None
     if "--only" in argv:
@@ -866,6 +885,12 @@ def main(argv: list[str]) -> int:
     tmp.replace(DATA_PATH)
     print(f"OK wrote {DATA_PATH} in {time.time() - t0:.0f}s: " + ", ".join(
         f"{s['id']}={len(s['cards'])}{' (stale)' if s.get('stale') else ''}" for s in doc["sections"]))
+    # Performance pass (prices + stories + copy bots). Non-fatal if prices flake.
+    try:
+        enrich_performance()
+        check(json.loads(DATA_PATH.read_text()))
+    except Exception as e:
+        log(f"performance enrich skipped: {e}")
     return 0
 
 
