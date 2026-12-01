@@ -854,6 +854,13 @@ def audit_candidate(candidate, pair, now):
     result["age_seconds"] = next((item["value"] for item in result["checks"] if item["id"] == "C13"), None)
     result["errors"] = errors
     result["rpc_largest_accounts"] = fetched.get("rpc_largest")
+    # NEW EXPERIMENT (shadow filter v1, started 2026-12-01): logs a side verdict only.
+    # It never edits `result`, never raises, and writes only data/shadow_verdicts.jsonl.
+    try:
+        import shadow
+        shadow.record(candidate, pair, rug if isinstance(rug, dict) else None, rpc, now, result)
+    except Exception as err:  # noqa: BLE001
+        print("memescan shadow: hook error ignored (%s)" % err)
     return result
 
 
