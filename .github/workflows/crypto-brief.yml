@@ -1,0 +1,118 @@
+name: crypto-daily-brief
+
+# Refreshes the Crypto Daily Brief once a day and publishes it to GitHub Pages.
+# Settings, feeds and thresholds: crypto-brief/config.json. Script: crypto-brief/refresh.py.
+# Secret: COINGECKO_API_KEY. Optional repository variable: COINGECKO_API_PLAN ("demo" or "pro").
+on:
+  schedule:
+    - cron: '17 7 * * *'
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Commit the refreshed data and rebuild the site (untick to only upload the JSON as an artifact)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: crypto-daily-brief
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch, screen and validate
+        id: refresh
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          COINGECKO_API_PLAN: ${{ vars.COINGECKO_API_PLAN }}
+        run: |
+          set +e
+          python3 crypto-brief/refresh.py 2>&1 | tee refresh.log
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          { echo '### Crypto Daily Brief refresh'; echo '```'; cat refresh.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # 0 = every section refreshed, 2 = a section kept its last valid snapshot (still publishable).
+          if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit 1; fi
+
+      - name: Validate the files that will be published
+        run: python3 crypto-brief/refresh.py --check
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crypto-brief-data
+          path: data/crypto-brief/
+          retention-days: 14
+
+      - name: Commit refreshed data
+        id: commit
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.publish)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/crypto-brief
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Crypto Daily Brief: refresh $(date -u +%F)"
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase -q origin main && git push -q origin HEAD:main; then pushed=1; break; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 5))
+          done
+          [ "$pushed" = 1 ] || { echo "Could not push the refreshed data."; exit 1; }
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # A push made with GITHUB_TOKEN does not start a Pages build, so ask for one explicitly.
+      - name: Request a GitHub Pages build
+        id: pages
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+
+      - name: Wait for the Pages build and check the live file
+        if: steps.pages.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=""
+          for i in $(seq 1 40); do
+            status=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" --jq .status)
+            echo "Pages build status: $status"
+            [ "$status" = "built" ] && break
+            [ "$status" = "errored" ] && { echo "::error title=Pages build::GitHub Pages reported an error"; exit 1; }
+            sleep 15
+          done
+          [ "$status" = "built" ] || { echo "::warning title=Pages build::Build still running after 10 minutes"; exit 0; }
+          url=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .html_url)
+          want=$(python3 -c "import json;print(json.load(open('data/crypto-brief/brief.json'))['generated_at'])")
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -fsS "${url}data/crypto-brief/brief.json?nocache=${GITHUB_SHA}-$i" | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" || true)
+            echo "live generated_at=$got expected=$want"
+            [ "$got" = "$want" ] && exit 0
+            sleep 20
+          done
+          echo "::warning title=Pages cache::The live file does not show the new snapshot yet (CDN cache). It should appear shortly."
+
+      - name: Flag provider failures
+        if: steps.refresh.outputs.code == '2'
+        run: |
+          echo "::error title=Crypto Daily Brief::At least one section kept its last valid snapshot. See the refresh step for the provider error."
+          exit 1
