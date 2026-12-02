@@ -1,0 +1,32 @@
+{
+  "id": "B-NEW-7",
+  "name": "Bounce Trap (experiment)",
+  "display_name": "Bounce Trap (experiment)",
+  "category": "Bot Strategy",
+  "source": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint",
+  "why": "A short-only BTC range-bounce rule set: sell small slices when price is near the top of its 24-hour range (b > 0.8), buy them back as it falls to the bottom of the range (b < 0.2) while in profit, with a kill switch above the range, a hard 1x cap and a 20% drawdown stop. A paper test of whether 'sell the bounce, never chase' holds up with real hourly data, real funding and costs.",
+  "why_fail": "Short-only averaging into rallies is martingale-like. In the 207-day hourly backtest the final rules returned +1.2% with a -22.8% maximum drawdown while a plain 1x short-and-hold returned about +29%; without the 20% stop the drawdown was -36% (1x cap) to -50% (2x cap). Earlier prototypes with bigger slices and 3-5x caps were liquidated in 10-25% BTC rallies. Not a candidate for real money.",
+  "rules": [
+    "Hyperliquid BTC-PERP public hourly candles. b = (P - L24) / (H24 - L24) over the last 24 completed hourly bars. Short-only; paper only (no keys, no orders).",
+    "Add a short slice when b > 0.8: size = 0.5% of equity x (1 + 5 x max(0, b - 0.8)). Cover a slice when b < 0.2 and the position is in profit (same size formula, mirrored).",
+    "Kill switch: if price > 1.02 x the prior 24-hour high, stop adding until b < 0.8. Hard cap 1x equity notional (forced flatten if it ever exceeds 2x).",
+    "20% drawdown from the equity peak flattens the position and starts a 7-day cooldown.",
+    "Costs: 4.5 bp fee + 2 bp slippage per side, plus hourly funding from Hyperliquid fundingHistory. Fills at the hourly close.",
+    "Benchmark: 1x short-and-hold BTC from the start bar (same costs and funding)."
+  ],
+  "benchmarks": [
+    "1x short-and-hold BTC"
+  ],
+  "fee_per_side": 0.00065,
+  "comparisons_note": "comparison only, not a pick",
+  "family": "Bot Strategy",
+  "experiment_label": "New experiment, started December 2, 2026",
+  "forward_start": "2026-12-02",
+  "capital": 10000.0,
+  "desk_dd_limit": 0.1,
+  "viral_prompt_check": false,
+  "viral_claim_check": false,
+  "badge": "Experiment",
+  "note": "Paper trading, not financial advice. Experimental rule set: backtests show large drawdown risk (-23% even with the 20% stop; -36% to -93% without it) and earlier higher-cap versions were liquidated in ordinary BTC rallies. Short-only, so it mostly follows the market's direction.",
+  "claims_vs_reality": null
+}
