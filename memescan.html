@@ -4,12 +4,34 @@
   <script>(function(){try{var t=localStorage.getItem("sift.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Cache-Control" content="no-store">
-  <title>Meme Coins · SIFT</title>
-  <meta name="description" content="Paper-only meme coin trades: open positions, closed trades, P&L, and win rate from the memescan audit. Hypothetical results with simulated fees and slippage. Not financial advice. No wallet.">
+  <title>Meme Coins: paper audit of new tokens · SIFT</title>
+  <meta name="description" content="Paper-only meme coin trades: open positions, closed trades, P&amp;L and win rate from the memescan audit, with simulated fees and slippage. Not financial advice. No wallet.">
   <meta name="theme-color" content="#0a1018">
+  <meta name="application-name" content="SIFT">
+  <meta name="apple-mobile-web-app-title" content="SIFT">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=202611280230">
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://butlerwake-alt.github.io/sift/memescan.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SIFT">
+  <meta property="og:title" content="Meme Coins: paper audit of new tokens · SIFT">
+  <meta property="og:description" content="A paper-only audit of brand-new meme coins: verdicts, paper trades, P&amp;L and win rate. No wallet. Not financial advice.">
+  <meta property="og:image" content="https://butlerwake-alt.github.io/sift/og-memes.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SIFT Meme Coins: a paper-only audit of new tokens. Paper trading, not financial advice.">
+  <meta property="og:url" content="https://butlerwake-alt.github.io/sift/memescan.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Meme Coins: paper audit of new tokens · SIFT">
+  <meta name="twitter:description" content="A paper-only audit of brand-new meme coins: verdicts, paper trades, P&amp;L and win rate. No wallet. Not financial advice.">
+  <meta name="twitter:image" content="https://butlerwake-alt.github.io/sift/og-memes.png">
+  <meta name="twitter:image:alt" content="SIFT Meme Coins: a paper-only audit of new tokens. Paper trading, not financial advice.">
+  <link rel="stylesheet" href="styles.css?v=202612011734">
+  <link rel="stylesheet" href="factsheet.css?v=202612011734">
   <style>
     .audit-banner { margin: 0.4rem 0 0.8rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-weight: 650; line-height: 1.45; }
     .audit-banner .n-line { display: block; margin-top: 0.35rem; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
@@ -82,18 +104,12 @@
       <div class="nav-bar">
         <a class="nav-brand" href="index.html"><img src="favicon.svg" width="28" height="28" alt=""><span>SIFT</span></a>
         <div class="nav-panel" id="site-menu">
-          <a href="bots.html">Paper Bots</a>
-          <a href="index.html#leaderboard">Leaderboard</a>
-          <a href="index.html#board">Strategies</a>
-          <a href="scoreboard.html">Scoreboard</a>
-          <a href="research.html">Research</a>
+          <a href="index.html#winners">Winners</a>
           <a href="follow_money.html">Follow the Money</a>
-          <a class="nav-cta" href="memescan.html" aria-current="page">Meme Coins</a>
-          <a href="qqqi.html">QQQ vs QQQI</a>
-          <a href="news.html">XRP news</a>
-          <a href="updates.html">Updates</a>
-          <a href="methodology.html">How it works</a>
-          <a href="videos.html" data-videos-nav hidden>Videos</a>
+          <a href="bots.html">Paper Bots</a>
+          <a href="memescan.html" class="nav-cta" aria-current="page">Meme Coins</a>
+          <a href="news.html">XRP News</a>
+          <details class="nav-more"><summary>More</summary><div class="nav-more-panel"><a href="index.html">Home</a><a href="scoreboard.html">Scoreboard</a><a href="index.html#leaderboard">Strategies</a><a href="research.html">Research</a><a href="qqqi.html">QQQ vs QQQI</a><a href="index.html#markets">Markets</a><a href="updates.html">Updates</a><a href="videos.html" data-videos-nav hidden>Videos</a><a href="methodology.html">Methodology</a><a href="disclaimer.html">Disclaimer</a></div></details>
         </div>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu"><span class="nav-toggle-bars" aria-hidden="true"></span>Menu</button>
       </div>
@@ -115,6 +131,7 @@
       <button type="button" id="show-v1" aria-pressed="false">v1</button>
     </div>
     <p class="src" id="board-age"></p>
+    <p class="page-fresh"><span id="board-fresh" class="fresh-slot"></span></p>
 
     <div class="stake-row">
       <label for="stake">Paper stake per coin ($)</label>
@@ -172,34 +189,34 @@
       <p class="footer-kicker">Paper only. Not financial advice. No trading, no wallet.</p>
       <p id="footer-label">memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence. v1 records stay on the v1 view.</p>
       <nav class="footer-nav" aria-label="Footer">
-        <a href="index.html#leaderboard">Leaderboard</a>
-        <a href="index.html#board">Strategies</a>
-        <a href="scoreboard.html">Scoreboard</a>
-        <a href="bots.html">Paper Bots</a>
-        <a href="research.html">Research</a>
+        <a href="index.html">Home</a>
+        <a href="index.html#winners">Winners</a>
         <a href="follow_money.html">Follow the Money</a>
+        <a href="bots.html">Paper Bots</a>
         <a href="memescan.html">Meme Coins</a>
+        <a href="news.html">XRP News</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="index.html#leaderboard">Strategies</a>
+        <a href="research.html">Research</a>
         <a href="qqqi.html">QQQ vs QQQI</a>
-        <a href="news.html">XRP news</a>
+        <a href="index.html#markets">Markets</a>
         <a href="updates.html">Updates</a>
-        <a href="methodology.html">How it works</a>
+        <a href="methodology.html">Methodology</a>
+        <a href="disclaimer.html">Disclaimer</a>
         <a href="videos.html" data-videos-nav hidden>Videos</a>
       </nav>
     </div>
   </footer>
   <nav class="tabbar" aria-label="Mobile">
-    <a href="index.html"><span>Home</span></a>
-    <a href="index.html#board"><span>Strategies</span></a>
-    <a href="follow_money.html" aria-label="Follow the Money"><span>Money</span></a>
+    <a href="index.html#winners"><span>Winners</span></a>
+    <a href="follow_money.html"><span>Follow</span></a>
+    <a href="bots.html"><span>Bots</span></a>
     <a href="memescan.html" aria-current="page"><span>Memes</span></a>
-    <a href="news.html"><span>News</span></a>
-    <a href="qqqi.html"><span>QQQI</span></a>
-    <a href="updates.html"><span>Updates</span></a>
-    <a href="videos.html" data-videos-nav hidden><span>Videos</span></a>
+    <a href="#site-menu" class="tab-more"><span>More</span></a>
   </nav>
   <a class="to-top" href="#top" aria-label="Back to top">↑</a>
-  <script src="site-config.js?v=202611280230"></script>
-  <script src="site-chrome.js?v=202611280230"></script>
+  <script src="site-config.js?v=202612011734"></script>
+  <script src="site-chrome.js?v=202612011734"></script>
   <script>
     var STALE_MS = 60 * 60 * 1000;
     var DEFAULT_STAKE = 100;
@@ -723,6 +740,7 @@
       try { loadedCards = parts[1] ? parseJsonl(parts[1]) : []; } catch (err) { loadedCards = []; }
       document.getElementById("board-age").textContent = "Board file " + ageText(loadedBoard.generated_at) + (loadedBoard.rules_sha256_v2 ? " · v2 rules " + loadedBoard.rules_sha256_v2.slice(0, 12) : "");
       if (isStale(loadedBoard.generated_at)) document.getElementById("board-age").classList.add("stale");
+      if (window.SiftFresh) document.getElementById("board-fresh").innerHTML = window.SiftFresh.badge(loadedBoard.generated_at);
       if (loadedBoard.why) document.getElementById("why").textContent = loadedBoard.why;
       if (loadedBoard.why_v2) document.getElementById("why-v2").textContent = loadedBoard.why_v2;
       applyVersion();

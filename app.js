@@ -528,6 +528,21 @@ function leaderboardRows() {
 }
 function loadMemescanLeaderboardRow() {
   if (LB_MEME_LOADED) return;
+  const section = document.getElementById("leaderboard");
+  if (section && "IntersectionObserver" in window && section.dataset.lbSeen !== "1") {
+    /* The meme board file is large; fetch it only when the leaderboard is about to be seen. */
+    if (section.dataset.lbWatch !== "1") {
+      section.dataset.lbWatch = "1";
+      const io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        section.dataset.lbSeen = "1";
+        loadMemescanLeaderboardRow();
+      }, { rootMargin: "400px 0px" });
+      io.observe(section);
+    }
+    return;
+  }
   LB_MEME_LOADED = true;
   fetch("memescan/data/board.json?t=" + Date.now()).then((r) => {
     if (!r.ok) throw new Error("no memescan");

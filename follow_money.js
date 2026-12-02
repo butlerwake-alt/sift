@@ -258,6 +258,9 @@
     var list = (storiesDoc && storiesDoc.stories) || [];
     if (!list.length) {
       grid.append(el("p", "meta", "No priced wins in the last 30 days yet."));
+    } else if (window.SiftCards) {
+      grid.innerHTML = window.SiftCards.topStories(storiesDoc, 0).map(function (s) { return window.SiftCards.storyCard(s); }).join("");
+      window.SiftCards.activateLazy(grid);
     } else {
       list.forEach(function (s) { grid.append(storyCard(s)); });
     }
@@ -647,6 +650,11 @@
     clear(root);
     var rows = loadFollow();
 
+    var freshHost = document.getElementById("fm-fresh");
+    if (freshHost && window.SiftFresh) {
+      freshHost.innerHTML = window.SiftFresh.badge(doc.coverage && doc.coverage.retrieved_at, { prefix: "Disclosures" }) +
+        (storiesDoc && storiesDoc.as_of ? " " + window.SiftFresh.badge(storiesDoc.as_of, { prefix: "Trade stories" }) : "");
+    }
     renderStories(root, storiesDoc || { stories: [] });
     renderLeaderboard(root, doc);
 

@@ -186,6 +186,15 @@
       spy ? "Market Watch SPY " + price(spy[1]) + " on " + date(spy[0]) + " (Nasdaq · US session)" : "Market Watch SPY: Not reported",
       btc ? "Market Watch BTC " + price(btc[1]) + " on " + date(btc[0]) + " (Coinbase · UTC day)" : "Market Watch BTC: Not reported"
     ].join(". ");
+    const fresh = document.getElementById("markets-fresh");
+    if (fresh && window.SiftFresh) {
+      let newest = "";
+      for (const asset of Object.values(assets)) {
+        const last = asset.points && asset.points.at(-1);
+        if (last && last[0] > newest) newest = last[0];
+      }
+      fresh.innerHTML = window.SiftFresh.badge(newest || null);
+    }
     const existing = host.getAttribute("data-mood") || "";
     host.innerHTML = "<strong>Data freshness.</strong> " + watch + ". " +
       (existing || "Market mood uses the separate paper regime feed — see the Market mood panel for its SPY/BTC closes and session dates.") +

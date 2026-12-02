@@ -150,18 +150,31 @@
     });
   }
 
+  var fmBotsStarted = false;
   function renderFmCopyBots() {
     var mount = document.getElementById("fm-bots-mount");
     if (!mount) return;
-    fetch("data/follow_money_bots.json?t=" + Date.now(), { cache: "no-store" })
+    if (fmBotsStarted) return;
+    fmBotsStarted = true;
+    fetch("data/follow_money_bots.json", { cache: "no-cache" })
       .then(function (r) {
         if (!r.ok) throw new Error("missing");
         return r.json();
       })
       .then(function (doc) {
         var bots = doc.bots || [];
+        if (window.SiftFresh) {
+          var fresh = document.getElementById("fm-bots-fresh");
+          if (fresh) fresh.innerHTML = window.SiftFresh.badge(doc.as_of);
+        }
         if (!bots.length) {
           mount.innerHTML = "<p class=\"meta\">No Follow the Money copy bots published yet.</p>";
+          return;
+        }
+        if (window.SiftCards) {
+          mount.className = "fm-bot-grid";
+          mount.innerHTML = bots.map(function (b) { return window.SiftCards.fmBotCard(b); }).join("");
+          window.SiftCards.activateLazy(mount);
           return;
         }
         mount.innerHTML = bots.map(botCard).join("");
@@ -233,6 +246,8 @@
         : (board.generated_at || "");
       stamp.textContent = board.experiment_label + " · generated " + when;
     }
+    var botsFresh = document.getElementById("bots-fresh");
+    if (botsFresh && window.SiftFresh) botsFresh.innerHTML = window.SiftFresh.badge(board.generated_at);
     if (renderLabFactsheet()) return;
     var SECTION_HASHES = { "crypto-paper-lab": 1, "fm-copy-bots": 1, "top": 1 };
     var rawHash = location.hash ? location.hash.replace(/^#/, "").split("?")[0] : "";
@@ -303,6 +318,23 @@
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
-  else render();
+  function loadBoardThenRender() {
+    if (window.NEW_EXPERIMENTS) { render(); return; }
+    var hasDetail = !!(param("id") || param("lab") || (location.hash && location.hash.replace(/^#/, "").split("?")[0] && !/^(crypto-paper-lab|fm-copy-bots|top)$/.test(location.hash.replace(/^#/, "").split("?")[0])));
+    if (!hasDetail) renderFmCopyBots();
+    var tag = document.querySelector('script[src*="bots.js"]');
+    var q = tag && tag.src.indexOf("?") >= 0 ? tag.src.slice(tag.src.indexOf("?")) : "";
+    var s = document.createElement("script");
+    s.src = "new_experiments_data.js" + q;
+    s.async = true;
+    s.onload = render;
+    s.onerror = function () {
+      var mount = document.getElementById("bots-mount");
+      if (mount) mount.innerHTML = "<p>New experiment data file could not be loaded. Try again shortly.</p>";
+    };
+    document.head.appendChild(s);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadBoardThenRender);
+  else loadBoardThenRender();
 })();

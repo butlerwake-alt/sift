@@ -4,12 +4,34 @@
   <script>(function(){try{var t=localStorage.getItem("sift.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Cache-Control" content="no-store">
-  <title>1-Year Strategy Scoreboard · SIFT</title>
-  <meta name="description" content="Paper-only scoreboard ranking SIFT forward tests. Not financial advice.">
+  <title>Scoreboard: every paper strategy ranked · SIFT</title>
+  <meta name="description" content="Every SIFT paper test ranked by forward return and risk: desk strategies, new experiments and the memecoin audit. Paper only. Not financial advice.">
   <meta name="theme-color" content="#0a1018">
+  <meta name="application-name" content="SIFT">
+  <meta name="apple-mobile-web-app-title" content="SIFT">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://butlerwake-alt.github.io/sift/scoreboard.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SIFT">
+  <meta property="og:title" content="Scoreboard: every paper strategy ranked · SIFT">
+  <meta property="og:description" content="Every SIFT paper strategy ranked by forward return and risk. Paper only. Not financial advice.">
+  <meta property="og:image" content="https://butlerwake-alt.github.io/sift/og-bots.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SIFT Paper Bots: forward-tested trading bots against benchmarks. Paper trading, not financial advice.">
+  <meta property="og:url" content="https://butlerwake-alt.github.io/sift/scoreboard.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Scoreboard: every paper strategy ranked · SIFT">
+  <meta name="twitter:description" content="Every SIFT paper strategy ranked by forward return and risk. Paper only. Not financial advice.">
+  <meta name="twitter:image" content="https://butlerwake-alt.github.io/sift/og-bots.png">
+  <meta name="twitter:image:alt" content="SIFT Paper Bots: forward-tested trading bots against benchmarks. Paper trading, not financial advice.">
   <link rel="stylesheet" href="styles.css?v=202612011734">
+  <link rel="stylesheet" href="factsheet.css?v=202612011734">
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -18,18 +40,12 @@
       <div class="nav-bar">
         <a class="nav-brand" href="index.html"><img src="favicon.svg" width="28" height="28" alt=""><span>SIFT</span></a>
         <div class="nav-panel" id="site-menu">
-          <a href="bots.html">Paper Bots</a>
-          <a href="index.html#leaderboard">Leaderboard</a>
-          <a href="index.html#board">Strategies</a>
-          <a href="scoreboard.html" aria-current="page">Scoreboard</a>
-          <a href="research.html">Research</a>
+          <a href="index.html#winners">Winners</a>
           <a href="follow_money.html">Follow the Money</a>
-          <a class="nav-cta" href="memescan.html">Meme Coins</a>
-          <a href="qqqi.html">QQQ vs QQQI</a>
-          <a href="news.html">XRP news</a>
-          <a href="updates.html">Updates</a>
-          <a href="methodology.html">How it works</a>
-          <a href="videos.html" data-videos-nav hidden>Videos</a>
+          <a href="bots.html">Paper Bots</a>
+          <a href="memescan.html" class="nav-cta">Meme Coins</a>
+          <a href="news.html">XRP News</a>
+          <details class="nav-more" open><summary>More</summary><div class="nav-more-panel"><a href="index.html">Home</a><a href="scoreboard.html" aria-current="page">Scoreboard</a><a href="index.html#leaderboard">Strategies</a><a href="research.html">Research</a><a href="qqqi.html">QQQ vs QQQI</a><a href="index.html#markets">Markets</a><a href="updates.html">Updates</a><a href="videos.html" data-videos-nav hidden>Videos</a><a href="methodology.html">Methodology</a><a href="disclaimer.html">Disclaimer</a></div></details>
         </div>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu"><span class="nav-toggle-bars" aria-hidden="true"></span>Menu</button>
       </div>
@@ -38,6 +54,7 @@
   <main id="main" class="wrap">
     <p><a class="back" href="index.html">Back to the board</a></p>
     <h1>1-Year Strategy Scoreboard</h1>
+    <p class="page-fresh" id="score-fresh"></p>
     <p class="lede">Every paper test on SIFT in one place — existing desk strategies, new Nov–Dec 2026 experiments, and the memecoin audit book. Ranked by risk-adjusted forward return when enough marks exist.</p>
     <p class="score-banner">A strategy needs 12 months of forward paper results, inside a 10% drawdown, beating its benchmark after costs before it's considered for real trading. Forward max drawdown and historical backtest breach are labeled separately.</p>
     <p class="score-banner" role="note"><strong>Viral-prompt / viral-claim check: these are not winners.</strong> B-NEW-5, S-NEW-5, and S-NEW-6 are trackers only — <span class="dd-breach dd-hist">Historical breach only</span> on the backtest path even when forward max drawdown is 0.00%. S-NEW-7 and B-NEW-6 are Nov 30, 2026 scan experiments with panel drawdowns under the 10% desk limit.</p>
@@ -62,20 +79,30 @@
       <p class="footer-kicker">Paper trading, not financial advice.</p>
       <p>Scoreboard mixes existing desk marks from data.js with new experiments and memescan paper results. b1/b2 excluded.</p>
       <nav class="footer-nav" aria-label="Footer">
-        <a href="index.html#leaderboard">Leaderboard</a>
-        <a href="scoreboard.html">Scoreboard</a>
+        <a href="index.html">Home</a>
+        <a href="index.html#winners">Winners</a>
+        <a href="follow_money.html">Follow the Money</a>
         <a href="bots.html">Paper Bots</a>
         <a href="memescan.html">Meme Coins</a>
+        <a href="news.html">XRP News</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="index.html#leaderboard">Strategies</a>
+        <a href="research.html">Research</a>
+        <a href="qqqi.html">QQQ vs QQQI</a>
+        <a href="index.html#markets">Markets</a>
         <a href="updates.html">Updates</a>
+        <a href="methodology.html">Methodology</a>
+        <a href="disclaimer.html">Disclaimer</a>
+        <a href="videos.html" data-videos-nav hidden>Videos</a>
       </nav>
     </div>
   </footer>
   <nav class="tabbar" aria-label="Mobile">
-    <a href="index.html"><span>Home</span></a>
-    <a href="scoreboard.html" aria-current="page"><span>Score</span></a>
-    <a href="bots.html"><span>Paper Bots</span></a>
+    <a href="index.html#winners"><span>Winners</span></a>
+    <a href="follow_money.html"><span>Follow</span></a>
+    <a href="bots.html"><span>Bots</span></a>
     <a href="memescan.html"><span>Memes</span></a>
-    <a href="index.html#board"><span>More</span></a>
+    <a href="#site-menu" class="tab-more"><span>More</span></a>
   </nav>
   <a class="to-top" href="#top" aria-label="Back to top">↑</a>
   <script src="site-config.js?v=202612011734"></script>
