@@ -22185,7 +22185,34 @@ window.NEW_EXPERIMENTS = {
     "idle_cash_income": 0.0,
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "S-NEW-1"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-11-27T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "SPY",
+     "price": 728.3200073242188,
+     "qty": 13.719930661676498,
+     "fees": 7.5,
+     "pnl": null,
+     "reason": "2nd-to-last trading day close"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 10063.16
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10147.33
+    }
+   ]
   },
   {
    "id": "S-NEW-2",
@@ -44351,7 +44378,23 @@ window.NEW_EXPERIMENTS = {
     "idle_cash_income": 3.27,
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "S-NEW-2"
-   }
+   },
+   "forward_fills": [],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 10063.16
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10147.33
+    }
+   ]
   },
   {
    "id": "S-NEW-3",
@@ -65602,7 +65645,114 @@ window.NEW_EXPERIMENTS = {
     "idle_cash_income": 3.27,
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "S-NEW-3"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-11-30T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "TLT",
+     "price": 81.51000213623047,
+     "qty": 40.87748263730557,
+     "fees": 2.5008,
+     "pnl": null,
+     "reason": "month-end top3"
+    },
+    {
+     "timestamp": "2026-11-30T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "DBC",
+     "price": 29.3700008392334,
+     "qty": 113.44649648901641,
+     "fees": 2.5008,
+     "pnl": null,
+     "reason": "month-end top3"
+    },
+    {
+     "timestamp": "2026-11-30T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "LQD",
+     "price": 103.97000122070312,
+     "qty": 32.04697179927539,
+     "fees": 2.5008,
+     "pnl": null,
+     "reason": "month-end top3"
+    },
+    {
+     "timestamp": "2026-12-01T16:00:00-05:00",
+     "side": "SELL",
+     "symbol": "TLT",
+     "price": 79.87999725341797,
+     "qty": 40.87748263730557,
+     "fees": 2.449,
+     "pnl": null,
+     "reason": "month-end rebalance"
+    },
+    {
+     "timestamp": "2026-12-01T16:00:00-05:00",
+     "side": "SELL",
+     "symbol": "LQD",
+     "price": 102.8499984741211,
+     "qty": 32.04697179927539,
+     "fees": 2.472,
+     "pnl": null,
+     "reason": "month-end rebalance"
+    },
+    {
+     "timestamp": "2026-12-01T16:00:00-05:00",
+     "side": "SELL",
+     "symbol": "DBC",
+     "price": 29.920000076293945,
+     "qty": 113.44649648901641,
+     "fees": 2.5457,
+     "pnl": null,
+     "reason": "month-end rebalance"
+    },
+    {
+     "timestamp": "2026-12-01T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "VNQ",
+     "price": 94.9800033569336,
+     "qty": 34.887046987745684,
+     "fees": 2.487,
+     "pnl": null,
+     "reason": "month-end top3"
+    },
+    {
+     "timestamp": "2026-12-01T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "LQD",
+     "price": 102.8499984741211,
+     "qty": 32.217519583564595,
+     "fees": 2.487,
+     "pnl": null,
+     "reason": "month-end top3"
+    },
+    {
+     "timestamp": "2026-12-01T16:00:00-05:00",
+     "side": "BUY",
+     "symbol": "TLT",
+     "price": 79.87999725341797,
+     "qty": 41.48187223263583,
+     "fees": 2.487,
+     "pnl": null,
+     "reason": "month-end top3"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 10063.16
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10147.33
+    }
+   ]
   },
   {
    "id": "S-NEW-4",
@@ -85874,7 +86024,44 @@ window.NEW_EXPERIMENTS = {
     "data_source": "Yahoo Finance (yfinance) adjusted OHLC, auto_adjust=True",
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "S-NEW-4"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-12-01T09:30:00-05:00",
+     "side": "BUY",
+     "symbol": "SPY",
+     "price": 735.52001953125,
+     "qty": 2.7180146905156573,
+     "fees": 1.5005,
+     "pnl": null,
+     "reason": "trend sleeve on (close > 10m SMA)"
+    },
+    {
+     "timestamp": "2026-12-01T09:30:00-05:00",
+     "side": "BUY",
+     "symbol": "VNQ",
+     "price": 95.35800170898438,
+     "qty": 20.964724327543724,
+     "fees": 1.5005,
+     "pnl": null,
+     "reason": "trend sleeve on (close > 10m SMA)"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10010.33
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 9985.66
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10008.07
+    }
+   ]
   },
   {
    "id": "B-NEW-1",
@@ -101404,7 +101591,31 @@ window.NEW_EXPERIMENTS = {
     "as_of": "2026-12-01",
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "B-NEW-1"
-   }
+   },
+   "forward_fills": [],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-28",
+     "equity": 9909.35
+    },
+    {
+     "date": "2026-11-29",
+     "equity": 10013.42
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 9946.71
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10051.21
+    }
+   ]
   },
   {
    "id": "B-NEW-2",
@@ -112276,7 +112487,52 @@ window.NEW_EXPERIMENTS = {
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "B-NEW-2",
     "counterparty_risk": "not modeled"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY_SPOT",
+     "symbol": "BTC",
+     "price": 59858.49,
+     "qty": 0.1664342017314503,
+     "fees": 37.5,
+     "pnl": null,
+     "reason": "open cash-and-carry"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "SHORT_PERP",
+     "symbol": "BTC-PERP",
+     "price": 59858.49,
+     "qty": 0.1664342017314503,
+     "fees": 37.5,
+     "pnl": null,
+     "reason": "open 1x hedge"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-28",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-29",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10000.0
+    }
+   ]
   },
   {
    "id": "B-NEW-3",
@@ -127004,7 +127260,272 @@ window.NEW_EXPERIMENTS = {
     "as_of": "2026-12-01",
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "B-NEW-3"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 54446.004,
+     "qty": 0.00826506937038024,
+     "fees": 0.675,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 55024.08914538364,
+     "qty": 0.00826506937038024,
+     "fees": 0.6822,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 55608.31215967889,
+     "qty": 0.00826506937038024,
+     "fees": 0.6894,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 56198.73821223854,
+     "qty": 0.00826506937038024,
+     "fees": 0.6967,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 56795.43316435658,
+     "qty": 0.00826506937038024,
+     "fees": 0.7041,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 57398.463576615,
+     "qty": 0.00826506937038024,
+     "fees": 0.7116,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 58007.8967163085,
+     "qty": 0.00826506937038024,
+     "fees": 0.7192,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 58623.80056494809,
+     "qty": 0.00826506937038024,
+     "fees": 0.7268,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 59246.24382584432,
+     "qty": 0.00826506937038024,
+     "fees": 0.7345,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 59875.2959317711,
+     "qty": 0.00826506937038024,
+     "fees": 0.7423,
+     "pnl": null,
+     "reason": "forward start grid seed"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 59875.2959317711,
+     "qty": 0.00826506937038024,
+     "fees": 0.7423,
+     "pnl": null,
+     "reason": "grid buy"
+    },
+    {
+     "timestamp": "2026-11-29T00:00:00Z",
+     "side": "SELL",
+     "symbol": "BTC",
+     "price": 59875.2959317711,
+     "qty": 0.00826506937038024,
+     "fees": 0.7423,
+     "pnl": null,
+     "reason": "grid sell"
+    },
+    {
+     "timestamp": "2026-11-30T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 59875.2959317711,
+     "qty": 0.00826506937038024,
+     "fees": 0.7423,
+     "pnl": null,
+     "reason": "grid buy"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 53585.829,
+     "qty": 0.008603101038712264,
+     "fees": 0.6915,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 54154.781163100306,
+     "qty": 0.008603101038712264,
+     "fees": 0.6988,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 54729.77422488478,
+     "qty": 0.008603101038712264,
+     "fees": 0.7063,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 55310.872325116456,
+     "qty": 0.008603101038712264,
+     "fees": 0.7138,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 55898.14028456782,
+     "qty": 0.008603101038712264,
+     "fees": 0.7213,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 56491.6436122515,
+     "qty": 0.008603101038712264,
+     "fees": 0.729,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 57091.448512727744,
+     "qty": 0.008603101038712264,
+     "fees": 0.7367,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 57697.621893489406,
+     "qty": 0.008603101038712264,
+     "fees": 0.7446,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 58310.23137242541,
+     "qty": 0.008603101038712264,
+     "fees": 0.7525,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 58929.34528536349,
+     "qty": 0.008603101038712264,
+     "fees": 0.7605,
+     "pnl": null,
+     "reason": "monthly grid reset"
+    },
+    {
+     "timestamp": "2026-12-01T00:00:00Z",
+     "side": "SELL",
+     "symbol": "BTC",
+     "price": 59555.03269369288,
+     "qty": 0.008603101038712264,
+     "fees": 0.7685,
+     "pnl": null,
+     "reason": "grid sell"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-28",
+     "equity": 9909.35
+    },
+    {
+     "date": "2026-11-29",
+     "equity": 10013.42
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 9946.71
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10051.18
+    }
+   ]
   },
   {
    "id": "B-NEW-4",
@@ -141640,7 +142161,52 @@ window.NEW_EXPERIMENTS = {
     "data_source": "Coinbase Exchange public daily candles (BTC-USD, ETH-USD)",
     "experiment_label": "New experiment, started November 27, 2026",
     "id": "B-NEW-4"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "BTC",
+     "price": 60495.56,
+     "qty": 0.08234075360241314,
+     "fees": 18.75,
+     "pnl": null,
+     "reason": "seed 50%"
+    },
+    {
+     "timestamp": "2026-11-27T00:00:00Z",
+     "side": "BUY",
+     "symbol": "ETH",
+     "price": 1687.2,
+     "qty": 2.952376718824087,
+     "fees": 18.75,
+     "pnl": null,
+     "reason": "seed 50%"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-27",
+     "equity": 9832.22
+    },
+    {
+     "date": "2026-11-28",
+     "equity": 9743.28
+    },
+    {
+     "date": "2026-11-29",
+     "equity": 9820.11
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 9813.81
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 9896.77
+    }
+   ]
   },
   {
    "id": "S-NEW-5",
@@ -196035,7 +196601,19 @@ window.NEW_EXPERIMENTS = {
      "pending": null,
      "note": "1% band around 200-day SMA; next-open fills; BIL on cash."
     }
-   }
+   },
+   "forward_fills": [],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-30",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10180.2
+    }
+   ]
   },
   {
    "id": "S-NEW-6",
@@ -262890,7 +263468,19 @@ window.NEW_EXPERIMENTS = {
      "williams_r": -10.4295,
      "note": "Williams %R(2) dip; market-on-close fills; BIL on cash."
     }
-   }
+   },
+   "forward_fills": [],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-30",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10083.64
+    }
+   ]
   },
   {
    "id": "S-NEW-7",
@@ -300006,7 +300596,70 @@ window.NEW_EXPERIMENTS = {
      }
     },
     "status": "Invested"
-   }
+   },
+   "forward_fills": [
+    {
+     "timestamp": "2026-12-01",
+     "side": "BUY",
+     "symbol": "BIL",
+     "price": 91.389999,
+     "qty": 54.66957921,
+     "fees": 3.7472,
+     "pnl": null,
+     "reason": "month-end HAA rebalance; Permanent drifts (HAA)"
+    },
+    {
+     "timestamp": "2026-12-01",
+     "side": "BUY",
+     "symbol": "SPY",
+     "price": 735.52002,
+     "qty": 1.69820422,
+     "fees": 0.9368,
+     "pnl": null,
+     "reason": "month-end HAA rebalance; Permanent drifts (Permanent)"
+    },
+    {
+     "timestamp": "2026-12-01",
+     "side": "BUY",
+     "symbol": "TLT",
+     "price": 80.491997,
+     "qty": 15.51785585,
+     "fees": 0.9368,
+     "pnl": null,
+     "reason": "month-end HAA rebalance; Permanent drifts (Permanent)"
+    },
+    {
+     "timestamp": "2026-12-01",
+     "side": "BUY",
+     "symbol": "GLD",
+     "price": 333.170013,
+     "qty": 3.74902648,
+     "fees": 0.9368,
+     "pnl": null,
+     "reason": "month-end HAA rebalance; Permanent drifts (Permanent)"
+    },
+    {
+     "timestamp": "2026-12-01",
+     "side": "BUY",
+     "symbol": "BIL",
+     "price": 91.389999,
+     "qty": 13.6673948,
+     "fees": 0.9368,
+     "pnl": null,
+     "reason": "month-end HAA rebalance; Permanent drifts (Permanent)"
+    }
+   ],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-30",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-12-01",
+     "equity": 10083.6381
+    }
+   ]
   },
   {
    "id": "B-NEW-5",
@@ -319161,7 +319814,23 @@ window.NEW_EXPERIMENTS = {
      "pending_sells": {},
      "note": "Signals on prior close; fills next open. Spot long-only."
     }
-   }
+   },
+   "forward_fills": [],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-28",
+     "equity": 10000.0
+    },
+    {
+     "date": "2026-11-29",
+     "equity": 10105.02
+    },
+    {
+     "date": "2026-11-30",
+     "equity": 10037.7
+    }
+   ]
   },
   {
    "id": "B-NEW-6",
@@ -352503,7 +353172,15 @@ window.NEW_EXPERIMENTS = {
      "target": "5/95"
     },
     "status": "In cash"
-   }
+   },
+   "forward_fills": [],
+   "forward_ledger_complete": true,
+   "forward_benchmark_curve": [
+    {
+     "date": "2026-11-30",
+     "equity": 10000.0
+    }
+   ]
   }
  ],
  "desk_bot_existing": {

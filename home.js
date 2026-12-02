@@ -49,6 +49,7 @@
   var stories = [];
   var storiesDoc = null;
   var botsDoc = null;
+  var labList = null;
   var neoSettled = false;
   var storiesSettled = false;
 
@@ -71,44 +72,16 @@
     }
   }
 
-  function bestBotRow() {
-    var rows = [];
-    try {
-      if (typeof window.leaderboardRows === "function") rows = window.leaderboardRows();
-    } catch (err) { rows = []; }
-    rows = rows.filter(function (r) {
-      return r && r.source !== "meme" && r.pct != null && isFinite(r.pct) && r.days != null && !(r.s && r.s.stale) && r.status !== "Not started";
-    }).map(function (r) {
-      return { id: String(r.id), name: r.name, pct: r.pct / 100, bench: r.benchPct == null ? null : r.benchPct / 100, benchName: r.benchName, days: r.days, points: (r.points || []).map(function (p) { return p.equity; }), href: r.href, family: r.family, status: r.status };
-    });
-    ((botsDoc && botsDoc.bots) || []).forEach(function (b) {
-      if (b.return == null || !isFinite(b.return)) return;
-      rows.push({ id: b.id, name: b.display_name || b.name, pct: b.return, bench: b.benchmark_return, benchName: "SPY", days: b.days_running, points: (b.equity_curve || []).map(function (p) { return p.equity; }), href: "bots.html?id=" + encodeURIComponent(b.id), family: "Copy bot", status: b.status });
-    });
-    rows.sort(function (a, b) { return (b.pct - a.pct) || a.id.localeCompare(b.id); });
-    return rows[0] || null;
-  }
-
-  function botTile(row) {
-    var t = C.tone(row.pct);
-    var gap = row.bench != null ? row.pct - row.bench : null;
-    var early = row.days != null && row.days < 90 ? " · too early to tell" : "";
-    return '<a class="win-tile win-bot-slot win-tile-bot tone-' + t + '" href="' + esc(row.href) + '" aria-label="' + esc("Best paper bot " + row.name + ", forward return " + C.pct(row.pct)) + '">' +
-      '<span class="win-tile-top"><span class="fm-avatar fm-avatar-sm fm-avatar-bot" aria-hidden="true">BOT</span><span class="win-tile-who">' + esc(row.name) +
-      "<small>Best paper bot · " + esc(row.family || "") + '</small></span><span class="win-rank" aria-hidden="true">★</span></span>' +
-      '<span class="win-tile-body"><span class="win-num">' + esc(C.pct(row.pct, 1)) + '</span><span class="win-spark tone-' + t + '">' + C.sparkSvg(row.points, t) + "</span></span>" +
-      '<span class="win-label">Forward paper return · ' + (row.days == null ? "" : esc(row.days) + " days") + esc(early) + "</span>" +
-      '<span class="win-sub">' + (gap == null ? "No benchmark on file" : esc(row.benchName || "Benchmark") + " " + esc(C.pct(row.bench, 1)) + " · " + esc(C.pts(gap)) + " vs benchmark") + "</span></a>";
-  }
-
-  function renderBotTile() {
+  function renderWatchTile() {
     var host = $("winners-row");
     if (!host) return;
     var slot = host.querySelector(".win-bot-slot");
-    var row = bestBotRow();
-    var html = row
-      ? botTile(row)
-      : '<div class="win-tile win-bot-slot win-tile-empty"><span class="win-label">Paper bot returns are not available right now.</span></div>';
+    var html;
+    if (labList && window.SiftLabUI) {
+      html = window.SiftLabUI.watchTileHtml(window.SiftLab.pickWatch(labList));
+    } else {
+      html = '<div class="win-tile win-bot-slot win-tile-empty"><span class="win-label">Paper strategy data could not be loaded right now.</span></div>';
+    }
     if (slot) slot.outerHTML = html;
     else host.insertAdjacentHTML("beforeend", html);
   }
@@ -158,19 +131,39 @@
   }
 
   /* ---------- paper-bot data (big file, loaded off the critical path) ---------- */
+  function buildLab() {
+    labList = null;
+    if (!window.SiftLab) return;
+    try {
+      labList = window.SiftLab.build({ sift: typeof SIFT !== "undefined" ? SIFT : null, neo: window.NEW_EXPERIMENTS, copy: botsDoc });
+    } catch (err) {
+      labList = null;
+    }
+  }
   function afterNeo() {
     neoSettled = true;
-    var section = $("leaderboard");
+    var section = $("paper-bots");
     if (section) section.classList.remove("is-loading");
     if (typeof window.renderHero === "function") window.renderHero();
-    if (typeof window.renderLeaderboard === "function") window.renderLeaderboard();
-    if (typeof window.renderPaperBotsHome === "function") window.renderPaperBotsHome();
-    if (storiesSettled) renderBotTile();
+    buildLab();
+    if (typeof window.renderPaperBotsHome === "function") window.renderPaperBotsHome(labList);
     var board = window.NEW_EXPERIMENTS;
+    var stamp = $("paper-bots-stamp");
+    if (stamp) {
+      stamp.textContent = board
+        ? "Forward paper only · " + (board.experiment_label || "New experiment") + " · board built " + (typeof window.prettyEtStamp === "function" ? window.prettyEtStamp(board.generated_at) : board.generated_at)
+        : "The newest paper bot file could not be loaded; showing the desk strategies and copy bots only.";
+    }
+    if (labList && window.SiftLabUI) window.SiftLabUI.mountHome($("paper-bots"), labList);
+    else {
+      var feed = $("lab-feed");
+      if (feed) feed.innerHTML = '<p class="meta">Paper strategy data could not be loaded. Try again shortly.</p>';
+    }
+    if (storiesSettled) renderWatchTile();
     badge("paper-bots-fresh", board && board.generated_at);
   }
   function loadNeo() {
-    var section = $("leaderboard");
+    var section = $("paper-bots");
     if (section) section.classList.add("is-loading");
     addScript(assetUrl("new_experiments_data.js"), function () {
       window.__siftNeoPending = false;
@@ -202,7 +195,7 @@
       renderStoryTiles();
       renderStoryCards();
       renderCopyBots();
-      if (neoSettled) renderBotTile();
+      if (neoSettled) renderWatchTile();
       if (window.siftChrome) window.siftChrome.refresh();
       loadNeo();
     });

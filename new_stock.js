@@ -53,7 +53,9 @@
       '<p class="bot-ret tone-' + tone(s.return) + '">' + money(s.equity) + " <small>(" + pct(s.return) + ")</small></p>" +
       spark(s.equity_curve) +
       '<dl class="bot-facts">' +
-      "<div><dt>Vs benchmark</dt><dd class=\"tone-" + tone((s.return || 0) - (s.benchmark_return || 0)) + "\">" + pct(s.benchmark_return) + "</dd></div>" +
+      "<div><dt>Benchmark, same dates</dt><dd>" + pct(s.benchmark_return) + "</dd></div>" +
+      "<div><dt>Difference (pts)</dt><dd class=\"tone-" + tone((s.return == null || s.benchmark_return == null) ? null : s.return - s.benchmark_return) + "\">" +
+      ((s.return == null || s.benchmark_return == null) ? "Not reported" : ((s.return - s.benchmark_return) > 0.00005 ? "+" : (s.return - s.benchmark_return) < -0.00005 ? "−" : "") + (Math.abs(s.return - s.benchmark_return) * 100).toFixed(2) + " pts") + "</dd></div>" +
       "<div><dt>Max drawdown</dt><dd>" + pct(s.max_drawdown) + " " + ddBadge + "</dd></div>" +
       "<div><dt>Forward trades</dt><dd>" + (s.forward_trades == null ? "—" : s.forward_trades) + "</dd></div>" +
       "<div><dt>Days running</dt><dd>" + (s.days_running == null ? "—" : s.days_running) + "</dd></div>" +

@@ -17,28 +17,33 @@ def read(name: str) -> str:
 def test_homepage_structure():
     html = read("index.html")
     assert 'id="home-hero"' in html or "desk-hero" in html
-    assert "Paper only" in html or "paper only" in html.lower()
+    assert "Paper only" in html or "paper only" in html.lower() or "Paper trading, not financial advice" in html
     assert "$10,000" in html
+    # One Paper Strategy Lab replaces "Paper Bots Now" and the leaderboard preview.
     assert 'id="paper-bots"' in html
-    assert "Paper Bots Now" in html
+    assert "Paper Strategy Lab" in html
+    assert "Paper Bots Now" not in html
+    assert "Leaderboard preview" not in html
+    assert 'id="lb-tabs"' not in html and 'id="leaderboard-mount"' not in html
+    # Old bookmarks keep working: #leaderboard stays as an anchor inside the lab.
     assert 'id="leaderboard"' in html
-    assert 'id="lb-tabs"' in html
-    assert 'id="leaderboard-mount"' in html
-    assert 'data-lb-preview=' in html
+    assert html.index('id="paper-bots"') < html.index('id="leaderboard"') < html.index('id="markets"')
+    for needle in ('id="lab-feed"', 'id="lab-cards"', 'id="lab-forward"', 'id="lab-notice"', 'data-lab-tab="activity"', 'data-lab-tab="strategies"',
+                   "Latest paper activity", "Strategies we’re testing", 'data-lab-filter="stocks"', 'data-lab-filter="crypto"', "Stocks &amp; ETFs"):
+        assert needle in html, needle
+    assert 'role="tablist"' in html and 'role="tabpanel"' in html
     assert 'id="markets"' in html
     assert 'id="board"' in html
     assert 'id="home-risk-mount"' in html
     assert 'id="home-updates-mount"' in html
-    # Paper bots immediately after hero; leaderboard preview before markets
     assert html.index('id="home-hero"') < html.index('id="paper-bots"')
-    assert html.index('id="paper-bots"') < html.index('id="leaderboard"')
-    assert html.index('id="leaderboard"') < html.index('id="markets"')
-    assert "bots.html#crypto-paper-lab" in html or "BTC and ETH Paper Lab" in html
+    assert "bots.html#crypto-paper-lab" in html
     assert "scoreboard.html" in html
     assert "methodology.html" in html
     assert "disclaimer.html" in html
     assert "renderBoard()" in html
     assert "factsheet.js" in html
+    assert "lab.js" in html and "lab-ui.js" in html and "lab.css" in html
     # Coming Soon tiles removed from homepage; more desk modules remain
     assert 'id="coming"' not in html
     assert "Coming soon" not in html and "coming soon" not in html.lower()
@@ -48,6 +53,10 @@ def test_homepage_structure():
     assert html.index('id="markets"') < html.index('id="more-desk"')
     assert html.index('id="method-links"') < html.index('id="more-desk"')
     assert "Latest Changes" in html or "updates.html" in html
+    # Hero strategy slot is "Paper strategy to watch", not "Best paper bot".
+    ui = read("lab-ui.js")
+    assert "Paper strategy to watch" in ui
+    assert "Best paper bot" not in read("home.js") and "Best paper bot" not in ui
     css = read("styles.css")
     assert "overflow-x: visible" in css
     assert re.search(
@@ -101,16 +110,15 @@ def test_leaderboard_js_rules():
     assert "Market data through" in app
     assert "Page rebuilt" in app
     assert "Historical Backtest" in app
-    assert "data-lb-tab" in read("index.html")
+    assert "data-lab-tab" in read("index.html")
     fs = read("factsheet.js")
     assert "Forward limit breached · still tracking" in fs
     assert "Halted · in cash" in fs
     assert "Historical breach only" in fs
     assert "drawdownState" in fs
     bots_home = read("paper_bots_home.js")
-    assert "Paper Bots Now" in read("index.html") or "paper-bots-title" in read("index.html")
-    assert "pickLatest" in bots_home or "markKey" in bots_home
-    assert "Not reported" in bots_home
+    assert "riskSummary" in bots_home and "home-risk-mount" in bots_home
+    assert "Not reported" in read("lab-ui.js")
 
 
 def test_leaderboard_runtime_excludes_b1_b2_and_tabs():
@@ -270,9 +278,8 @@ for (const id of ids) {
   const text = String(node.textContent || '') + ' ' + String(node.innerHTML || '');
   if (ISO.test(text)) failures.push(id + ' => ' + text);
 }
-if (!(stamps['paper-bots-stamp'] && stamps['paper-bots-stamp'].textContent)) {
-  failures.push('paper-bots-stamp empty');
-}
+const homeSrc = fs.readFileSync(path.join(root, 'home.js'), 'utf8');
+if (!/paper-bots-stamp[\s\S]{0,400}prettyEtStamp/.test(homeSrc)) failures.push('lab stamp must go through prettyEtStamp');
 if (!(stamps['bots-stamp'] && stamps['bots-stamp'].textContent)) {
   failures.push('bots-stamp empty');
 }

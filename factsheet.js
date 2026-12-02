@@ -248,8 +248,8 @@
     if (s.label && /planned/i.test(String(s.tag || ""))) return "Planned";
     if (s.tag && /planned/i.test(s.tag)) return "Planned";
     var tag = s.tag;
-    if (tag && !/^stale$/i.test(String(tag)) && !/stale/i.test(String(tag))) return tag;
-    if (s.status && !/stale/i.test(String(s.status))) return s.status;
+    if (tag && !/^stale$/i.test(String(tag)) && !/stale/i.test(String(tag))) return String(tag).replace(/Proven in backtest/gi, "Historical Backtest");
+    if (s.status && !/stale/i.test(String(s.status))) return /^live$/i.test(String(s.status).trim()) ? "Forward paper" : s.status;
     return "Forward paper";
   }
 
@@ -636,9 +636,90 @@
     };
   }
 
+  function labUI() { return global.SiftLabUI || null; }
+
+  /* Header badges show forward and halt states only; a historical breach is labeled in the backtest view. */
+  function forwardBadges(model) {
+    var state = drawdownState({ forwardMaxDd: model.forwardMaxDd, backtestMaxDd: model.backtestMaxDd, max_drawdown: model.max_drawdown, backtest: model.backtest, status: model.status, halted: model.halted });
+    var out = "";
+    if (state.halted) out += '<span class="fs-dd fs-dd-halt">Halted · in cash</span>';
+    else if (state.forwardBreach) out += '<span class="fs-dd fs-dd-fwd">⚠ Forward limit breached · still tracking</span>';
+    return out;
+  }
+  function historicalBadges(model) {
+    var state = drawdownState({ forwardMaxDd: model.forwardMaxDd, backtestMaxDd: model.backtestMaxDd, max_drawdown: model.max_drawdown, backtest: model.backtest, status: model.status, halted: model.halted });
+    var hist = state.historicalBreach || (!!model.over_10pct_dd && !state.forwardBreach && !state.halted && model.backtestMaxDd != null && model.backtestMaxDd < -0.10);
+    if (!hist) return "";
+    return '<span class="fs-dd fs-dd-hist">' + (state.forwardBreach || state.halted ? "Historical breach" : "Historical breach only") + "</span>";
+  }
+
+  function tabList(model) {
+    var lab = model.lab;
+    var tabs = [];
+    if (model.replayHtml != null) tabs.push({ key: "replay", label: "Candle replay" });
+    else tabs.push({ key: "forward", label: "Forward paper" });
+    if (!model.noTradeLog) tabs.push({ key: "trades", label: "Trade log" });
+    tabs.push({ key: "backtest", label: "Historical backtest" });
+    tabs.push({ key: "rules", label: "Rules" });
+    return tabs;
+  }
+
+  function backtestAssumptions(model) {
+    var bt = model.backtest || {};
+    var rows = [
+      ["Data source", model.dataSource || "—"],
+      ["Costs", model.costs || "—"],
+      ["Window", model.stats && model.stats.fullLabel ? model.stats.fullLabel : "—"]
+    ];
+    if (model.stats && model.stats.oosLabel && model.stats.oosLabel !== "—") rows.push(["Out-of-sample / holdout", model.stats.oosLabel]);
+    if (bt.doubled_cost_total_return != null) rows.push(["Doubled-cost total return", pct(bt.doubled_cost_total_return)]);
+    if (bt.doubled_cost_max_drawdown != null) rows.push(["Doubled-cost max drawdown", pct(bt.doubled_cost_max_drawdown)]);
+    return '<dl class="fs-meta-grid">' + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>";
+  }
+
+  function panelHtml(model, key) {
+    var UI = labUI();
+    var lab = model.lab;
+    if (key === "replay") return model.replayHtml;
+    if (key === "forward") {
+      if (UI && lab) return UI.forwardPanelHtml(lab, { notes: model.forwardNotes || "" });
+      return (
+        '<div class="fs-panel" data-panel="forward"><div class="fs-panel-head"><h3>Forward ledger</h3><div class="fs-scale-toggle" data-scale="forward"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="forward-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-dd"></div><div data-chart="forward-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-roll"></div><div data-forward-captions></div></div>' +
+        (model.forwardHtml || "")
+      );
+    }
+    if (key === "trades") {
+      if (model.tradeHtml != null) return model.tradeHtml;
+      if (UI && lab) return UI.tradeLogHtml(lab, { open: model.openTrade });
+      return (model.forwardHtml || "") || '<p class="meta">Fill log not published for this strategy.</p>';
+    }
+    if (key === "backtest") {
+      var hb = historicalBadges(model);
+      return '<p class="fs-hist-label"><strong>Historical backtest, not forward results.</strong> ' + hb + "</p>" +
+        '<div class="fs-panel" data-panel="backtest"><div class="fs-panel-head"><h3>Backtest equity</h3><div class="fs-scale-toggle" data-scale="backtest"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="backtest-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="backtest-dd"></div><div data-chart="backtest-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="backtest-roll"></div><div data-backtest-captions></div></div>' +
+        "<h3>Backtest stats</h3>" + statsRows(model) +
+        "<h3>Backtest assumptions</h3>" + backtestAssumptions(model);
+    }
+    return '<h3>Exact frozen rules</h3><ul class="fs-rules">' + (model.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+      "<h3>Why this could fail</h3><p>" + esc(model.whyFail) + "</p>" +
+      "<h3>Data source, costs, last updated</h3>" +
+      '<dl class="fs-meta-grid">' +
+      "<div><dt>Data source</dt><dd>" + esc(model.dataSource || "—") + "</dd></div>" +
+      "<div><dt>Costs</dt><dd>" + esc(model.costs || "—") + "</dd></div>" +
+      "<div><dt>Last updated</dt><dd>" + esc((global.prettyEtStamp ? global.prettyEtStamp(model.lastUpdated) : model.lastUpdated) || "—") + "</dd></div>" +
+      "</dl><p class=\"meta\">Backtest assumptions are listed on the Historical backtest tab.</p>";
+  }
+
   function renderShell(model) {
     var family = model.family;
     var id = model.id;
+    var lab = model.lab;
+    var UI = labUI();
+    var tabs = tabList(model);
+    var current = model.defaultView || tabs[0].key;
+    if (!tabs.some(function (tb) { return tb.key === current; })) current = tabs[0].key;
+    var evidence = lab && UI ? UI.stageChip(lab) : "";
+    var expChip = lab && lab.experiment && model.status !== "New experiment" ? '<span class="fs-status fs-new">New experiment</span>' : "";
     return (
       '<article class="factsheet" data-factsheet="1" data-strategy-id="' + esc(id) + '">' +
       '<header class="fs-header">' +
@@ -646,34 +727,21 @@
       '<div class="fs-badges">' +
       '<span class="fs-badge ' + familyClass(family) + '">' + esc(family) + "</span>" +
       '<span class="fs-status" data-status-chip="1">' + esc(model.status) + "</span>" +
+      expChip + evidence +
       staleChip(model) +
-      ddBadge(model) +
+      forwardBadges(model) +
       "</div></header>" +
 
-      '<section class="fs-section" data-fs="what"><h2>What it does</h2><p>' + esc(model.plain) + "</p></section>" +
-      '<section class="fs-section" data-fs="why"><h2>Why we picked this</h2><p>' + esc(model.why) + "</p></section>" +
-      '<section class="fs-section" data-fs="fail"><h2>Why this could fail</h2><p>' + esc(model.whyFail) + "</p></section>" +
-      '<section class="fs-section" data-fs="rules"><h2>Exact frozen rules</h2><ul class="fs-rules">' +
-      (model.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") +
-      "</ul></section>" +
+      '<section class="fs-section fs-why" data-fs="why"><h2>Why we picked this</h2><p>' + esc(model.why) + '</p><p class="fs-what"><strong>What it does.</strong> ' + esc(model.plain) + "</p></section>" +
 
-      '<section class="fs-section" data-fs="charts"><h2>Charts</h2><div class="fs-chart-panels">' +
-      '<div class="fs-panel" data-panel="forward"><div class="fs-panel-head"><h3>Forward ledger</h3><div class="fs-scale-toggle" data-scale="forward"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="forward-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-dd"></div><div data-chart="forward-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="forward-roll"></div><div data-forward-captions></div></div>' +
-      '<div class="fs-panel" data-panel="backtest"><div class="fs-panel-head"><h3>Historical backtest</h3><div class="fs-scale-toggle" data-scale="backtest"><button type="button" data-mode="linear" aria-pressed="true">Linear</button><button type="button" data-mode="log" aria-pressed="false">Log</button></div></div><div class="fs-chart-host" data-chart="backtest-equity"></div><div class="fs-chart-host fs-chart-sm" data-chart="backtest-dd"></div><div data-chart="backtest-heat"></div><div class="fs-chart-host fs-chart-sm" data-chart="backtest-roll"></div><div data-backtest-captions></div></div>' +
-      "</div></section>" +
-
-      '<section class="fs-section" data-fs="stats"><h2>Backtest stats</h2>' + statsRows(model) + "</section>" +
-
-      '<section class="fs-section" data-fs="forward"><h2>Forward results</h2>' +
-      (model.forwardHtml || "") +
-      "</section>" +
-
-      '<section class="fs-section" data-fs="meta"><h2>Data source, costs, last updated</h2>' +
-      '<dl class="fs-meta-grid">' +
-      "<div><dt>Data source</dt><dd>" + esc(model.dataSource || "—") + "</dd></div>" +
-      "<div><dt>Costs</dt><dd>" + esc(model.costs || "—") + "</dd></div>" +
-      "<div><dt>Last updated</dt><dd>" + esc((global.prettyEtStamp ? global.prettyEtStamp(model.lastUpdated) : model.lastUpdated) || "—") + "</dd></div>" +
-      "</dl></section>" +
+      '<div class="fs-tabs" role="tablist" aria-label="Factsheet views">' +
+      tabs.map(function (tb) {
+        return '<button type="button" role="tab" id="fs-tab-' + tb.key + '" aria-controls="fs-panel-' + tb.key + '" data-fs-tab="' + tb.key + '" aria-selected="' + (tb.key === current ? "true" : "false") + '"' + (tb.key === current ? "" : ' tabindex="-1"') + ">" + esc(tb.label) + "</button>";
+      }).join("") + "</div>" +
+      tabs.map(function (tb) {
+        return '<section class="fs-section fs-tabpanel" role="tabpanel" id="fs-panel-' + tb.key + '" aria-labelledby="fs-tab-' + tb.key + '" data-fs="' + tb.key + '" data-fs-panel="' + tb.key + '"' + (tb.key === current ? "" : " hidden") + ">" +
+          '<h2 class="fs-panel-title">' + esc(tb.label) + "</h2>" + panelHtml(model, tb.key) + "</section>";
+      }).join("") +
       "</article>"
     );
   }
@@ -771,12 +839,84 @@
     if (!mount || !model) return null;
     mount.innerHTML = renderShell(model);
     var root = mount.querySelector(".factsheet");
-    paintSeriesPanel(root, "forward", model.forwardCharts || { placeholder: "No forward marks." });
-    paintSeriesPanel(root, "backtest", model.backtestCharts || { placeholder: "Chart coming" });
+    var UI = labUI();
+    var legacyForward = !(UI && model.lab) && model.replayHtml == null;
+    var painted = {};
+    function paintOnce(key) {
+      if (painted[key]) return;
+      painted[key] = true;
+      if (key === "forward" && legacyForward) paintSeriesPanel(root, "forward", model.forwardCharts || { placeholder: "No forward marks." });
+      if (key === "backtest") paintSeriesPanel(root, "backtest", model.backtestCharts || { placeholder: "Chart coming" });
+    }
+    function activate(key, focus) {
+      if (!root.querySelectorAll) { paintOnce(key); return; }
+      root.querySelectorAll("[data-fs-tab]").forEach(function (tab) {
+        var on = tab.getAttribute("data-fs-tab") === key;
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+        if (on && focus) tab.focus();
+      });
+      root.querySelectorAll("[data-fs-panel]").forEach(function (panel) {
+        panel.hidden = panel.getAttribute("data-fs-panel") !== key;
+      });
+      paintOnce(key);
+    }
+    var tabs = tabList(model);
+    var start = model.defaultView || tabs[0].key;
+    if (!tabs.some(function (tb) { return tb.key === start; })) start = tabs[0].key;
+    paintOnce(start);
+    if (root.querySelectorAll) {
+      var buttons = Array.prototype.slice.call(root.querySelectorAll("[data-fs-tab]"));
+      buttons.forEach(function (btn, i) {
+        btn.addEventListener("click", function () { activate(btn.getAttribute("data-fs-tab"), false); });
+        btn.addEventListener("keydown", function (e) {
+          var next = null;
+          if (e.key === "ArrowRight") next = buttons[(i + 1) % buttons.length];
+          else if (e.key === "ArrowLeft") next = buttons[(i + buttons.length - 1) % buttons.length];
+          else if (e.key === "Home") next = buttons[0];
+          else if (e.key === "End") next = buttons[buttons.length - 1];
+          if (next) { e.preventDefault(); activate(next.getAttribute("data-fs-tab"), true); }
+        });
+      });
+      var openTrade = model.openTrade && root.querySelector ? root.querySelector("#trade-" + model.openTrade) : null;
+      if (openTrade && openTrade.scrollIntoView) {
+        global.setTimeout(function () { openTrade.scrollIntoView({ block: "center" }); }, 0);
+      }
+    }
+    root.__activate = activate;
     return root;
   }
 
+  /* Deep links: ?view=forward|trades|backtest|rules|replay and ?trade=<entry id> (both optional). */
+  function urlView(allowed) {
+    try {
+      var v = new URLSearchParams(global.location.search).get("view");
+      return v && allowed.indexOf(v) >= 0 ? v : null;
+    } catch (e) { return null; }
+  }
+  function urlTrade() {
+    try { return new URLSearchParams(global.location.search).get("trade") || null; } catch (e) { return null; }
+  }
+  function withDeepLink(model) {
+    model.defaultView = urlView(["forward", "trades", "backtest", "rules", "replay"]) || model.defaultView || null;
+    model.openTrade = urlTrade();
+    return model;
+  }
+
   /* ---------- adapters ---------- */
+
+  function deskLab(strategy) {
+    var LAB = global.SiftLab;
+    if (!LAB) return null;
+    try {
+      var sift = typeof SIFT !== "undefined" ? SIFT : global.SIFT;
+      if (sift && sift.strategies && sift.strategies.some(function (x) { return x.n === strategy.n; })) {
+        var found = LAB.build({ sift: sift }).filter(function (st) { return st.key === "desk-" + strategy.n; })[0];
+        if (found) return found;
+      }
+      return LAB.normalizeDesk(strategy, {});
+    } catch (err) { return null; }
+  }
 
   function fromDesk(strategy, backtestRec, meta) {
     meta = meta || {};
@@ -853,8 +993,13 @@
       };
     }
 
-    return {
+    var deskNotes = strategy.forward
+      ? '<details class="lab-more"><summary>Published forward note</summary><p>' + esc(strategy.forward) + "</p><p class=\"meta\">" + esc(strategy.window || "") + "</p></details>"
+      : "";
+    return withDeepLink({
       id: strategyId(strategy),
+      lab: deskLab(strategy),
+      forwardNotes: deskNotes,
       displayName: displayName(strategy),
       family: familyOf(strategy),
       status: statusLabel(strategy, "desk"),
@@ -873,7 +1018,7 @@
       lastUpdated: strategy.asOfLabel || strategy.asOf || (global.SIFT && SIFT.lastUpdatedET) || "",
       forwardCharts: forwardCharts,
       backtestCharts: backtestCharts
-    };
+    });
   }
 
   function fromNewExperiment(s) {
@@ -948,8 +1093,20 @@
       };
     }
 
-    return {
+    var notes = "";
+    if (s.claims_vs_reality) notes += '<p class="meta"><strong>Claims vs reality:</strong> ' + esc(s.claims_vs_reality) + "</p>";
+    if (s.note) notes += '<p class="meta">' + esc(s.note) + "</p>";
+    if (s.data_failure) notes += '<p class="meta lab-warn">Data note recorded by the updater: ' + esc(s.data_failure) + "</p>";
+    var isCopy = /^FM-COPY-/.test(String(s.id));
+    if (isCopy) notes += '<p class="meta">This bot paper-copies public disclosures. <a href="follow_money.html">Open Follow the Money →</a></p>';
+    var lab = null;
+    if (global.SiftLab) {
+      try { lab = global.SiftLab.normalizeNeo(s, { source: isCopy ? "copy" : "new" }); } catch (err) { lab = null; }
+    }
+    return withDeepLink({
       id: s.id,
+      lab: lab,
+      forwardNotes: notes,
       displayName: displayName(s),
       family: familyOf(s),
       status: statusLabel(s, "new"),
@@ -970,7 +1127,7 @@
       lastUpdated: s.last_data_update || s.as_of || "",
       forwardCharts: forwardCharts,
       backtestCharts: backtestCharts
-    };
+    });
   }
 
   function fromResearch(s, exp) {
@@ -994,8 +1151,10 @@
       methodNote: "Sortino: — (research curves are month-end, not daily). Stats from frozen research results."
     };
     var forwardHtml = '<p class="meta">Historical backtest only — no forward paper book for this research entry.</p>';
-    return {
+    return withDeepLink({
       id: s.key,
+      defaultView: "backtest",
+      noTradeLog: true,
       displayName: displayName(s),
       family: familyOf(s),
       status: "Historical backtest",
@@ -1025,34 +1184,79 @@
           sourcePath: (exp && exp.folder ? exp.folder + "/curves_weekly.json" : "research curves"),
           asOf: s.full && s.full.to
         }
-    };
+    });
   }
 
-  function fromCryptoLab(s, pair, result, mode) {
+  function labSummaryHtml(title, r, window) {
+    if (!r) return "<h3>" + esc(title) + '</h3><p class="meta">Not available. The candles could not be loaded or replayed.</p>';
+    var gap = r.return != null && r.benchmark != null ? (r.return - r.benchmark) * 100 : null;
+    var UI = labUI();
+    var vh = function (v, f, o) { return UI ? UI.valueHtml(v, f, o) : esc(f(v)); };
+    var pctF = function (v) { return pct(v); };
+    var ptsF = function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + " pts"; };
+    return "<h3>" + esc(title) + '</h3><p class="meta">' + esc(window) + "</p>" +
+      '<dl class="fs-statgrid">' +
+      '<div class="fs-stat"><dt>Replay return</dt><dd>' + vh(r.return, pctF, {}) + '<span class="lab-unit">% of the $10,000 book</span></dd></div>' +
+      '<div class="fs-stat"><dt>Buy-and-hold, same entry cost</dt><dd>' + vh(r.benchmark, pctF, {}) + '<span class="lab-unit">% over the same window</span></dd></div>' +
+      '<div class="fs-stat"><dt>Difference</dt><dd>' + vh(gap, ptsF, {}) + '<span class="lab-unit">percentage points</span></dd></div>' +
+      '<div class="fs-stat"><dt>Max drawdown (replay)</dt><dd>' + vh(r.maxDrawdown, function (v) { return (v < 0 ? "−" : "") + (Math.abs(v) * 100).toFixed(2) + "%"; }, { tone: r.maxDrawdown < -0.00005 ? "down" : "zero" }) + '<span class="lab-unit">peak to trough</span></dd></div>' +
+      '<div class="fs-stat"><dt>Position at the end</dt><dd>' + esc(r.position || "Not reported") + "</dd></div>" +
+      '<div class="fs-stat"><dt>Simulated fills</dt><dd>' + esc(String((r.fills || []).length)) + "</dd></div></dl>" +
+      (r.halted ? '<p><span class="fs-dd fs-dd-halt">Halted · in cash</span> The lab rule halts the bot after a 10% drawdown from peak daily closing equity; this replay hit it.</p>' : "") +
+      (r.maxDrawdown != null && r.maxDrawdown <= -0.10 && !r.halted ? '<p><span class="fs-dd fs-dd-fwd">⚠ Drawdown limit breached</span></p>' : "");
+  }
+
+  function labLedger(result, pair) {
+    var LAB = global.SiftLab;
+    if (!LAB || !result) return null;
+    var fills = (result.fills || []).map(function (f) {
+      return { timestamp: f.date, side: f.side, symbol: pair, price: f.price, qty: f.units, fees: f.fee };
+    });
+    return LAB.buildLedger(fills, { complete: true });
+  }
+
+  function labTradeHtml(pair, fwd, hist) {
+    var UI = labUI();
+    if (!UI) return "<p class=\"meta\">Fill log unavailable.</p>";
+    var out = '<p class="fs-hist-label"><strong>Simulated fills from a candle replay.</strong> These are not recorded paper trades. Costs are 0.375% of notional per fill.</p>';
+    function section(title, led, prefix, open) {
+      if (!led) return "<h3>" + esc(title) + '</h3><p class="meta">Not available.</p>';
+      var st = { ledger: led, notStarted: false, position: { kind: "replay" }, fillsRecorded: led.fills.length, events: [], source: "lab" };
+      return '<details class="lab-more"' + (open ? " open" : "") + "><summary>" + esc(title) + " · " + led.fills.length + " fills</summary>" + UI.tradeLogHtml(st, { prefix: prefix, noun: "simulated fill" }) + "</details>";
+    }
+    out += section("Forward candle replay (since Nov 29, 2026)", fwd, "fwd-", true);
+    out += section("Historical candle replay (Jan 1, 2021 to Nov 27, 2026)", hist, "hist-", false);
+    return out;
+  }
+
+  function fromCryptoLab(s, pair, result, mode, forward) {
     mode = mode || "historical";
-    var fills = (result && result.fills) || [];
-    var forwardHtml =
-      "<p>Pair: <b>" + esc(pair) + "</b></p>" +
-      "<p>Return: " + esc(pct(result && result.return)) + " · Benchmark: " + esc(pct(result && result.benchmark)) +
-      " · Max DD: " + esc(pct(result && result.maxDrawdown)) + "</p>" +
-      "<p>Position: " + esc(result && (result.halted ? "Halted" : result.position)) + "</p>" +
-      "<h3>Simulated fill log</h3>" + fillLogHtml(fills.map(function (f) {
-        return { date: f.date, side: f.side, symbol: pair, price: f.price, units: f.units, fee: f.fee };
-      }));
-    var labHalted = !!(result && result.halted);
-    var labStatus = labHalted
-      ? "Halted · in cash"
-      : (mode === "forward" ? "Forward paper" : "Historical backtest");
-    return {
+    var fwd = forward && forward.result ? forward.result : null;
+    var pairLinks = ["BTC-USD", "ETH-USD"].map(function (p) {
+      return p === pair ? "<strong>" + esc(p) + "</strong>" : '<a href="bots.html?lab=' + encodeURIComponent(s.name) + "&amp;pair=" + encodeURIComponent(p) + '">' + esc(p) + "</a>";
+    }).join(" · ");
+    var fwdStatus = forward && forward.status ? '<p class="meta" role="status">' + esc(forward.status) + "</p>" : "";
+    var replayHtml =
+      '<p class="fs-hist-label"><strong>Candle replay.</strong> Computed in your browser from Coinbase daily candles: a snapshot through Nov 27, 2026 plus completed candles fetched when this page opens. It is not a recorded paper ledger, so it has no recorded test age or closed-trade record.</p>' +
+      "<p>Pair: " + pairLinks + ' · <a href="data/crypto-paper/' + esc(pair) + '.csv" download>Download daily candles</a></p>' +
+      labSummaryHtml("Forward candle replay", fwd, "Starts Nov 29, 2026 UTC with a fresh $10,000 book.") + fwdStatus +
+      labSummaryHtml("Historical candle replay", result, "Jan 1, 2021 to Nov 27, 2026 UTC. Historical, not forward.");
+    var fillsHist = (result && result.fills) || [];
+    var labHalted = !!(fwd && fwd.halted);
+    return withDeepLink({
       id: "lab:" + s.name + ":" + pair,
+      lab: null,
+      replayHtml: replayHtml,
+      defaultView: "replay",
+      tradeHtml: labTradeHtml(pair, labLedger(fwd, pair), labLedger(result, pair)),
       displayName: displayName(s),
       family: familyOf(s),
-      status: labStatus,
+      status: "Candle replay",
       stale: isStale(s),
       halted: labHalted,
       over_10pct_dd: !!(result && result.maxDrawdown <= -0.10),
-      forwardMaxDd: mode === "forward" ? (result && result.maxDrawdown) : null,
-      backtestMaxDd: mode !== "forward" ? (result && result.maxDrawdown) : null,
+      forwardMaxDd: fwd ? fwd.maxDrawdown : null,
+      backtestMaxDd: result ? result.maxDrawdown : null,
       plain: s.plain || "",
       why: s.why || "",
       whyFail: s.why_fail || "",
@@ -1063,30 +1267,27 @@
         sharpe: null,
         sortino: null,
         winRate: null,
-        trades: fills.length,
+        trades: fillsHist.length,
         exposure: null,
-        fullLabel: mode === "historical" ? "2021-01-01 → snapshot end" : "Forward replay",
+        fullLabel: "2021-01-01 → 2026-11-27 (candle snapshot)",
         oosLabel: "—",
         vsBench: result ? result.return - result.benchmark : null,
-        methodNote: "Lab cards publish fill logs and summary returns; equity curves are not stored as a separate CSV series on this page."
+        methodNote: "Lab cards publish simulated fills and summary returns; equity curves are not stored as a separate series."
       },
-      forwardHtml: forwardHtml,
-      dataSource: "data/crypto-paper/" + pair + ".csv",
-      costs: "0.375% per fill",
-      lastUpdated: result && result.end,
-      forwardCharts: mode === "forward"
-        ? { placeholderTitle: "Chart coming", placeholder: "Forward lab equity path is not published as a stored series." }
-        : { placeholderTitle: "No forward marks", placeholder: "Open the forward replay panel for live marks." },
-      backtestCharts: mode === "historical"
-        ? { placeholderTitle: "Chart coming", placeholder: "Historical lab equity path is not published as a stored series; table and fill log above are the record." }
-        : { placeholderTitle: "Chart coming", placeholder: "Switch to historical mode for the backtest window." }
-    };
+      forwardHtml: "",
+      dataSource: "data/crypto-paper/" + pair + ".csv (Coinbase Exchange daily candles)",
+      costs: "0.375% per fill; 25% of cash per entry",
+      lastUpdated: (fwd && fwd.end) || (result && result.end),
+      forwardCharts: { placeholderTitle: "Chart coming", placeholder: "Forward lab equity path is not published as a stored series." },
+      backtestCharts: { placeholderTitle: "Chart coming", placeholder: "Historical lab equity path is not published as a stored series; the replay summary and simulated fills are the record." }
+    });
   }
 
   function fromMemescan(board) {
     board = board || {};
     return {
       id: "memescan-v2",
+      noTradeLog: true,
       displayName: "Memescan Audit Book",
       family: "Memecoin Bot Strategy",
       status: "New experiment",
