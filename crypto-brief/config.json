@@ -1,0 +1,357 @@
+{
+  "_readme": "Single editable configuration for the Crypto Daily Brief. Read by crypto-brief/refresh.py (daily GitHub Actions job) and by crypto-brief/crypto-brief.js (the homepage section). No numbers about markets live here, only settings and copy.",
+  "version": 1,
+  "display": {
+    "topCount": 10,
+    "newsCount": 5,
+    "watchlistCount": 5,
+    "staleAfterHours": 30
+  },
+  "copy": {
+    "kicker": "Research brief · refreshed once a day",
+    "title": "Crypto Daily Brief",
+    "intro": "A once-a-day snapshot of the crypto market for research and learning. It is separate from SIFT's paper-trading strategy results and is not a recommendation to buy or sell anything.",
+    "marketsTitle": "Top 10 crypto by market cap",
+    "marketsSource": "Market data: CoinGecko (USD).",
+    "newsTitle": "Latest crypto news",
+    "newsIntro": "Daily digest, not a live feed: up to five distinct stories published in the 24 hours before the 7:17 a.m. ET refresh, headlines linked to the original publisher.",
+    "watchlistTitle": "Emerging watchlist",
+    "watchlistIntro": "Research candidates outside the Top 10, screened from market-cap ranks {rankMin}–{rankMax} with at least {minVolume} in reported 24-hour volume. A watchlist entry is a reason to read more, not a signal to trade. Stablecoins, leveraged tokens and wrapped or bridged duplicates are excluded.",
+    "watchlistNote": "Search interest on CoinGecko can add context to an entry, but it never qualifies a coin on its own.",
+    "disclaimer": "Educational research, not financial advice. Crypto assets are volatile and a total loss is possible. Prices and volumes are as reported by the data provider at the snapshot time."
+  },
+  "coingecko": {
+    "_note": "Secret COINGECKO_API_KEY (GitHub Actions). Repository variable COINGECKO_API_PLAN is 'demo' (default) or 'pro'. Without a key the keyless public endpoint is tried.",
+    "demoBaseUrl": "https://api.coingecko.com/api/v3",
+    "proBaseUrl": "https://pro-api.coingecko.com/api/v3",
+    "vsCurrency": "usd",
+    "pageSize": 250,
+    "pauseSeconds": 2.5,
+    "attributionUrl": "https://www.coingecko.com/",
+    "stablecoinFallbackSymbols": [
+      "usdt",
+      "usdc",
+      "dai",
+      "usde",
+      "usds",
+      "fdusd",
+      "pyusd",
+      "tusd",
+      "usdd",
+      "usd1",
+      "usdg",
+      "rlusd",
+      "frax",
+      "gusd",
+      "usdp",
+      "busd",
+      "eurc",
+      "usdb",
+      "ustc",
+      "susd",
+      "lusd",
+      "crvusd",
+      "gho",
+      "usdx"
+    ]
+  },
+  "news": {
+    "lookbackHours": 24,
+    "maxItemAgeFutureMinutes": 10,
+    "perFeedItemLimit": 60,
+    "requestTimeoutSeconds": 20,
+    "_feedsNote": "Only feeds the publisher distributes for syndication. 'domains' limits which hosts a story link may point to. Set 'enabled' to false to drop a source. Headlines are shown with a link to the original; summaries are never copied unless a feed sets showDescription to true.",
+    "feeds": [
+      {
+        "id": "coindesk",
+        "name": "CoinDesk",
+        "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+        "domains": [
+          "coindesk.com"
+        ],
+        "enabled": true,
+        "official": false,
+        "showDescription": false
+      },
+      {
+        "id": "cointelegraph",
+        "name": "Cointelegraph",
+        "url": "https://cointelegraph.com/rss",
+        "domains": [
+          "cointelegraph.com"
+        ],
+        "enabled": true,
+        "official": false,
+        "showDescription": false
+      },
+      {
+        "id": "theblock",
+        "name": "The Block",
+        "url": "https://www.theblock.co/rss.xml",
+        "domains": [
+          "theblock.co"
+        ],
+        "enabled": true,
+        "official": false,
+        "showDescription": false
+      },
+      {
+        "id": "decrypt",
+        "name": "Decrypt",
+        "url": "https://decrypt.co/feed",
+        "domains": [
+          "decrypt.co"
+        ],
+        "enabled": true,
+        "official": false,
+        "showDescription": false
+      },
+      {
+        "id": "bitcoinmagazine",
+        "name": "Bitcoin Magazine",
+        "url": "https://bitcoinmagazine.com/feed",
+        "domains": [
+          "bitcoinmagazine.com"
+        ],
+        "enabled": true,
+        "official": false,
+        "showDescription": false
+      }
+    ],
+    "sponsored": {
+      "categoryMarkers": [
+        "sponsored",
+        "press release",
+        "press-release",
+        "partner content",
+        "partner post",
+        "advertorial",
+        "paid post",
+        "paid content",
+        "branded content",
+        "brand studio",
+        "promoted"
+      ],
+      "urlMarkers": [
+        "/sponsored",
+        "/press-release",
+        "/press-releases",
+        "/partner-content",
+        "/advertorial",
+        "/brandvoice",
+        "/paid-content",
+        "/promoted"
+      ],
+      "titlePatterns": [
+        "(?i)^\\s*(sponsored|advertorial|press release|partner content)\\b",
+        "(?i)\\[(sponsored|ad|partner content)\\]"
+      ]
+    },
+    "excludeTitlePatterns": [
+      "(?i)\\bprice (prediction|analysis)\\b",
+      "(?i)\\bhow to (buy|trade|invest)\\b",
+      "(?i)\\b(podcast|newsletter|webinar)\\b",
+      "(?i)\\bbest (crypto|coins?|altcoins?) to buy\\b",
+      "(?i)^\\s*live updates?\\b",
+      "(?i)\\bwhat happened in crypto today\\b",
+      "(?i)\\bcrypto (daybook|week in review)\\b"
+    ],
+    "dedupe": {
+      "minJaccard": 0.45,
+      "minSharedTokens": 5,
+      "minOverlap": 0.55
+    },
+    "topics": [
+      {
+        "id": "security",
+        "label": "Security incident",
+        "weight": 5,
+        "keywords": [
+          "hack(ed|er|ers|s)?\\b",
+          "exploit(ed|s)?\\b",
+          "breach(ed|es)?\\b",
+          "drain(ed|s)?\\b",
+          "stolen",
+          "vulnerabilit",
+          "rug ?pull",
+          "phishing",
+          "attack(ed|er|ers|s)?\\b",
+          "theft",
+          "compromised",
+          "freez(e|es|ing) (funds|withdrawals)",
+          "emergency (shutdown|halt)",
+          "\\bhalt(ed)?\\b"
+        ]
+      },
+      {
+        "id": "regulation",
+        "label": "Regulation & legal",
+        "weight": 5,
+        "keywords": [
+          "(?-i:\\bSEC\\b)",
+          "(?-i:\\bCFTC\\b)",
+          "(?-i:\\bDOJ\\b)",
+          "(?-i:\\bMiCA\\b)",
+          "(?-i:\\bFATF\\b)",
+          "regulat",
+          "lawsuit",
+          "\\bsues?\\b",
+          "\\bcourt\\b",
+          "\\bruling\\b",
+          "\\bjudge\\b",
+          "approv(al|es|ed)",
+          "\\bban(s|ned)?\\b",
+          "legislat",
+          "\\bsenate\\b",
+          "\\bcongress\\b",
+          "sanction",
+          "\\bindict",
+          "\\bsettle(s|d|ment)\\b",
+          "licen[cs]e",
+          "stablecoin (bill|act|law|rules?)",
+          "(?-i:\\b(OCC|FDIC|IRS|CFPB|FCA|ESMA|DOJ|FinCEN|OFAC)\\b)",
+          "comptroller",
+          "\\battorney general\\b",
+          "\\bprosecut",
+          "\\bsentenced?\\b",
+          "\\bprison\\b"
+        ]
+      },
+      {
+        "id": "network",
+        "label": "Network upgrade",
+        "weight": 4,
+        "keywords": [
+          "upgrade",
+          "hard ?fork",
+          "soft ?fork",
+          "mainnet",
+          "testnet",
+          "\\bhalving\\b",
+          "(?-i:\\bEIP-?\\d+)",
+          "(?-i:\\bBIP-?\\d+)",
+          "network (outage|halt|downtime)",
+          "\\bout(age|ages)\\b",
+          "client release",
+          "protocol (change|update)",
+          "\\brestart",
+          "\\bshutdown\\b"
+        ]
+      },
+      {
+        "id": "market",
+        "label": "Market development",
+        "weight": 3,
+        "keywords": [
+          "liquidat",
+          "all-time high",
+          "\\brecord (high|low|inflows?|outflows?)",
+          "\\bcrash(es|ed)?\\b",
+          "\\bplunge",
+          "\\bsurge",
+          "\\betf (flows?|inflows?|outflows?)",
+          "\\b(inflows?|outflows?)\\b",
+          "(?-i:\\bFed\\b)",
+          "rate (cut|hike)",
+          "\\bbankrupt",
+          "acquire[sd]?\\b",
+          "acquisition",
+          "\\btreasury (purchase|buy)",
+          "\\bIPO\\b",
+          "(?-i:\\bETF\\b)",
+          "\\brecord\\b",
+          "\\bbleed",
+          "worst (month|week|day|loss)",
+          "\\bsell-?off\\b",
+          "\\bunstak",
+          "depeg"
+        ]
+      }
+    ],
+    "scoring": {
+      "perExtraOutlet": 2.5,
+      "maxOutletBonus": 7.5,
+      "recencyBonusMax": 1.0
+    }
+  },
+  "watchlist": {
+    "rankMin": 11,
+    "rankMax": 250,
+    "minVolume24hUsd": 5000000,
+    "baselineDays": 7,
+    "maxBaselineAgeDays": 14,
+    "historyRetentionDays": 21,
+    "volumeMultiple": 1.5,
+    "minGain7dPct": 10,
+    "recentlyLaunchedDays": 90,
+    "useTrendingAsContext": true,
+    "catalyst": {
+      "lookbackHours": 48,
+      "minIndependentOutlets": 2,
+      "officialFeedCounts": true,
+      "aliasBlocklist": [
+        "near",
+        "sky",
+        "core",
+        "story",
+        "ether",
+        "one",
+        "gas",
+        "move",
+        "ace",
+        "open",
+        "hold",
+        "prime"
+      ]
+    },
+    "excludeCategories": [
+      {
+        "id": "stablecoins",
+        "label": "stablecoin",
+        "required": true
+      },
+      {
+        "id": "wrapped-tokens",
+        "label": "wrapped token",
+        "required": true
+      },
+      {
+        "id": "leveraged-token",
+        "label": "leveraged token",
+        "required": true
+      },
+      {
+        "id": "bridged-tokens",
+        "label": "bridged token",
+        "required": true
+      },
+      {
+        "id": "bridged-stablecoins",
+        "label": "bridged stablecoin",
+        "required": false
+      }
+    ],
+    "excludeNamePatterns": [
+      {
+        "pattern": "(?i)\\b(wrapped|bridged)\\b",
+        "label": "wrapped or bridged token"
+      },
+      {
+        "pattern": "(?-i:\\b[2-5][LS]\\b)",
+        "label": "leveraged token"
+      },
+      {
+        "pattern": "(?-i:\\b(UP|DOWN|BULL|BEAR)\\b)",
+        "label": "leveraged token"
+      },
+      {
+        "pattern": "(?i)\\b(leveraged|3x long|3x short)\\b",
+        "label": "leveraged token"
+      }
+    ],
+    "reasonTemplates": {
+      "momentum_volume": "Up {gain7d} over 7 days, with 24-hour volume at {multiple} the median of the prior {baselineDays} daily snapshots.",
+      "catalyst_volume": "Recent news from {outlets}, with 24-hour volume at {multiple} the median of the prior {baselineDays} daily snapshots."
+    }
+  }
+}
