@@ -135,6 +135,7 @@
       "bots-eyebrow",
       "viral-prompt-note",
       "bots-stamp",
+      "strategy-directory",
       "crypto-paper-lab",
       "fm-copy-bots"
     ].forEach(function (id) {
@@ -147,6 +148,30 @@
     var h2s = document.querySelectorAll("main h2");
     h2s.forEach(function (h) {
       if (/Existing paper bots/i.test(h.textContent || "")) h.hidden = !!hide;
+    });
+  }
+
+  var copyDocPromise = null;
+  function loadCopyDoc() {
+    if (!copyDocPromise) {
+      copyDocPromise = fetch("data/follow_money_bots.json", { cache: "no-cache" })
+        .then(function (r) { if (!r.ok) throw new Error("missing"); return r.json(); })
+        .catch(function () { return null; });
+    }
+    return copyDocPromise;
+  }
+
+  /* Directory: desk strategies, paper bots and copy bots in one layout. */
+  function renderDirectory(mount, board) {
+    var UI = window.SiftLabUI, LAB = window.SiftLab;
+    if (!UI || !LAB) {
+      mount.className = "bot-grid";
+      mount.innerHTML = (board.strategies || []).map(botCard).join("");
+      return;
+    }
+    loadCopyDoc().then(function (copy) {
+      var list = LAB.build({ sift: typeof SIFT !== "undefined" ? SIFT : null, neo: board, copy: copy });
+      UI.mountDirectory(mount, list, { controls: document.getElementById("dir-controls"), summary: document.getElementById("dir-summary") });
     });
   }
 
@@ -221,7 +246,12 @@
         .then(function (csv) {
           var rows = mod.parseSnapshot(csv);
           var result = mod.simulate(rows, "2021-01-01", s.target);
-          FS.render(host, FS.fromCryptoLab(s, pair, result, "historical"));
+          FS.render(host, FS.fromCryptoLab(s, pair, result, "historical", { status: "Checking for completed forward candles…" }));
+          return mod.forwardReplay(pair, rows, s.target).then(function (fwd) {
+            var active = host.querySelector('[data-fs-tab][aria-selected="true"]');
+            var root = FS.render(host, FS.fromCryptoLab(s, pair, result, "historical", fwd));
+            if (active && root && root.__activate) root.__activate(active.getAttribute("data-fs-tab"), false);
+          });
         })
         .catch(function () {
           FS.render(host, FS.fromCryptoLab(s, pair, null, "historical"));
@@ -305,8 +335,8 @@
       return;
     }
     hideIndexSections(false);
-    mount.className = "bot-grid";
-    mount.innerHTML = all.map(botCard).join("") + (board.desk_bot_existing ? deskCard(board.desk_bot_existing) : "");
+    mount.className = "";
+    renderDirectory(document.getElementById("dir-mount") || mount, board);
     renderFmCopyBots();
     if (rawHash && SECTION_HASHES[rawHash]) {
       var section = document.getElementById(rawHash);

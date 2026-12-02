@@ -3,7 +3,11 @@ window.SIFT_CONFIG = {
   SHOW_VIDEOS: false,
   YT_CHANNEL_ID: "UCj690ASlL5fY-2DIuR1InPA",
   YT_HANDLE: "@SIFTstrategies",
-  YT_SHORTS_URL: "https://www.youtube.com/@SIFTstrategies/shorts"
+  YT_SHORTS_URL: "https://www.youtube.com/@SIFTstrategies/shorts",
+  /* "Forward results" highlight on the homepage lab. Methodology sets 12 months of forward marks,
+     no forward drawdown breach and a benchmark beat, but no closed-trade minimum. This display
+     setting fills that gap; it mirrors the 15-trade floor used for the Historical Backtest label. */
+  FORWARD_RESULTS_MIN_CLOSED_TRADES: 15
 };
 
 /** Pretty-print timestamps for visible stamps: "Mon D, YYYY, h:mm AM/PM ET". */

@@ -16,10 +16,12 @@ from zoneinfo import ZoneInfo
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
+sys.path.append(str(HERE.parent))
 
 from common import EXPERIMENT_LABEL, FORWARD_START, TODAY, classify_status, write_json  # noqa: E402
 from strategies_crypto import run_b_new_1, run_b_new_2, run_b_new_3, run_b_new_4  # noqa: E402
 from strategies_stock import run_s_new_1, run_s_new_2, run_s_new_3, run_s_new_4  # noqa: E402
+from forward_ledger import enrich_all  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
 
@@ -399,6 +401,7 @@ def main() -> int:
             desk_bot["source_path"] = str(path)
             break
 
+    enrich_all(results)
     board = {
         "generated_at": datetime.now(NY).isoformat(),
         "experiment_label": EXPERIMENT_LABEL,

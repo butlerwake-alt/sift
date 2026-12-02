@@ -149,6 +149,19 @@ export function simulate(rows, start, target) {
   };
 }
 
+export async function forwardReplay(pair, snapshot, target) {
+  if (isoDay(Date.now()) <= FORWARD_START) {
+    return {status: "Waiting for the first forward daily candle to close (November 30 at 00:00 UTC)."};
+  }
+  try {
+    const rows = snapshot.concat(await fetchRecent(pair));
+    const result = simulate(rows, FORWARD_START, target);
+    return {result, status: `Forward candle replay through ${result.end} UTC.`};
+  } catch {
+    return {status: "Forward candles are unavailable or incomplete. Reload to retry."};
+  }
+}
+
 const pct = value => new Intl.NumberFormat("en-US", {style: "percent", maximumFractionDigits: 2}).format(value);
 
 function renderResults(mount, runs, pair) {

@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 NOV = HERE.parent / "new_2026_11"
 sys.path.insert(0, str(HERE))
+sys.path.append(str(HERE.parent))
 
 from common import (  # noqa: E402
     EXPERIMENT_LABEL,
@@ -29,6 +30,7 @@ from common import (  # noqa: E402
     write_json,
 )
 from strategies_crypto import run_b_new_5, run_b_new_6  # noqa: E402
+from forward_ledger import enrich_all  # noqa: E402
 from strategies_stock import run_s_new_5, run_s_new_6, run_s_new_7  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
@@ -400,6 +402,9 @@ def main() -> int:
     dec_ids = {s["id"] for s in results}
     merged_strategies = [s for s in merged_strategies if s["id"] not in dec_ids]
     merged_strategies.extend(results)
+
+    # Full forward ledger + forward benchmark path for the Paper Strategy Lab (idempotent).
+    enrich_all(merged_strategies)
 
     site = {
         "generated_at": datetime.now(NY).isoformat(),
