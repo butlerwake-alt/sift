@@ -264,5 +264,47 @@ class Artifacts(unittest.TestCase):
                     self.assertGreater(cell["modeled"]["entry_date"], e["public_date"])
 
 
+class JsParity(unittest.TestCase):
+    """The page ranks in JavaScript; the share-link builder ranks in Python. They must agree."""
+
+    def run_js(self, doc_path: Path, view: str, window: int, src: str):
+        script = r"""
+const fs = require('fs'), vm = require('vm');
+const ctx = { window: {}, document: {}, location: { search: '' }, console, URLSearchParams, Date, Math, Number, String, Array, Object, JSON, isFinite };
+ctx.window = ctx; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1] + '/fm_outcomes.js', 'utf8'), ctx);
+const doc = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+ctx.SiftOutcomes.setDoc(doc);
+const rows = ctx.SiftOutcomes.rankedFor(process.argv[3], Number(process.argv[4]), process.argv[5], 'all');
+process.stdout.write(JSON.stringify(rows.map((e) => e.id)));
+"""
+        out = __import__("subprocess").run(["node", "-e", script, str(ROOT), str(doc_path), view, str(window), src],
+                                           capture_output=True, text=True, check=True).stdout
+        return json.loads(out)
+
+    def test_page_ranking_matches_python_ranking(self):
+        p = ROOT / "data" / "disclosure_outcomes.json"
+        if not p.is_file():
+            self.skipTest("not generated")
+        doc = json.loads(p.read_text())
+        as_of = fo.parse_date(doc.get("latest_price_date") or doc["as_of"])
+        events = [e for e in doc["events"] if not e.get("archived")]
+        for view in ("buys", "sales"):
+            for window in (5, 20, 60):
+                for src in ("all", "congress", "insiders", "funds"):
+                    js = self.run_js(p, view, window, src)
+                    py = [e["id"] for e in fo.rank_events(events, view, window, src, as_of=as_of)]
+                    self.assertEqual(js, py, (view, window, src))
+
+    def test_share_link_points_at_the_top_default_story(self):
+        p, s = ROOT / "data" / "disclosure_outcomes.json", ROOT / "data" / "share_links.json"
+        if not (p.is_file() and s.is_file()):
+            self.skipTest("not generated")
+        top = self.run_js(p, "buys", 20, "all")
+        link = json.loads(s.read_text())["disclosure_story"]
+        self.assertEqual(link["id"], top[0])
+        self.assertIn("story=" + top[0], link["path"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -777,7 +777,7 @@
     var root = mount.querySelector(".factsheet");
     paintSeriesPanel(root, "forward", model.forwardCharts || { placeholder: "No forward marks." });
     paintSeriesPanel(root, "backtest", model.backtestCharts || { placeholder: "Chart coming" });
-    if (location.hash && location.hash.length > 1) {
+    if (typeof location !== "undefined" && location.hash && location.hash.length > 1 && typeof document !== "undefined") {
       var anchor = document.getElementById(decodeURIComponent(location.hash.slice(1)));
       if (anchor && root.contains(anchor)) anchor.scrollIntoView({ block: "start" });
     }

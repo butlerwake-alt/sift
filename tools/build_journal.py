@@ -374,7 +374,8 @@ def build_memescan() -> list[dict]:
     shadow_rows = 0
     sp = ROOT / "memescan" / "data" / "shadow_verdicts.jsonl"
     if sp.is_file():
-        shadow_rows = sum(1 for _ in sp.open())
+        with sp.open() as fh:
+            shadow_rows = sum(1 for _ in fh)
     out = []
 
     def entry(key, rec, rules_file, why, status_note, paper):
@@ -433,7 +434,7 @@ def build() -> dict:
         counts[e["status"]] = counts.get(e["status"], 0) + 1
     return {
         "schema": 1,
-        "as_of": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "as_of": max([(e.get("paper") or {}).get("as_of") or "" for e in entries] + [""]) or None,
         "dd_limit": DD_LIMIT,
         "note": ("Built only from records in this repository. A blank says the record does not hold the fact. "
                  "Backtests are not forward results. Paper only."),
