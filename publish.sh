@@ -2,6 +2,22 @@
 # Rebuild SIFT data.js from the paper-test records, check it, and push to GitHub Pages if it changed.
 set -euo pipefail
 cd "$(dirname "$0")"
+# The XRP job uses a separate checkout so scheduled paper publishes can run independently.
+if [[ "${1:-}" == "--xrp-alerts-only" ]]; then
+  if [[ -n "$(git status --porcelain)" || "$(git branch --show-current)" != main ]]; then
+    echo "XRP publishing requires a clean main checkout." >&2
+    exit 1
+  fi
+  git pull --rebase origin main
+  python3 tools/xrp_alerts.py
+  git add -- data/xrp_alerts.json data/xrp_alert_history.json
+  if ! git diff --cached --quiet; then
+    git commit -m "XRP News: refresh accumulation alerts"
+  fi
+  git pull --rebase origin main
+  git push origin main
+  exit 0
+fi
 # Self-healing: run every live tracker's own idempotent updater so cards reach the latest completed session (box only; non-fatal).
 if [[ -x tools/catchup_paper.sh ]]; then tools/catchup_paper.sh || echo "catch-up skipped (non-fatal)" >&2; fi
 # Refresh Nov 2026 new experiments (does not touch existing desk / memescan data).
