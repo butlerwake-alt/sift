@@ -928,6 +928,9 @@ def earliest_date(doc: dict) -> dt.date:
     return min(days) if days else today - dt.timedelta(days=120)
 
 
+LAST_PRICE_MAP: dict[str, dict[dt.date, float]] = {}
+
+
 def enrich(doc: dict) -> tuple[dict, dict, dict]:
     tickers = gather_tickers(doc)
     start = earliest_date(doc) - dt.timedelta(days=CHART_PAD_DAYS + 5)
@@ -955,6 +958,8 @@ def enrich(doc: dict) -> tuple[dict, dict, dict]:
     }
     stories = build_stories(doc, price_map)
     bots = build_bots(doc, price_map)
+    LAST_PRICE_MAP.clear()
+    LAST_PRICE_MAP.update(price_map)
     return doc, stories, bots
 
 
@@ -974,6 +979,12 @@ def main(argv: list[str] | None = None) -> int:
     write_json(FM_PATH, doc)
     write_json(STORIES_PATH, stories)
     write_json(BOTS_PATH, bots)
+    try:
+        import fm_outcomes
+        outcomes = fm_outcomes.write_all(doc, LAST_PRICE_MAP)
+        log(f"outcomes: {outcomes['counts']['events']} events written")
+    except Exception as e:  # never block the daily publish on the new scoring layer
+        log(f"outcomes skipped: {e}")
     n_perf = sum(
         1 for s in doc["sections"] for c in s.get("cards") or []
         if c.get("performance") and not c["performance"].get("price_missing")

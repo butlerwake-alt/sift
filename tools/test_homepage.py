@@ -17,6 +17,21 @@ def read(name: str) -> str:
 def test_homepage_structure():
     html = read("index.html")
     assert 'id="home-hero"' in html or "desk-hero" in html
+    # Hero: headline kept, two prominent buttons directly under it, one compact update line, no stat cards
+    assert "What is working, what isn’t, and why." in html
+    h1 = html.index("What is working, what isn’t, and why.")
+    b1 = html.index(">Watch the Paper Bots<")
+    b2 = html.index('href="follow_money.html">Follow the Money</a>', b1)
+    assert h1 < b1 < b2 < html.index('class="lede"')
+    assert re.search(r'<a class="btn-cta btn-cta-lg" href="#paper-bots">Watch the Paper Bots</a>', html)
+    assert re.search(r'<a class="btn-cta btn-cta-lg" href="follow_money.html">Follow the Money</a>', html)
+    assert 'id="hero-facts"' not in html and 'id="score-line"' not in html
+    assert html.count('id="updated-stamp"') == 1 and 'id="stamp-when"' in html
+    # What changed today? sits directly under the hero; Market Watch and the full list sit lower
+    assert 'id="what-changed"' in html and 'id="what-changed-mount"' in html and "home_changes.js" in html
+    assert html.index('id="home-hero"') < html.index('id="what-changed"') < html.index('id="paper-bots"')
+    assert html.index('id="leaderboard"') < html.index('id="research-trail"') < html.index('id="markets"')
+    assert html.index('id="markets"') < html.index('id="board"')
     assert "Paper only" in html or "paper only" in html.lower()
     assert "$10,000" in html
     assert 'id="paper-bots"' in html
@@ -50,10 +65,7 @@ def test_homepage_structure():
     assert "Latest Changes" in html or "updates.html" in html
     css = read("styles.css")
     assert "overflow-x: visible" in css
-    assert re.search(
-        r"@media \(max-width: 768px\)[\s\S]*?\.hero-facts\s*\{[\s\S]*?grid-template-columns:\s*1fr 1fr",
-        css,
-    )
+    assert ".btn-cta.btn-cta-lg" in css and ".wc-card" in css and ".risk-group" in css
     assert re.search(r"\.lb-table \.col-spark\s*\{[^}]*min-width", css, re.S)
     assert "home-desk-strip" in css
     assert "dd-hist" in css
@@ -83,6 +95,14 @@ def test_nav_chrome_primary_and_more():
     assert "Scoreboard" in chrome
     assert "Meme Coins" in chrome
     assert "Follow the Money" in chrome
+    # Follow the Money is promoted (CTA styling) in the primary row; Meme Coins is a plain link
+    assert re.search(r'label: "Follow the Money"[^}]*cta: true', chrome)
+    assert not re.search(r'label: "Meme Coins"[^}]*cta: true', chrome)
+    for page in ("index.html", "bots.html", "follow_money.html", "research.html"):
+        text = read(page)
+        assert '<a class="nav-cta" href="follow_money.html"' in text
+        assert re.search(r'<a href="memescan.html"[^>]*>Meme Coins</a>', text)
+        assert 'class="nav-cta" href="memescan.html"' not in text
     assert "methodology.html" in chrome
     assert "disclaimer.html" in chrome
     assert "normalizeTabbar" in chrome
@@ -98,14 +118,14 @@ def test_leaderboard_js_rules():
     assert "familyBadge" in app
     assert "Stock Strategy" in app and "Bot Strategy" in app and "Memecoin Bot Strategy" in app
     assert "loadMemescanLeaderboardRow" in app
-    assert "Market data through" in app
-    assert "Page rebuilt" in app
+    assert "Paper marks through" in app
+    assert "Page rebuilt" not in app and "Market data through" not in app
     assert "Historical Backtest" in app
     assert "data-lb-tab" in read("index.html")
     fs = read("factsheet.js")
-    assert "Forward limit breached · still tracking" in fs
-    assert "Halted · in cash" in fs
-    assert "Historical breach only" in fs
+    assert "Forward breach · still tracking" in fs
+    assert '"Halted"' in fs
+    assert "Historical backtest breach" in fs
     assert "drawdownState" in fs
     bots_home = read("paper_bots_home.js")
     assert "Paper Bots Now" in read("index.html") or "paper-bots-title" in read("index.html")
@@ -351,7 +371,7 @@ const hist = FS.drawdownState({
 if (!hist.historicalBreach || hist.forwardBreach || hist.halted) {
   console.error('FAIL hist-only', hist); process.exit(1);
 }
-if (hist.labels.indexOf('Historical breach only') < 0) {
+if (hist.labels.indexOf('Historical backtest breach') < 0) {
   console.error('FAIL hist label', hist.labels); process.exit(1);
 }
 const fwd = FS.drawdownState({
@@ -359,15 +379,15 @@ const fwd = FS.drawdownState({
   backtestMaxDd: -0.05,
   status: 'Invested'
 });
-if (!fwd.forwardBreach || fwd.halted || fwd.labels.indexOf('Forward limit breached · still tracking') < 0) {
+if (!fwd.forwardBreach || fwd.halted || fwd.labels.indexOf('Forward breach · still tracking') < 0) {
   console.error('FAIL fwd', fwd); process.exit(1);
 }
 const halt = FS.drawdownState({
   forwardMaxDd: -0.15,
-  status: 'Halted · in cash',
+  status: 'Halted',
   halted: true
 });
-if (!halt.halted || halt.labels.indexOf('Halted · in cash') < 0) {
+if (!halt.halted || halt.labels.indexOf('Halted') < 0) {
   console.error('FAIL halt', halt); process.exit(1);
 }
 const badge = FS.ddBadgeFromStrategy({
@@ -376,7 +396,7 @@ const badge = FS.ddBadgeFromStrategy({
   status: 'In cash',
   backtest: { max_drawdown: -0.5, over_10pct_dd: true }
 });
-if (!/Historical breach only/.test(badge)) {
+if (!/Historical backtest breach/.test(badge)) {
   console.error('FAIL viral hist badge', badge); process.exit(1);
 }
 console.log('OK drawdown labels');

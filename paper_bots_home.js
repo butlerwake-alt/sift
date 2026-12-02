@@ -148,38 +148,117 @@
       "</article>";
   }
 
-  function riskSummary(strategies) {
-    var fwd = 0, hist = 0, halt = 0, cashBeat = 0;
+  function ddState(opts) {
+    if (window.SiftFactsheet && SiftFactsheet.drawdownState) return SiftFactsheet.drawdownState(opts);
+    var f = opts.forwardMaxDd, h = opts.backtestMaxDd;
+    return {
+      forwardBreach: f != null && f < -0.10,
+      historicalBreach: h != null && h < -0.10,
+      halted: /\bhalt/i.test(String(opts.status || "")) || opts.halted === true
+    };
+  }
+
+  function curveDd(points) {
+    var peak = null, worst = 0;
+    (points || []).forEach(function (p) {
+      var v = Number(p.equity);
+      if (!isFinite(v)) return;
+      if (peak == null || v > peak) peak = v;
+      worst = Math.min(worst, v / peak - 1);
+    });
+    return points && points.length >= 2 ? worst : null;
+  }
+
+  function deskGroup() {
+    var sift = (typeof SIFT !== "undefined" && SIFT) || window.SIFT || null;
+    var hist = window.SIFT_DESK_HIST_DD || null;
+    var group = { title: "Desk strategies", rows: [], histKnown: 0, histPending: !hist };
+    ((sift && sift.strategies) || []).forEach(function (s) {
+      var fwd = curveDd(s.points);
+      if (fwd == null) return;
+      var h = hist && hist[s.n] != null ? hist[s.n] : null;
+      if (h != null) group.histKnown += 1;
+      group.rows.push({
+        name: displayName(s),
+        fwd: fwd,
+        state: ddState({ forwardMaxDd: fwd, backtestMaxDd: h, status: s.status, halted: s.halted })
+      });
+    });
+    var starts = ((sift && sift.strategies) || []).map(function (s) { return s.start; }).filter(Boolean).sort();
+    group.since = starts.length ? starts[0] : null;
+    return group;
+  }
+
+  function botGroup(strategies) {
+    var group = { title: "Paper bots", rows: [], histKnown: 0, histPending: false };
+    var starts = [];
     strategies.forEach(function (s) {
-      var state = (window.SiftFactsheet && SiftFactsheet.drawdownState)
-        ? SiftFactsheet.drawdownState({
-          forwardMaxDd: s.max_drawdown,
-          backtestMaxDd: s.backtest && s.backtest.max_drawdown,
-          backtest: s.backtest,
-          status: s.status,
-          halted: s.halted
-        })
-        : { forwardBreach: !!s.over_10pct_dd && s.max_drawdown < -0.10, historicalBreach: !!(s.backtest && s.backtest.over_10pct_dd), halted: false };
-      if (!state.forwardBreach && s.over_10pct_dd && !(s.max_drawdown < -0.10)) {
-        state.historicalBreach = true;
-      }
-      if (state.halted) halt += 1;
-      else if (state.forwardBreach) fwd += 1;
-      if (state.historicalBreach) hist += 1;
-      if ((s.exposure == null || s.exposure < 0.005) && s.return != null && s.benchmark_return != null && s.return > s.benchmark_return && s.benchmark_return < 0) {
-        cashBeat += 1;
-      }
+      if (!s || s.available === false || s.excluded_from_rankings || s.max_drawdown == null) return;
+      var h = s.backtest && s.backtest.max_drawdown != null ? s.backtest.max_drawdown : null;
+      if (h != null) group.histKnown += 1;
+      if (s.forward_start) starts.push(s.forward_start);
+      group.rows.push({
+        name: displayName(s),
+        fwd: s.max_drawdown,
+        state: ddState({ forwardMaxDd: s.max_drawdown, backtestMaxDd: h, backtest: s.backtest, status: s.status, halted: s.halted })
+      });
+    });
+    starts.sort();
+    group.since = starts.length ? starts[0] : null;
+    return group;
+  }
+
+  function groupHtml(g, cashBeat) {
+    var fwd = g.rows.filter(function (r) { return r.state.forwardBreach && !r.state.halted; });
+    var halted = g.rows.filter(function (r) { return r.state.halted; });
+    var hist = g.rows.filter(function (r) { return r.state.historicalBreach; });
+    var out = '<section class="risk-group"><h4>' + esc(g.title) + ' <span class="meta">' + g.rows.length +
+      " with forward marks" + (g.since ? " · from " + esc(shortDay(g.since)) : "") + "</span></h4><ul>";
+    if (fwd.length) {
+      out += '<li><strong>' + fwd.length + '</strong> <span class="dd-breach dd-fwd">Forward breach · still tracking</span>' +
+        '<small>' + fwd.map(function (r) { return esc(r.name) + " " + pct(r.fwd); }).join(" · ") + "</small></li>";
+    } else {
+      out += '<li class="risk-none">No forward breach: every book in this group is within −10%.</li>';
+    }
+    if (halted.length) {
+      out += '<li><strong>' + halted.length + '</strong> <span class="dd-breach dd-halt">Halted</span><small>' +
+        halted.map(function (r) { return esc(r.name); }).join(" · ") + "</small></li>";
+    }
+    if (g.histPending) {
+      out += '<li class="risk-none">Loading historical backtest drawdowns…</li>';
+    } else if (hist.length) {
+      out += '<li><strong>' + hist.length + '</strong> <span class="dd-breach dd-hist">Historical backtest breach</span>' +
+        '<small>of ' + g.histKnown + " with a backtest drawdown on file</small></li>";
+    } else {
+      out += '<li class="risk-none">No historical backtest breach among the ' + g.histKnown + " with a backtest on file.</li>";
+    }
+    if (cashBeat) out += '<li><strong>' + cashBeat + '</strong> in cash while ahead of a falling benchmark</li>';
+    out += "</ul></section>";
+    return out;
+  }
+
+  function shortDay(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+    if (!m) return iso || "";
+    var names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return names[parseInt(m[2], 10) - 1] + " " + parseInt(m[3], 10);
+  }
+
+  function riskSummary(strategies) {
+    var desk = deskGroup();
+    var bots = botGroup(strategies);
+    var anyHalt = desk.rows.concat(bots.rows).some(function (r) { return r.state.halted; });
+    var cashBeat = 0;
+    strategies.forEach(function (s) {
+      if ((s.exposure == null || s.exposure < 0.005) && s.return != null && s.benchmark_return != null && s.return > s.benchmark_return && s.benchmark_return < 0) cashBeat += 1;
     });
     return '<aside class="home-risk" aria-labelledby="home-risk-title">' +
       '<p class="desk-label">Risk · 10% drawdown desk limit</p>' +
       '<h3 id="home-risk-title">Paper risk snapshot</h3>' +
-      "<ul>" +
-      "<li><strong>" + fwd + "</strong> forward breach · still tracking</li>" +
-      "<li><strong>" + halt + "</strong> halted · in cash (recorded status)</li>" +
-      "<li><strong>" + hist + "</strong> historical breach only (backtest)</li>" +
-      (cashBeat ? "<li><strong>" + cashBeat + "</strong> in cash while ahead of a falling benchmark</li>" : "") +
-      "</ul>" +
-      '<p class="meta">A bot at 0.00% forward drawdown can still carry a historical breach. Halt only when status records it. <a href="methodology.html#dd-limit">How the 10% limit works</a></p>' +
+      groupHtml(desk, 0) + groupHtml(bots, cashBeat) +
+      '<p class="meta">Two separate groups, counted separately. The leaderboard below mixes both, so its counts only match a group here when the group matches. ' +
+      (anyHalt ? "" : "No book has a recorded halt, so nothing is labeled Halted. ") +
+      'A bot at 0.00% forward drawdown can still carry a historical backtest breach. <a href="methodology.html#dd-limit">How the 10% limit works</a></p>' +
       "</aside>";
   }
 
@@ -223,7 +302,15 @@
     host.innerHTML = card(stock, "Stock / ETF") + card(crypto, "Crypto");
     if (riskHost) riskHost.innerHTML = riskSummary(board.strategies);
     updatesPreview();
+    if (!riskBound) {
+      riskBound = true;
+      document.addEventListener("sift:hist-dd", function () {
+        var h = document.getElementById("home-risk-mount");
+        if (h && window.NEW_EXPERIMENTS) h.innerHTML = riskSummary(window.NEW_EXPERIMENTS.strategies || []);
+      });
+    }
   }
+  var riskBound = false;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();

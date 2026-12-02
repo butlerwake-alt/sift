@@ -4,6 +4,7 @@
 
   var DATA_URL = "data/follow_money.json";
   var STORIES_URL = "data/trade_stories.json";
+  var OUTCOMES_URL = "data/disclosure_outcomes.json";
   var STORE_KEY = "sift.followMoney.v1";
   var NFA = "Research only, not financial advice. Place any trade yourself at your own broker.";
 
@@ -632,6 +633,7 @@
 
   var currentDoc = null;
   var currentStories = null;
+  var currentOutcomes = null;
 
   function paint(doc, storiesDoc) {
     var root = document.getElementById("fm-root");
@@ -647,14 +649,20 @@
     clear(root);
     var rows = loadFollow();
 
-    renderStories(root, storiesDoc || { stories: [] });
+    if (currentOutcomes && window.SiftOutcomes) window.SiftOutcomes.mount(root, currentOutcomes);
+    else renderStories(root, storiesDoc || { stories: [] });
     renderLeaderboard(root, doc);
 
     var jump = el("nav", "fm-jump");
     jump.setAttribute("aria-label", "Streams");
-    var storyLink = el("a", "", "Story cards");
+    var storyLink = el("a", "", currentOutcomes ? "Which trades paid off?" : "Story cards");
     storyLink.href = "#trade-stories";
     jump.append(storyLink);
+    if (currentOutcomes) {
+      var allLink = el("a", "", "All disclosures");
+      allLink.href = "#all-disclosures";
+      jump.append(allLink);
+    }
     var lbLink = el("a", "", "Leaderboard");
     lbLink.href = "#fm-leaderboard";
     jump.append(lbLink);
@@ -663,8 +671,10 @@
       link.href = "#" + section.id;
       jump.append(link);
     });
-    // Insert jump after stories: move node
-    root.insertBefore(jump, root.children[1] || null);
+    // Insert jump after the featured stories section.
+    var anchor = document.getElementById(currentOutcomes ? "all-disclosures" : "trade-stories");
+    if (anchor && anchor.nextSibling) root.insertBefore(jump, anchor.nextSibling);
+    else root.append(jump);
 
     var coverage = el("section", "fold");
     coverage.id = "coverage";
@@ -797,8 +807,12 @@
       saveFollow(saved);
       paint(currentDoc, currentStories);
     });
+    var wasTrader = !!traderIdFromHash();
     window.addEventListener("hashchange", function () {
-      if (currentDoc) paint(currentDoc, currentStories);
+      var isTrader = !!traderIdFromHash();
+      var repaint = isTrader || wasTrader;
+      wasTrader = isTrader;
+      if (currentDoc && repaint) paint(currentDoc, currentStories);
     });
 
     Promise.all([
@@ -809,9 +823,14 @@
       fetch(qsVersion(STORIES_URL), { cache: "no-store" }).then(function (res) {
         if (!res.ok) return { stories: [], disclaimer: NFA };
         return res.json();
-      }).catch(function () { return { stories: [], disclaimer: NFA }; })
-    ]).then(function (pair) {
-      paint(pair[0], pair[1]);
+      }).catch(function () { return { stories: [], disclaimer: NFA }; }),
+      fetch(qsVersion(OUTCOMES_URL), { cache: "no-store" }).then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      }).catch(function () { return null; })
+    ]).then(function (triple) {
+      currentOutcomes = triple[2] && triple[2].events ? triple[2] : null;
+      paint(triple[0], triple[1]);
     }).catch(function () {
       clear(root);
       root.append(el("p", "fm-error", "The feed could not be loaded. Try again in a minute."));

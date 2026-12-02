@@ -358,11 +358,13 @@
       { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
       { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
       { href: "research.html", label: "Research", on: page === "research.html" },
-      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true }
+      { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html", cta: true },
+      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html" }
     ];
     var more = [
-      { href: "follow_money.html", label: "Follow the Money" },
-      { href: "qqqi.html", label: "QQQ vs QQQI" },
+      { href: "journal.html", label: "Experiment Journal", on: page === "journal.html" },
+      { href: "replay.html?bot=B-NEW-4", label: "Bot Trade Replay", on: page === "replay.html" },
+      { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
       { href: "news.html", label: "XRP news" },
       { href: "updates.html", label: "Updates" },
       { href: "videos.html", label: "Videos", videos: true },
@@ -391,8 +393,8 @@
     bar.innerHTML =
       '<a href="index.html"' + (page === "index.html" ? ' aria-current="page"' : "") + "><span>Home</span></a>" +
       '<a href="index.html#leaderboard"><span>Strategies</span></a>' +
-      '<a href="bots.html"' + (page === "bots.html" ? ' aria-current="page"' : "") + "><span>Bots</span></a>" +
-      '<a href="scoreboard.html"' + (page === "scoreboard.html" ? ' aria-current="page"' : "") + "><span>Score</span></a>" +
+      '<a href="bots.html"' + (page === "bots.html" || page === "replay.html" ? ' aria-current="page"' : "") + "><span>Bots</span></a>" +
+      '<a href="follow_money.html"' + (page === "follow_money.html" ? ' aria-current="page"' : "") + "><span>Money</span></a>" +
       '<a href="#site-menu" class="tab-more"><span>More</span></a>';
     var more = bar.querySelector(".tab-more");
     if (more) {
@@ -420,10 +422,11 @@
       '<a href="bots.html">Paper Bots</a>' +
       '<a href="scoreboard.html">Scoreboard</a>' +
       '<a href="research.html">Research</a>' +
+      '<a href="follow_money.html">Follow the Money</a>' +
       '<a href="memescan.html">Meme Coins</a>' +
+      '<a href="journal.html">Experiment Journal</a>' +
       '<a href="methodology.html">Methodology</a>' +
       '<a href="disclaimer.html">Disclaimer</a>' +
-      '<a href="follow_money.html">Follow the Money</a>' +
       '<a href="qqqi.html">QQQ vs QQQI</a>' +
       '<a href="news.html">XRP news</a>' +
       '<a href="updates.html">Updates</a>' +
