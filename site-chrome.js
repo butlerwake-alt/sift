@@ -353,20 +353,21 @@
     var page = pageKind();
     var hash = location.hash || "";
     var primary = [
-      { href: "index.html", label: "Home", on: page === "index.html" && hash !== "#leaderboard" && hash !== "#board" },
-      { href: "index.html#leaderboard", label: "Strategies", on: page === "index.html" && (hash === "#leaderboard" || hash === "#board") },
+      { href: "index.html#winners", label: "Winners", on: page === "index.html" && (hash === "" || hash === "#winners" || hash === "#top") },
+      { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" },
       { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
-      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
-      { href: "research.html", label: "Research", on: page === "research.html" },
-      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true }
+      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true },
+      { href: "news.html", label: "XRP News", on: page === "news.html" }
     ];
     var more = [
-      { href: "follow_money.html", label: "Follow the Money" },
-      { href: "qqqi.html", label: "QQQ vs QQQI" },
-      { href: "news.html", label: "XRP news" },
-      { href: "updates.html", label: "Updates" },
-      { href: "videos.html", label: "Videos", videos: true },
+      { href: "index.html", label: "Home" },
+      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
+      { href: "index.html#leaderboard", label: "Strategies", on: page === "index.html" && (hash === "#leaderboard" || hash === "#board") },
+      { href: "research.html", label: "Research", on: page === "research.html" },
+      { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
       { href: "index.html#markets", label: "Markets" },
+      { href: "updates.html", label: "Updates", on: page === "updates.html" },
+      { href: "videos.html", label: "Videos", videos: true },
       { href: "methodology.html", label: "Methodology", on: page === "methodology.html" },
       { href: "disclaimer.html", label: "Disclaimer", on: page === "disclaimer.html" }
     ];
@@ -388,11 +389,15 @@
     var bar = document.querySelector(".tabbar");
     if (!bar) return;
     var page = pageKind();
+    var hash = location.hash || "";
+    function tab(href, label, on) {
+      return '<a href="' + href + '"' + (on ? ' aria-current="page"' : "") + "><span>" + label + "</span></a>";
+    }
     bar.innerHTML =
-      '<a href="index.html"' + (page === "index.html" ? ' aria-current="page"' : "") + "><span>Home</span></a>" +
-      '<a href="index.html#leaderboard"><span>Strategies</span></a>' +
-      '<a href="bots.html"' + (page === "bots.html" ? ' aria-current="page"' : "") + "><span>Bots</span></a>" +
-      '<a href="scoreboard.html"' + (page === "scoreboard.html" ? ' aria-current="page"' : "") + "><span>Score</span></a>" +
+      tab("index.html#winners", "Winners", page === "index.html" && (hash === "" || hash === "#winners" || hash === "#top")) +
+      tab("follow_money.html", "Follow", page === "follow_money.html") +
+      tab("bots.html", "Bots", page === "bots.html") +
+      tab("memescan.html", "Memes", page === "memescan.html") +
       '<a href="#site-menu" class="tab-more"><span>More</span></a>';
     var more = bar.querySelector(".tab-more");
     if (more) {
@@ -416,19 +421,20 @@
     if (!foot || foot.dataset.siftFoot === "1") return;
     foot.innerHTML =
       '<a href="index.html">Home</a>' +
-      '<a href="index.html#leaderboard">Strategies</a>' +
+      '<a href="index.html#winners">Winners</a>' +
+      '<a href="follow_money.html">Follow the Money</a>' +
       '<a href="bots.html">Paper Bots</a>' +
-      '<a href="scoreboard.html">Scoreboard</a>' +
-      '<a href="research.html">Research</a>' +
       '<a href="memescan.html">Meme Coins</a>' +
+      '<a href="news.html">XRP News</a>' +
+      '<a href="scoreboard.html">Scoreboard</a>' +
+      '<a href="index.html#leaderboard">Strategies</a>' +
+      '<a href="research.html">Research</a>' +
+      '<a href="qqqi.html">QQQ vs QQQI</a>' +
+      '<a href="index.html#markets">Markets</a>' +
+      '<a href="updates.html">Updates</a>' +
       '<a href="methodology.html">Methodology</a>' +
       '<a href="disclaimer.html">Disclaimer</a>' +
-      '<a href="follow_money.html">Follow the Money</a>' +
-      '<a href="qqqi.html">QQQ vs QQQI</a>' +
-      '<a href="news.html">XRP news</a>' +
-      '<a href="updates.html">Updates</a>' +
-      '<a href="videos.html" data-videos-nav hidden>Videos</a>' +
-      '<a href="index.html#markets">Markets</a>';
+      '<a href="videos.html" data-videos-nav hidden>Videos</a>';
     foot.dataset.siftFoot = "1";
   }
 
