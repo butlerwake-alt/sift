@@ -1,6 +1,4 @@
 /* SIFT design system. Dark terminal by default, light via [data-theme="light"]. */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
-@import url("factsheet.css");
 
 :root, html[data-theme="dark"] {
   color-scheme: dark;
@@ -24,8 +22,8 @@
   --chart-zero: #8ea2bb;
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
   --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
-  --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --page: 1240px;
   --nav-h: 56px;
   --radius: 12px;
@@ -1176,7 +1174,7 @@ html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
     left: 0; right: 0; bottom: 0;
     z-index: 32;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     min-height: 52px;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--nav);
@@ -1910,3 +1908,36 @@ html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
   .lb-top-cards { grid-template-columns: 1fr 1fr; }
   .fm-lb-table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
+
+/* Freshness badges: "Updated today" / "Stale" from each data file's own timestamp. */
+.fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font: 700 0.72rem/1.4 var(--sans);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.fresh-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.fresh-today { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); background: color-mix(in srgb, var(--green) 10%, var(--panel-2)); }
+.fresh-today .fresh-dot { box-shadow: 0 0 0 0 currentColor; animation: fresh-pulse 2.4s ease-out infinite; }
+.fresh-recent { color: var(--teal); }
+.fresh-stale { color: var(--yellow); border-color: color-mix(in srgb, var(--yellow) 55%, var(--line)); background: color-mix(in srgb, var(--yellow) 12%, var(--panel-2)); }
+.fresh-stale .fresh-dot { border-radius: 2px; transform: rotate(45deg); }
+.fresh-unknown { color: var(--muted); border-style: dashed; }
+.fresh-slot { display: inline-block; min-height: 1.4em; }
+.page-fresh { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; margin: 0 0 0.6rem; }
+.page-fresh:empty { display: none; }
+.fresh-slot:empty { display: none; }
+@keyframes fresh-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .fresh-today .fresh-dot { animation: none; } }

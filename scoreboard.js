@@ -266,6 +266,12 @@
   }
 
   function init() {
+    var fresh = document.getElementById("score-fresh");
+    if (fresh && window.SiftFresh) {
+      var neoStamp = window.NEW_EXPERIMENTS && window.NEW_EXPERIMENTS.generated_at;
+      fresh.innerHTML = window.SiftFresh.badge(typeof SIFT !== "undefined" ? (SIFT.lastUpdatedISO || SIFT.builtAt) : null, { prefix: "Desk marks" }) +
+        (neoStamp ? " " + window.SiftFresh.badge(neoStamp, { prefix: "New experiments" }) : "");
+    }
     collectRows();
     paint();
     document.getElementById("filter-cat").addEventListener("change", paint);

@@ -209,7 +209,9 @@
     if (!host) return;
     var board = window.NEW_EXPERIMENTS;
     if (!board || !board.strategies) {
-      host.innerHTML = "<p class=\"meta\">Paper bot data file is missing.</p>";
+      host.innerHTML = window.__siftNeoPending
+        ? "<p class=\"meta\">Loading paper bots…</p>"
+        : "<p class=\"meta\">Paper bot data file is missing.</p>";
       return;
     }
     if (stampEl) {
@@ -225,6 +227,7 @@
     updatesPreview();
   }
 
+  window.renderPaperBotsHome = render;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();
 })();

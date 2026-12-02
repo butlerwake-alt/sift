@@ -140,6 +140,8 @@
 
     var stamp = document.getElementById("stamp-when");
     if (stamp) stamp.textContent = formatStamp(data.generated_at);
+    var fresh = document.getElementById("news-fresh");
+    if (fresh && global.SiftFresh) fresh.innerHTML = global.SiftFresh.badge(data.generated_at);
   }
 
   function bindFilters(mount) {
