@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Daily update for Dec 2026 viral-prompt / viral-claim / scan paper experiments.
 
-Refreshes B-NEW-5 / S-NEW-5 / S-NEW-6 / S-NEW-7 / B-NEW-6 forward marks, writes
+Refreshes B-NEW-5 / S-NEW-5 / S-NEW-6 / S-NEW-7 / B-NEW-6 / B-NEW-7 forward marks, writes
 board.json, and merges into new_experiments_data.js alongside the Nov 2026 board
 (does not rewrite Nov ledgers, data.js inputs, or memescan/data).
 """
@@ -30,6 +30,7 @@ from common import (  # noqa: E402
     write_json,
 )
 from strategies_crypto import run_b_new_5, run_b_new_6  # noqa: E402
+from b_new_7 import run_b_new_7  # noqa: E402
 from forward_ledger import enrich_all  # noqa: E402
 from strategies_stock import run_s_new_5, run_s_new_6, run_s_new_7  # noqa: E402
 
@@ -349,6 +350,7 @@ def main() -> int:
         ("S-NEW-7", run_s_new_7),
         ("B-NEW-5", run_b_new_5),
         ("B-NEW-6", run_b_new_6),
+        ("B-NEW-7", run_b_new_7),
     ]
     results = []
     for sid, fn in runners:
@@ -372,6 +374,8 @@ def main() -> int:
                     continue
                 except Exception:
                     pass
+            if sid == "B-NEW-7":  # experiment: never block the other cards if its data feed is down
+                continue
             raise
 
     board = {

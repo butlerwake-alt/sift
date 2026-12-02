@@ -40,3 +40,12 @@ Backtest panel figures from a new experiment run Nov 29, 2026; not original evid
 - Update: `python3 paper_tests/new_2026_12/update_daily.py` (also from `publish.sh` after the Nov updater). Merges into `new_experiments_data.js` without rewriting Nov ledgers, `data.js`, or `memescan/data/`.
 - Site: `bots.html`, `scoreboard.html`, homepage paper bots.
 - Checks: `python3 paper_tests/new_2026_12/test_new_bots.py`.
+
+## Dec 2, 2026 — B-NEW-7 Bounce Trap (experiment)
+
+- Paper only, BTC-PERP, short-only, $10,000. Hyperliquid public `candleSnapshot` (1h) + `fundingHistory`; no keys, no orders.
+- Frozen rules: b = (P−L24)/(H24−L24); add a slice at b>0.8 (0.5% of equity × (1+5·max(0,b−0.8))), cover a slice at b<0.2 while in profit; kill switch above 1.02× prior 24h high until b<0.8; 1× notional cap (forced flatten if >2×); 20% drawdown flatten + 7-day cooldown; 4.5 bp fee + 2 bp slippage per side + hourly funding; fills at the hourly close.
+- Forward start: **2026-12-02**. The record starts flat from the latest completed hourly bar on the first run; no backfilled forward history. Benchmark: 1× short-and-hold from the same bar (`benchmark_short_hold`).
+- Idempotent: `forward/state.json` holds `last_bar_t`; every run only processes hourly bars that completed after it (`forward/hourly.csv` is the audit trail). The backtest panel (`backtest_stats.json`, `equity_backtest.csv`) is written once and frozen; it is labelled historical.
+- Update: `python3 paper_tests/new_2026_12/update_daily.py` (runs B-NEW-7 with the others; a B-NEW-7 data failure never blocks the other cards).
+- Checks: `python3 paper_tests/new_2026_12/test_bounce_trap.py` (rule unit tests + live replay idempotency).
