@@ -112,7 +112,7 @@
         histDd: null,
         overDd: dd != null && dd < -0.10,
         ddBadge: (dd != null && dd < -0.10)
-          ? ' <span class="dd-breach dd-fwd">Forward limit breached · still tracking</span>'
+          ? ' <span class="dd-breach dd-fwd">Forward breach · still tracking</span>'
           : "",
         histNote: "",
         cashBeat: false,
@@ -135,8 +135,8 @@
       var ddBadge = (window.SiftFactsheet && SiftFactsheet.ddBadgeFromStrategy)
         ? (" " + SiftFactsheet.ddBadgeFromStrategy(s))
         : (fwdBreach
-          ? ' <span class="dd-breach dd-fwd">Forward limit breached · still tracking</span>'
-          : (histBreach ? ' <span class="dd-breach dd-hist">Historical breach only</span>' : ""));
+          ? ' <span class="dd-breach dd-fwd">Forward breach · still tracking</span>'
+          : (histBreach ? ' <span class="dd-breach dd-hist">Historical backtest breach</span>' : ""));
       var gapPts = s.return != null && s.benchmark_return != null
         ? (s.return - s.benchmark_return) * 100
         : null;

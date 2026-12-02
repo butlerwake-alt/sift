@@ -27,6 +27,7 @@
     if (v < -0.0005) return "down";
     return "flat";
   }
+  var REPLAY_IDS = ["B-NEW-4"];
   function param(name) {
     try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; }
   }
@@ -134,6 +135,7 @@
       "bots-lede",
       "bots-eyebrow",
       "viral-prompt-note",
+      "replay-promo",
       "bots-stamp",
       "crypto-paper-lab",
       "fm-copy-bots"
@@ -175,7 +177,10 @@
     var mount = document.getElementById("bots-mount");
     hideIndexSections(true);
     mount.className = "bot-detail-mount";
-    mount.innerHTML = '<p><a class="back" href="bots.html">← All paper bots</a></p><div id="factsheet-mount"></div>';
+    var replayLink = REPLAY_IDS.indexOf(s.id) >= 0
+      ? '<p class="rp-detail-link"><a class="btn-cta btn-cta-ghost" href="replay.html?bot=' + encodeURIComponent(s.id) + '">Open the Bot Trade Replay: tap every buy and sell</a></p>'
+      : "";
+    mount.innerHTML = '<p><a class="back" href="bots.html">← All paper bots</a></p>' + replayLink + '<div id="factsheet-mount"></div>';
     var FS = window.SiftFactsheet;
     if (!FS) {
       mount.innerHTML += "<p>Factsheet module failed to load.</p>";

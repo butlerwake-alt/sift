@@ -372,27 +372,9 @@ function marketDataThroughText() {
 function renderHero() {
   renderStamp();
   renderUpdates();
-  const host = document.getElementById("hero-facts");
-  if (!host) return;
-  const rows = leaderboardRows().filter((x) => !x.excluded);
-  const live = rows.filter((x) => x.days != null).length;
-  const rebuilt = prettyEtStamp(SIFT.builtAt || SIFT.lastUpdatedET || SIFT.asOf);
-  const marketThrough = marketDataThroughText();
-  const next = SIFT.nextUpdate || "Daily after the market close (about 8:30 PM ET)";
-  host.innerHTML = `
-    <div><dt>Strategies</dt><dd>${rows.length} <small>(${live} with marks)</small></dd></div>
-    <div><dt>Market data through</dt><dd>${esc(marketThrough)}</dd></div>
-    <div><dt>Page rebuilt</dt><dd>${esc(rebuilt)}</dd></div>
-    <div><dt>Latest Changes</dt><dd><a href="updates.html">Updates log →</a></dd></div>`;
+  const marks = latestMarkDate();
   const stamp = document.getElementById("board-stamp");
-  if (stamp) stamp.textContent = "Market data through " + marketThrough + " · click a column to sort";
-  const counts = { up: 0, down: 0, flat: 0, wait: 0 };
-  rows.forEach((x) => {
-    const tone = x.pct == null ? "wait" : toneOf(x.pct).tone;
-    counts[tone] += 1;
-  });
-  const line = document.getElementById("score-line");
-  if (line) line.textContent = counts.up + " up · " + counts.down + " down · " + counts.flat + " flat · " + counts.wait + " waiting · Next: " + next;
+  if (stamp) stamp.textContent = (marks ? "Forward marks through " + shortDate(marks) + " · " : "") + "click a column to sort";
   const kicker = document.getElementById("hero-kicker");
   if (kicker && SIFT.asOf) kicker.textContent = "Daily check-in · " + SIFT.asOf;
   renderMarketFreshness();
@@ -429,6 +411,25 @@ function pathSpark(points, tone) {
   const name = tone === "up" || tone === "down" || tone === "flat" ? tone : "flat";
   return `<svg class="path-spark tone-${name}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg>`;
 }
+let JOURNAL_DD = null;
+let JOURNAL_DD_REQUESTED = false;
+function loadJournalDd() {
+  if (JOURNAL_DD_REQUESTED) return;
+  JOURNAL_DD_REQUESTED = true;
+  fetch("data/journal.json?t=" + Date.now(), { cache: "no-store" }).then((r) => {
+    if (!r.ok) throw new Error("journal");
+    return r.json();
+  }).then((doc) => {
+    const map = {};
+    (doc.entries || []).forEach((e) => {
+      if (e.kind === "desk" && e.n != null) map[e.n] = e.hist_max_dd;
+    });
+    JOURNAL_DD = map;
+    window.SIFT_DESK_HIST_DD = map;
+    renderLeaderboard();
+    document.dispatchEvent(new CustomEvent("sift:hist-dd"));
+  }).catch(() => {});
+}
 let LB_SORT = { key: "pct", dir: -1 };
 let LB_TAB = "all";
 let LB_EXTRA_ROWS = [];
@@ -457,7 +458,7 @@ function deskLeaderboardRows() {
       pct,
       delta: r.delta,
       dd,
-      histDd: null,
+      histDd: JOURNAL_DD && JOURNAL_DD[s.n] != null ? JOURNAL_DD[s.n] * 100 : null,
       benchPct: b,
       benchName: (s.benchmark && s.benchmark.name) || "Benchmark",
       exposure: inCash ? 0 : null,
@@ -491,9 +492,7 @@ function neoLeaderboardRows() {
     if (s.viral_claim_check || s.viral_prompt_check) {
       labelBits.push('<span class="chip chip-hybrid">Viral-claim check</span>');
     }
-    if (window.SiftFactsheet && SiftFactsheet.ddBadgeFromStrategy) {
-      labelBits.push(SiftFactsheet.ddBadgeFromStrategy(s));
-    } else if (s.over_10pct_dd) {
+    if (!(window.SiftFactsheet && SiftFactsheet.drawdownState) && s.over_10pct_dd) {
       labelBits.push('<span class="dd-breach">Over 10% DD limit</span>');
     }
     const histDd = s.backtest && s.backtest.max_drawdown != null ? s.backtest.max_drawdown * 100 : null;
@@ -597,6 +596,7 @@ function renderLeaderboard() {
   if (!host) return;
   bindLbTabs();
   loadMemescanLeaderboardRow();
+  loadJournalDd();
   renderTopStrategies();
   const previewN = Number(host.getAttribute("data-lb-preview") || 0);
   let rows = leaderboardRows().filter((x) => LB_TAB === "all" || x.tab === LB_TAB);
@@ -622,8 +622,13 @@ function renderLeaderboard() {
     return `<th scope="col" class="${c.cls || ""} ${c.num ? "num-col" : ""}">${inner}</th>`;
   }).join("");
   const body = rows.map((x) => {
-    const ddBreach = x.dd != null && x.dd <= -10;
-    const histOnly = !ddBreach && x.histDd != null && x.histDd <= -10;
+    const ddState = (window.SiftFactsheet && SiftFactsheet.drawdownState)
+      ? SiftFactsheet.drawdownState({
+        forwardMaxDd: x.dd == null ? null : x.dd / 100,
+        backtestMaxDd: x.histDd == null ? null : x.histDd / 100,
+        status: x.status
+      })
+      : { forwardBreach: x.dd != null && x.dd < -10, historicalBreach: x.histDd != null && x.histDd < -10, halted: false, labels: [] };
     const cashBeat = (x.exposure == null || x.exposure < 0.005) && x.pct != null && x.benchPct != null && x.pct > x.benchPct && x.benchPct < 0;
     const sharpeHtml = x.sharpe == null
       ? "—"
@@ -631,9 +636,8 @@ function renderLeaderboard() {
     const ddCell = x.dd == null
       ? "Not reported"
       : (Math.abs(x.dd) < 0.005 ? "0.00%" : signedPct(x.dd));
-    let ddNote = "";
-    if (ddBreach) ddNote = '<span class="lb-sub tone-down">Forward limit breached · still tracking</span>';
-    else if (histOnly) ddNote = '<span class="lb-sub">Historical breach only</span>';
+    const ddNote = (ddState.labels || []).map((label) =>
+      `<span class="lb-sub ${/Historical/.test(label) ? "" : "tone-down"}">${esc(label)}</span>`).join("");
     const expo = x.exposure == null
       ? ""
       : (x.exposure < 0.005 ? " · in cash" : " · " + (x.exposure * 100).toFixed(0) + "% exposed");
@@ -1054,7 +1058,7 @@ function copyPack(strategy) {
     </dl>
     <h3 class="fold-dup">Published rules</h3>
     ${lines.length ? `<ul class="rules">${lines.map((rule) => `<li>${esc(rule)}</li>`).join("")}</ul>` : `<p>${esc(NOT_STATED)}</p>`}
-    <h3>Current holdings</h3>
+    <h3 id="holdings">Current holdings</h3>
     ${chips}
     ${rest.length ? stepHtml(rest) : (chips ? "" : stepHtml([]))}
     <div class="copy-actions">
@@ -1170,23 +1174,27 @@ function renderStrategy() {
 
 /* ---------- Last-updated stamp and Updates log ---------- */
 function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function latestMarkDate() {
+  const marks = (SIFT.strategies || []).map((s) => s.asOf).filter(Boolean).sort();
+  return marks.length ? marks[marks.length - 1] : null;
+}
 function renderStamp() {
   const host = document.getElementById("updated-stamp");
   if (host && (SIFT.lastUpdatedISO || SIFT.lastUpdatedET || SIFT.asOf || SIFT.builtAt)) {
     const ageDays = SIFT.lastUpdatedISO ? (Date.now() - Date.parse(SIFT.lastUpdatedISO)) / 86400000 : 0;
     const stale = SIFT.lastUpdatedISO ? ageDays > 2 : false;
     host.classList.toggle("stale", stale);
-    const marketThrough = marketDataThroughText();
-    const rebuilt = prettyEtStamp(SIFT.builtAt || SIFT.lastUpdatedET || SIFT.asOf);
-    host.innerHTML = `<b id="stamp-when">Market data through: ${esc(marketThrough)}</b>` +
-      `<span class="stamp-rebuilt">Page rebuilt: ${esc(rebuilt)}</span>` +
+    const updated = prettyEtStamp(SIFT.lastUpdatedET || SIFT.builtAt || SIFT.asOf);
+    const marks = latestMarkDate();
+    host.innerHTML = `<b id="stamp-when">Updated ${esc(updated)}</b>` +
+      (marks ? `<span class="stamp-marks">Paper marks through ${esc(shortDate(marks))}</span>` : "") +
       (stale ? `<span class="stamp-stale">Stale: no new data for ${Math.floor(ageDays)} days</span>` : "") +
-      `<span class="stamp-next">Next update: ${esc(SIFT.nextUpdate || "daily after the market close (about 8:30 PM ET)")}</span><a href="updates.html">Latest Changes →</a>`;
+      `<span class="stamp-next">Next: ${esc(SIFT.nextUpdate || "daily after the market close (about 8:30 PM ET)")}</span><a href="updates.html">Updates log →</a>`;
   }
   const foot = document.getElementById("footer-updated");
   if (foot) {
-    foot.textContent = "Market data through " + marketDataThroughText() +
-      (SIFT.builtAt ? ". Page rebuilt " + prettyEtStamp(SIFT.builtAt) + "." : ".");
+    const marks = latestMarkDate();
+    foot.textContent = "Source: daily paper-test records" + (marks ? ", latest mark " + shortDate(marks) : "") + ".";
   }
 }
 
@@ -1201,7 +1209,7 @@ function renderMarketFreshness() {
   const moodBtc = crypto
     ? `Market mood BTC ${Number.isFinite(crypto.close) ? crypto.close.toLocaleString("en-US") : "—"} on ${crypto.date ? shortDate(crypto.date) : "—"} (paper regime feed · UTC day)`
     : "Market mood BTC: Not reported";
-  const moodLine = `${moodSpy}. ${moodBtc}. Market Watch uses a separate Nasdaq / Coinbase snapshot (data/markets.json) and may show a different session — each panel shows its own source and as-of. Page rebuilt ${prettyEtStamp(SIFT.builtAt || SIFT.lastUpdatedET || "Not reported")}.`;
+  const moodLine = `${moodSpy}. ${moodBtc}. Market Watch uses a separate Nasdaq / Coinbase snapshot (data/markets.json) and may show a different session — each panel shows its own source and as-of.`;
   host.setAttribute("data-mood", moodLine);
   // Prefer Market Watch numbers once markets.js has painted; otherwise show mood feed now.
   if (!host.querySelector("strong") || !/Market Watch SPY/.test(host.textContent || "")) {

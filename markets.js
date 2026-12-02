@@ -188,8 +188,7 @@
     ].join(". ");
     const existing = host.getAttribute("data-mood") || "";
     host.innerHTML = "<strong>Data freshness.</strong> " + watch + ". " +
-      (existing || "Market mood uses the separate paper regime feed — see the Market mood panel for its SPY/BTC closes and session dates.") +
-      " Page rebuilt stamps are on the hero.";
+      (existing || "Market mood uses the separate paper regime feed — see the Market mood panel for its SPY/BTC closes and session dates.");
   }
 
   function selectButton(id, button) {
