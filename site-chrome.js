@@ -365,6 +365,7 @@
       { href: "index.html#leaderboard", label: "Strategies", on: page === "index.html" && (hash === "#leaderboard" || hash === "#board") },
       { href: "research.html", label: "Research", on: page === "research.html" },
       { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
+      { href: "index.html#crypto-brief", label: "Crypto Brief" },
       { href: "index.html#markets", label: "Markets" },
       { href: "updates.html", label: "Updates", on: page === "updates.html" },
       { href: "videos.html", label: "Videos", videos: true },
@@ -430,6 +431,7 @@
       '<a href="index.html#leaderboard">Strategies</a>' +
       '<a href="research.html">Research</a>' +
       '<a href="qqqi.html">QQQ vs QQQI</a>' +
+      '<a href="index.html#crypto-brief">Crypto Brief</a>' +
       '<a href="index.html#markets">Markets</a>' +
       '<a href="updates.html">Updates</a>' +
       '<a href="methodology.html">Methodology</a>' +
