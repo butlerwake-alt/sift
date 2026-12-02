@@ -59,3 +59,21 @@ original backtest that led to choosing it. This is required for all strategies g
 - Factsheets (`strategy.html?n=`, `bots.html?id=`, `bots.html?lab=&pair=`) use the tabs **Forward paper / Trade log / Historical backtest / Rules** (the BTC/ETH lab uses **Candle replay** first). Optional deep links: `&view=forward|trades|backtest|rules|replay` and `&trade=<entry id>`.
 - `bots.html` is a strategy directory (search, market, kind, evidence stage, sort; filters are mirrored in `?q=&family=&kind=&stage=&sort=`) above the existing candle-replay lab and Follow the Money copy bots.
 - Checks: `python3 -m pytest tools` (includes `tools/test_lab.py`).
+
+## XRP accumulation alerts
+
+XRP News reads `data/xrp_alerts.json`. Run `python3 tools/xrp_alerts.py` to
+collect public snapshots locally. For publication, schedule
+`bash publish.sh --xrp-alerts-only` hourly on the existing publishing host in a
+dedicated, authenticated SIFT checkout on `main` with overlapping runs disabled.
+Pages displays the alert after deployment. The wallet source is a periodic
+XRPScan snapshot and Bitwise reports holdings by fund date.
+
+Wallet and exchange comparisons begin once 7- or 30-day snapshots are available.
+The monitor matches addresses present in both observations and excludes known
+wallets and escrows from the unlabeled cohort. It flags at least 10 million XRP in
+net additions across the wallet sample with three or more addresses gaining at
+least 1 million each. Exchange alerts require at least 10 million XRP in net
+declines with at least two tracked venues each down 1 million XRP. The Bitwise
+alert requires at least a 1 million XRP increase between reported holdings dates.
+Fund units, address balances, and publication dates are shown with source links.
