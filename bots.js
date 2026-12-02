@@ -169,6 +169,8 @@
       mount.innerHTML = (board.strategies || []).map(botCard).join("");
       return;
     }
+    var excluded = document.getElementById("dir-excluded");
+    if (excluded) excluded.innerHTML = board.desk_bot_existing ? deskCard(board.desk_bot_existing) : "";
     loadCopyDoc().then(function (copy) {
       var list = LAB.build({ sift: typeof SIFT !== "undefined" ? SIFT : null, neo: board, copy: copy });
       UI.mountDirectory(mount, list, { controls: document.getElementById("dir-controls"), summary: document.getElementById("dir-summary") });

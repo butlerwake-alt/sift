@@ -66,6 +66,11 @@
     }
     return k ? { short: k.replace(/_/g, " ").toUpperCase(), long: k.replace(/_/g, " ").toUpperCase() } : { short: "Benchmark", long: "Benchmark" };
   }
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function plainDay(day) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day || "");
+    return m ? MONTHS[+m[2] - 1] + " " + (+m[3]) + ", " + m[1] : String(day || "");
+  }
   function oneLine(text, max) {
     var t = String(text || "").replace(/\s+/g, " ").trim();
     if (t.length <= max) return t;
@@ -726,7 +731,7 @@
     var fresh = list.filter(function (st) { return !st.planned && !st.notStarted && !st.stale && !st.viral && !st.excluded && st.start; })
       .sort(function (a, b) { return (a.start < b.start ? 1 : a.start > b.start ? -1 : 0) || String(a.id).localeCompare(String(b.id)); });
     if (!fresh.length) return null;
-    return { st: fresh[0], basis: "newest", day: fresh[0].start, events: [], reason: "Featured because it is the newest experiment (started " + fresh[0].start + ") and has no recorded fills yet. Not a ranking." };
+    return { st: fresh[0], basis: "newest", day: fresh[0].start, events: [], reason: "Featured because it is the newest experiment (started " + plainDay(fresh[0].start) + ") and has no recorded fills yet. Not a ranking." };
   }
 
   function listPhrase(items) {
@@ -741,7 +746,7 @@
     if (closes) parts.push("closed " + closes + " position" + (closes === 1 ? "" : "s"));
     if (sells.length) parts.push("sold " + listPhrase(sells.reduce(function (a, e) { return a.concat(e.symbols); }, []).slice(0, 4)));
     if (buys.length) parts.push("bought " + listPhrase(buys.reduce(function (a, e) { return a.concat(e.symbols); }, []).slice(0, 4)));
-    return "Featured for its newest recorded paper activity (" + day + "): " + (parts.join(", ") || "recorded fills") + ". Chosen by activity, not by return.";
+    return "Featured for its newest recorded paper activity (" + plainDay(day) + "): " + (parts.join(", ") || "recorded fills") + ". Chosen by activity, not by return.";
   }
 
   /* ---------- Forward results highlight ---------- */

@@ -214,6 +214,14 @@
     return '<p class="lab-hist meta"><span class="lab-k">Historical backtest</span> ' + esc(dd) + flag + " — historical, not forward.</p>";
   }
 
+  function ageLine(st) {
+    if (st.notStarted) return '<p class="lab-age"><strong>Not started</strong></p>';
+    var bits = ["<strong>" + esc(daysText(st.days)) + " tracked</strong>"];
+    if (st.closed && st.closed.count != null) bits.push("<strong>" + esc(st.closed.count + (st.closed.count === 1 ? " closed trade" : " closed trades")) + "</strong>");
+    if (st.early) bits.push("still collecting data");
+    return '<p class="lab-age">' + bits.join(" · ") + "</p>";
+  }
+
   /* ---------- strategy card ---------- */
   function cardHtml(st, o) {
     o = o || {};
@@ -229,6 +237,7 @@
       '<header class="lab-card-head"><h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a> <span class="strat-id">' + esc(st.id) + "</span></h3>" +
       '<div class="lab-chips">' + chips + "</div></header>" +
       '<p class="lab-rule">' + esc(st.rule) + "</p>" +
+      ageLine(st) +
       positionHtml(st) +
       metricsHtml(st) +
       (contextLine(st) ? '<p class="lab-context">' + esc(contextLine(st)) + "</p>" : "") +
@@ -345,7 +354,7 @@
     if (!pick) return '<div class="win-tile win-bot-slot win-tile-empty"><span class="win-label">No paper strategy has recorded activity yet.</span></div>';
     var st = pick.st;
     var ret = st.notStarted ? "" : valueHtml(st.ret, pct, { stale: st.stale });
-    var breach = breachChips(st, "forward") || '<span class="lab-chip is-ok">No forward breach recorded</span>';
+    var breach = breachChips(st, "forward") || (isNum(st.maxDd) ? '<span class="lab-chip is-ok">No forward breach recorded</span>' : '<span class="lab-chip is-ok">Drawdown not reported</span>');
     return '<a class="win-tile win-bot-slot win-tile-bot win-tile-watch" href="' + esc(st.href) + '" aria-label="' + esc("Paper strategy to watch: " + st.name + ". Forward return " + pct(st.ret) + ", " + daysText(st.days) + " tracked.") + '">' +
       '<span class="win-tile-top"><span class="fm-avatar fm-avatar-sm fm-avatar-bot" aria-hidden="true">LAB</span><span class="win-tile-who">' + esc(st.name) +
       "<small>Paper strategy to watch · " + (st.family === "stocks" ? "Stock / ETF" : "Crypto") + '</small></span></span>' +

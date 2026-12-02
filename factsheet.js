@@ -249,7 +249,7 @@
     if (s.tag && /planned/i.test(s.tag)) return "Planned";
     var tag = s.tag;
     if (tag && !/^stale$/i.test(String(tag)) && !/stale/i.test(String(tag))) return String(tag).replace(/Proven in backtest/gi, "Historical Backtest");
-    if (s.status && !/stale/i.test(String(s.status))) return s.status;
+    if (s.status && !/stale/i.test(String(s.status))) return /^live$/i.test(String(s.status).trim()) ? "Forward paper" : s.status;
     return "Forward paper";
   }
 
