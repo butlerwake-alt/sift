@@ -456,7 +456,8 @@ def finalize_event(event: dict, series: Series | None) -> dict:
     out["who"] = person_label(event)
     out["initials"] = initials(person_label(event).split(" + ")[0])
     out["trade_date_label"] = "Quarter-end" if event["source"] == "funds" else "Reported trade date"
-    out["lag_days"] = max(0, (public_d - trade_d).days) if trade_d and public_d else None
+    implausible = {"trade_after_filing", "trade_date_implausible", "missing_date"} & set(flags)
+    out["lag_days"] = None if implausible or not (trade_d and public_d) else max(0, (public_d - trade_d).days)
     out["flags"] = flags
     out["windows"] = score_windows(series, trade_d, public_d, reason)
     out["latest"] = None if reason else latest_block(series, trade_d, public_d)
