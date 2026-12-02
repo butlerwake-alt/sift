@@ -74,6 +74,14 @@
     return n + " " + word + (n === 1 ? "" : "s");
   }
 
+  function todayEt() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (err) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
   function daysBetween(a, b) {
     return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
   }
@@ -775,6 +783,15 @@
     viewAll.href = "#all-disclosures";
     head.append(viewAll);
     mountNode.append(head);
+    var fresh = el("p", "fm-fresh");
+    var through = asOfDay();
+    var behind = through ? daysBetween(through, todayEt()) : null;
+    fresh.append(document.createTextNode("Prices through " + fmtDate(through) + " close · outcomes built " + fmtDate((doc.as_of || "").slice(0, 10)) + ". "));
+    if (behind != null && behind > 4) {
+      fresh.classList.add("is-stale");
+      fresh.append(el("strong", "", "Stale: the newest price on file is " + plural(behind, "day") + " old, so recent filings may show too little price history."));
+    }
+    mountNode.append(fresh);
     if (state.story) renderDetail(mountNode);
     mountNode.append(filters(function () { rerender(); }));
     mountNode.append(tabs(function () { rerender(); }));

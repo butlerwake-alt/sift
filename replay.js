@@ -53,6 +53,13 @@
     return Number(v).toLocaleString("en-US", { maximumFractionDigits: v >= 100 ? 2 : 6 });
   }
   function tone(v) { return v == null || !isFinite(v) ? "flat" : v > 0.00005 ? "up" : v < -0.00005 ? "down" : "flat"; }
+  function todayEt() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (err) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
 
   function readUrl() {
@@ -197,6 +204,8 @@
       legend.append(li);
     });
     wrap.append(legend);
+    var same = s.strategy.length === s.benchmark.length && s.strategy.every(function (v, i) { return v === s.benchmark[i]; });
+    if (same) wrap.append(el("p", "meta rp-same-note", "The benchmark line is hidden under the strategy line: the two are identical so far, because no rebalance has happened yet."));
     wrap.append(el("p", "meta rp-scale-note", (log ? "Log scale: equal vertical steps are equal percentage moves. " : "Linear scale. ") +
       "Both lines start from $" + group(t.capital) + " and cover the same dates, " + fmtDate(t.start) + " to " + fmtDate(t.end) + "."));
     return wrap;
@@ -492,11 +501,17 @@
     panel.id = "rp-panel";
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", "rp-tab-" + state.tab);
+    var staleNote = null;
+    if (t.kind === "forward" && t.end) {
+      var ageDays = Math.round((Date.parse(todayEt() + "T00:00:00Z") - Date.parse(t.end + "T00:00:00Z")) / 86400000);
+      if (ageDays > 3) staleNote = "Stale: the forward ledger was last marked " + fmtDate(t.end) + ", " + plural(ageDays, "day") + " ago.";
+    }
     var banner = el("p", "rp-banner " + (t.kind === "forward" ? "rp-banner-fwd" : "rp-banner-bt"),
       t.kind === "forward"
         ? "Forward paper test · recorded day by day from " + fmtDate(t.start) + " · latest mark " + fmtDate(t.end)
         : (t.label_note || "Historical backtest, not forward results") + " · " + fmtDate(t.start) + " to " + fmtDate(t.end));
     panel.append(banner);
+    if (staleNote) panel.append(el("p", "perf-missing rp-stale", staleNote));
     panel.append(drawChart());
     panel.append(controls(function () { render(true); }));
     panel.append(statsGrid());
