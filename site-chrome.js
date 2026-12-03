@@ -356,6 +356,7 @@
       { href: "index.html#winners", label: "Winners", on: page === "index.html" && (hash === "" || hash === "#winners" || hash === "#top") },
       { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" },
       { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
+      { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
       { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true },
       { href: "news.html", label: "XRP News", on: page === "news.html" }
     ];
@@ -424,6 +425,7 @@
       '<a href="index.html#winners">Winners</a>' +
       '<a href="follow_money.html">Follow the Money</a>' +
       '<a href="bots.html">Paper Bots</a>' +
+      '<a href="prompts.html">Prompt Library</a>' +
       '<a href="memescan.html">Meme Coins</a>' +
       '<a href="news.html">XRP News</a>' +
       '<a href="scoreboard.html">Scoreboard</a>' +
