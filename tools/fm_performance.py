@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 from collections import defaultdict
 from pathlib import Path
 
@@ -52,13 +53,23 @@ def log(msg: str) -> None:
     print("fm_performance: " + msg, flush=True)
 
 
-def http_json(url: str, tries: int = 3):
+class NotFound(RuntimeError):
+    """Permanent miss (delisted / unknown symbol): do not retry."""
+
+
+def http_json(url: str, tries: int = 4):
     last = None
     for attempt in range(tries):
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code in (400, 404, 410):
+                raise NotFound(f"HTTP {e.code}") from None
+            # 429 / 5xx: exponential backoff 2, 4, 8 s
+            time.sleep(2 * 2 ** attempt if e.code in (429, 500, 502, 503, 504) else 1.5)
         except Exception as e:
             last = e
             time.sleep(1.5 * (attempt + 1))
@@ -119,10 +130,39 @@ def save_price_cache(sym: str, obj: dict) -> None:
     tmp.replace(CACHE / f"{sym}.json")
 
 
+MISSING_RETRY_DAYS = 7
+
+
+def _et_now() -> dt.datetime:
+    return dt.datetime.now(ZoneInfo("America/New_York"))
+
+
+def last_completed_session(now: dt.datetime | None = None) -> dt.date:
+    """Latest weekday whose regular session has closed (4:15 PM ET buffer). Holidays are not modeled:
+    on a holiday this asks for a bar Yahoo never prints, which only costs one extra fetch per run."""
+    now = now or _et_now()
+    d = now.date()
+    if d.weekday() >= 5 or (now.hour, now.minute) < (16, 15):
+        d -= dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
 def fetch_closes(ticker: str, start: dt.date) -> dict[dt.date, float]:
-    """Daily adjusted closes from Yahoo chart API. Cached under FM_CACHE/prices."""
+    """Daily adjusted closes from Yahoo chart API. Cached under FM_CACHE/prices.
+    Only completed sessions are stored: a still-forming bar is never recorded as a close."""
     sym = yahoo_symbol(ticker)
     cached = load_price_cache(sym)
+    now_et = _et_now()
+    if cached.get("missing"):
+        # delisted / unknown on Yahoo (e.g. GEHCV): skip quietly, re-check weekly
+        try:
+            age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(cached["retrieved_at"])
+        except Exception:
+            age = dt.timedelta(days=MISSING_RETRY_DAYS)
+        if age < dt.timedelta(days=MISSING_RETRY_DAYS):
+            return {}
     closes: dict[dt.date, float] = {}
     for d, px in (cached.get("closes") or {}).items():
         try:
@@ -130,7 +170,19 @@ def fetch_closes(ticker: str, start: dt.date) -> dict[dt.date, float]:
         except Exception:
             continue
     newest = max(closes) if closes else None
-    need = newest is None or newest < (dt.date.today() - dt.timedelta(days=2)) or min(closes) > start
+    want = last_completed_session(now_et)
+    try:
+        fresh = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(cached.get("retrieved_at")) < dt.timedelta(hours=1)
+    except Exception:
+        fresh = False
+    # complete_through = last completed session when the cache was written; older caches may hold a
+    # forming-bar price as a close, so anything after their mark is refetched
+    ct = cached.get("complete_through")
+    if ct:
+        closes = {d: px for d, px in closes.items() if d.isoformat() <= ct}
+        newest = max(closes) if closes else None
+    stale = (ct or "") < want.isoformat() and (newest is None or newest < want or not ct)
+    need = newest is None or min(closes) > start or (stale and not fresh)
     if need:
         period1 = int(dt.datetime.combine(start - dt.timedelta(days=5), dt.time()).timestamp())
         period2 = int(dt.datetime.now(dt.timezone.utc).timestamp())
@@ -145,21 +197,34 @@ def fetch_closes(ticker: str, start: dt.date) -> dict[dt.date, float]:
             if not result:
                 raise RuntimeError("empty chart")
             r0 = result[0]
+            meta = r0.get("meta") or {}
             ts = r0.get("timestamp") or []
             adj = ((r0.get("indicators") or {}).get("adjclose") or [{}])[0].get("adjclose")
             quote = ((r0.get("indicators") or {}).get("quote") or [{}])[0]
             closes_list = adj if adj else (quote.get("close") or [])
             opens_list = quote.get("open") or []
+            today = now_et.date()
             for i, t in enumerate(ts):
                 day = dt.datetime.fromtimestamp(t, dt.timezone.utc).date()
+                if day > want:
+                    continue  # session still forming: never store an intraday price as a close
                 c = closes_list[i] if i < len(closes_list) else None
+                if (c is None or not math.isfinite(c)) and day == today == want:
+                    # Yahoo often leaves today's daily close null for hours after the bell; use the
+                    # official close from meta when it is stamped at/after the regular-session end
+                    end = ((meta.get("currentTradingPeriod") or {}).get("regular") or {}).get("end") or 0
+                    mt = meta.get("regularMarketTime") or 0
+                    if mt and end and mt >= end - 60:
+                        c = meta.get("regularMarketPrice")
                 if c is None or not math.isfinite(c) or c <= 0:
                     continue
                 closes[day] = float(c)
                 # stash opens alongside for paper fills
-            open_map = {}
+            open_map = dict(cached.get("opens") or {})
             for i, t in enumerate(ts):
                 day = dt.datetime.fromtimestamp(t, dt.timezone.utc).date()
+                if day > want:
+                    continue
                 o = opens_list[i] if i < len(opens_list) else None
                 if o is not None and math.isfinite(o) and o > 0:
                     open_map[day.isoformat()] = float(o)
@@ -167,10 +232,15 @@ def fetch_closes(ticker: str, start: dt.date) -> dict[dt.date, float]:
                 "closes": {d.isoformat(): px for d, px in sorted(closes.items())},
                 "opens": open_map,
                 "retrieved_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                "complete_through": want.isoformat(),
             })
+        except NotFound as e:
+            save_price_cache(sym, dict(cached, missing=True, missing_reason=str(e),
+                                       retrieved_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+            log(f"price {sym}: not on Yahoo ({e}); skipped (likely delisted), re-checked in {MISSING_RETRY_DAYS} days")
         except Exception as e:
             log(f"price {sym} failed: {e}")
-    return {d: px for d, px in closes.items() if d >= start - dt.timedelta(days=7)}
+    return {d: px for d, px in closes.items() if d >= start - dt.timedelta(days=7) and d <= want}
 
 
 def load_opens(ticker: str) -> dict[dt.date, float]:

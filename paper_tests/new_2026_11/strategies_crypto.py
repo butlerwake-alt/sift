@@ -372,6 +372,77 @@ def run_b_new_2() -> dict:
     return {"meta": meta.to_public(), "stats": stats, "forward": forward_equity[-1], "state": state}
 
 
+GRID_CORRECTION_NOTE = "Fills corrected Dec 3, 2026: earlier version counted untriggered grid orders."
+
+
+def _grid_month(month: pd.DataFrame, book: float, stamp, key: str, reason_prefix: str = "", liquidate_into=None) -> dict:
+    """One month of the frozen geometric grid with touch-only fills on completed daily candles.
+
+    Orders are placed at the first bar's open. A resting order placed on bar p can fill only on a
+    LATER bar k > p, when that bar trades through the level (buy: low <= level; sell: high >= level).
+    If the bar opens beyond the level (a gap) the fill is at the open. After a buy at level i, a sell
+    is placed at level i+1; after that sell, the buy at level i is re-placed. Marked at each close.
+    """
+    center = float(month["Open"].iloc[0])
+    low, high = center * 0.9, center * 1.1
+    levels = [low * (high / low) ** (i / 19) for i in range(20)]
+    btc_per_line = (book / center) / 20.0
+    cash, inv = book, 0.0
+    buys = {i: 0 for i, lv in enumerate(levels) if lv < center}   # level index -> bar index placed
+    sells: dict[int, tuple[int, float, float]] = {}                 # buy level -> (bar placed, buy px, buy fee)
+    trades, equity = [], []
+    for k, (d, row) in enumerate(month.iterrows()):
+        o, lo, hi, cl = (float(row[c]) for c in ("Open", "Low", "High", "Close"))
+        # sells first only for orders placed on an earlier bar (never the bar that bought the inventory)
+        for i in sorted(list(sells)):
+            placed, bpx, bfee = sells[i]
+            lv = levels[i + 1]
+            if placed < k and hi >= lv and inv >= btc_per_line - 1e-12:
+                px = max(lv, o)
+                proceeds = btc_per_line * px
+                fee = proceeds * GRID_FEE
+                cash += proceeds - fee
+                inv -= btc_per_line
+                trades.append({key: stamp(d), "side": "SELL", "symbol": "BTC", "price": px, "qty": btc_per_line,
+                               "fees": round(fee, 4), "pnl": round(proceeds - fee - btc_per_line * bpx - bfee, 2), "reason": "grid sell (limit touched)"})
+                del sells[i]
+                buys[i] = k
+        for i in sorted(list(buys), reverse=True):
+            placed = buys[i]
+            lv = levels[i]
+            if placed < k and lo <= lv:
+                px = min(lv, o)
+                cost = btc_per_line * px
+                fee = cost * GRID_FEE
+                if cash >= cost + fee:
+                    cash -= cost + fee
+                    inv += btc_per_line
+                    trades.append({key: stamp(d), "side": "BUY", "symbol": "BTC", "price": px, "qty": btc_per_line,
+                                   "fees": round(fee, 4), "pnl": None, "reason": reason_prefix + "grid buy (limit touched)"})
+                    del buys[i]
+                    sells[i] = (k, px, fee)
+        equity.append({"date": str(d.date()), "equity": round(cash + inv * cl, 2)})
+
+    def liquidate(open_px: float, d) -> dict:
+        out, c = [], cash
+        if inv > 1e-12:
+            proceeds = inv * open_px
+            fee = proceeds * GRID_FEE
+            basis = sum(btc_per_line * bpx + bfee for _, bpx, bfee in sells.values())
+            c += proceeds - fee
+            out.append({key: stamp(d), "side": "SELL", "symbol": "BTC", "price": open_px, "qty": inv,
+                        "fees": round(fee, 4), "pnl": round(proceeds - fee - basis, 2), "reason": "monthly reset: sell remaining BTC at open"})
+        return {"cash": c, "trades": out}
+
+    def book_at_next_open(open_px):
+        if open_px is None:
+            return cash + inv * float(month["Close"].iloc[-1])
+        return cash + inv * open_px * (1 - GRID_FEE) if inv > 1e-12 else cash
+
+    return {"trades": trades, "equity": equity, "cash": cash, "inv": inv, "center": center, "low": low, "high": high,
+            "liquidate": liquidate, "book_at_next_open": book_at_next_open}
+
+
 def run_b_new_3() -> dict:
     meta = StrategyMeta(
         id="B-NEW-3",
@@ -388,69 +459,30 @@ def run_b_new_3() -> dict:
             f"Fee: {GRID_FEE*100:.2f}% per fill (1.5× the stated 0.1%).",
             "Mark inventory to market at the month's close (never count only closed-grid profit).",
             "If price leaves the band, hold until the next monthly reset.",
+            "Fills: resting limit orders only. A grid buy is booked only when a later completed daily candle's low trades at or below its level (a sell when a later high trades at or above it); nothing fills instantly at the open. A gap through a level fills at that day's open.",
+            "At each monthly reset, any BTC left is sold at the new month's first open (fee charged) before the new grid is placed.",
         ],
         benchmarks=["BTC buy-and-hold"],
         fee_per_side=GRID_FEE,
+        note=GRID_CORRECTION_NOTE,
     )
-    spot = fetch_coinbase_daily("BTC-USD", date(2017, 1, 1))
+    spot = fetch_coinbase_daily("BTC-USD", date(2017, 1, 1))  # completed UTC candles only
     starts = _month_starts(spot.index)
 
+    # Backtest: same touch-only fill model as the forward ledger; book carried month to month.
     equity = []
     trades = []
-    # Process month by month; equity continuous across resets (residual marked then redeployed)
     book = CAPITAL
     for mi, start in enumerate(starts):
-        # month end = day before next start, or last bar
         end = starts[mi + 1] - pd.Timedelta(days=1) if mi + 1 < len(starts) else spot.index[-1]
         month = spot.loc[start:end]
         if len(month) < 2:
             continue
-        center = float(month["Open"].iloc[0])
-        low = center * 0.9
-        high = center * 1.1
-        # 20 geometric lines between low and high
-        levels = [low * (high / low) ** (i / 19) for i in range(20)]
-        # equal BTC size per line: allocate book across levels conceptually — buy half grid below mid with cash split
-        btc_per_line = (book / center) / 20.0
-        cash = book
-        inv = 0.0  # btc inventory
-        # seed: buy all lines below center at open (classic grid inventory)
-        for lv in levels:
-            if lv < center and cash > 0:
-                cost = btc_per_line * lv
-                fee = cost * GRID_FEE
-                if cash >= cost + fee:
-                    cash -= cost + fee
-                    inv += btc_per_line
-                    trades.append({"date": str(start.date()), "side": "BUY", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": None, "reason": "grid seed"})
-        last_px = center
-        for d, row in month.iterrows():
-            px = float(row["Close"])
-            # cross levels from last_px to px
-            if px < last_px:
-                for lv in reversed(levels):
-                    if px <= lv <= last_px:
-                        # buy
-                        cost = btc_per_line * lv
-                        fee = cost * GRID_FEE
-                        if cash >= cost + fee:
-                            cash -= cost + fee
-                            inv += btc_per_line
-                            trades.append({"date": str(d.date()), "side": "BUY", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": None, "reason": "grid buy"})
-            elif px > last_px:
-                for lv in levels:
-                    if last_px <= lv <= px:
-                        if inv >= btc_per_line - 1e-12:
-                            proceeds = btc_per_line * lv
-                            fee = proceeds * GRID_FEE
-                            cash += proceeds - fee
-                            inv -= btc_per_line
-                            trades.append({"date": str(d.date()), "side": "SELL", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": None, "reason": "grid sell"})
-            last_px = px
-            marked = cash + inv * px
-            equity.append({"date": str(d.date()), "equity": round(marked, 2)})
-        # month close mark → next book
-        book = cash + inv * float(month["Close"].iloc[-1])
+        res = _grid_month(month, book, stamp=lambda d: str(d.date()), key="date", liquidate_into=None)
+        trades.extend(res["trades"])
+        equity.extend(res["equity"])
+        book = res["book_at_next_open"](float(spot["Open"].loc[starts[mi + 1]]) if mi + 1 < len(starts) else None)
+        cash, inv, center, low, high = res["cash"], res["inv"], res["center"], res["low"], res["high"]
 
     eq_s = pd.Series({pd.Timestamp(r["date"]): r["equity"] for r in equity}).groupby(level=0).last()
     sells = [t for t in trades if t["side"] == "SELL"]
@@ -468,81 +500,37 @@ def run_b_new_3() -> dict:
     write_csv(folder / "equity_backtest.csv", [{"date": str(k.date()), "equity": float(v)} for k, v in eq_s.items()])
     write_csv(folder / "trades_backtest.csv", trades)
 
-    # Forward: fresh $10,000 book from FORWARD_START (paper tracker start).
-    # Center on that day's open; next calendar-month start will reset per rules.
-    fwd_dates = [d for d in spot.index if d.date() >= FORWARD_START]
-    if not fwd_dates:
-        fwd_dates = [spot.index[-1]]
-    start = fwd_dates[0]
-    center = float(spot["Open"].loc[start])
-    low, high = center * 0.9, center * 1.1
-    levels = [low * (high / low) ** (i / 19) for i in range(20)]
-    btc_per_line = (CAPITAL / center) / 20.0
-    cash = CAPITAL
-    inv = 0.0
-    forward_trades = []
-    for lv in levels:
-        if lv < center:
-            cost = btc_per_line * lv
-            fee = cost * GRID_FEE
-            if cash >= cost + fee:
-                cash -= cost + fee
-                inv += btc_per_line
-                forward_trades.append({"timestamp": start.isoformat() + "Z", "side": "BUY", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": "", "reason": "forward start grid seed"})
-    forward_equity = []
-    last_px = center
-    b0 = float(spot["Close"].loc[start])
-    next_month_starts = set(s for s in starts if s.date() > FORWARD_START)
-
-    def apply_path(px_from: float, px_to: float, d):
-        nonlocal cash, inv
-        if px_to < px_from:
-            for lv in reversed(levels):
-                if px_to <= lv <= px_from:
-                    cost = btc_per_line * lv
-                    fee = cost * GRID_FEE
-                    if cash >= cost + fee:
-                        cash -= cost + fee
-                        inv += btc_per_line
-                        forward_trades.append({"timestamp": d.isoformat() + "Z", "side": "BUY", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": "", "reason": "grid buy"})
-        elif px_to > px_from:
-            for lv in levels:
-                if px_from <= lv <= px_to:
-                    if inv >= btc_per_line - 1e-12:
-                        proceeds = btc_per_line * lv
-                        fee = proceeds * GRID_FEE
-                        cash += proceeds - fee
-                        inv -= btc_per_line
-                        forward_trades.append({"timestamp": d.isoformat() + "Z", "side": "SELL", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": "", "reason": "grid sell"})
-
-    for d in fwd_dates:
-        if d in next_month_starts:
-            # monthly reset: mark book then redeploy fresh CAPITAL-sized grid
-            px = float(spot["Close"].loc[d])
-            book = cash + inv * px
-            cash = book
-            inv = 0.0
-            center = float(spot["Open"].loc[d])
-            low, high = center * 0.9, center * 1.1
-            levels = [low * (high / low) ** (i / 19) for i in range(20)]
-            btc_per_line = (cash / center) / 20.0
-            for lv in levels:
-                if lv < center:
-                    cost = btc_per_line * lv
-                    fee = cost * GRID_FEE
-                    if cash >= cost + fee:
-                        cash -= cost + fee
-                        inv += btc_per_line
-                        forward_trades.append({"timestamp": d.isoformat() + "Z", "side": "BUY", "symbol": "BTC", "price": lv, "qty": btc_per_line, "fees": round(fee, 4), "pnl": "", "reason": "monthly grid reset"})
-            last_px = center
-        px = float(spot["Close"].loc[d])
-        apply_path(last_px, px, d)
-        last_px = px
-        marked = cash + inv * px
-        forward_equity.append({"date": str(d.date()), "equity": round(marked, 2), "benchmark_btc": round(CAPITAL * px / b0, 2)})
+    # Forward: fresh $10,000 book from FORWARD_START, completed candles only, touch-only fills.
+    fwd = spot[spot.index.date >= FORWARD_START]
+    forward_trades: list[dict] = []
+    forward_equity: list[dict] = []
+    if len(fwd):
+        b0 = float(fwd["Close"].iloc[0])
+        fstarts = [fwd.index[0]] + [d for d in _month_starts(fwd.index) if d.date() > FORWARD_START]
+        book = CAPITAL
+        for mi, start in enumerate(fstarts):
+            end = fstarts[mi + 1] - pd.Timedelta(days=1) if mi + 1 < len(fstarts) else fwd.index[-1]
+            month = fwd.loc[start:end]
+            res = _grid_month(month, book, stamp=lambda d: d.isoformat() + "Z", key="timestamp",
+                              )
+            forward_trades.extend(res["trades"])
+            for r in res["equity"]:
+                px = float(fwd["Close"].loc[pd.Timestamp(r["date"])])
+                forward_equity.append({"date": r["date"], "equity": r["equity"], "benchmark_btc": round(CAPITAL * px / b0, 2)})
+            if mi + 1 < len(fstarts):
+                nxt_open = float(fwd["Open"].loc[fstarts[mi + 1]])
+                liq = res["liquidate"](nxt_open, fstarts[mi + 1])
+                forward_trades.extend(liq["trades"])
+                book = liq["cash"]
+            cash, inv, center, low, high = res["cash"], res["inv"], res["center"], res["low"], res["high"]
+        for t in forward_trades:
+            t["pnl"] = "" if t.get("pnl") is None else t["pnl"]
     if not forward_equity:
         forward_equity = [{"date": FORWARD_START.isoformat(), "equity": CAPITAL, "benchmark_btc": CAPITAL}]
-    state = {"cash": round(cash, 2), "btc": inv, "center": center, "band": [low, high], "levels": 20, "as_of": forward_equity[-1]["date"], "experiment_label": EXPERIMENT_LABEL, "id": meta.id}
+        cash, inv, center, low, high = CAPITAL, 0.0, None, None, None
+    state = {"cash": round(cash, 2), "btc": inv, "center": center, "band": [low, high], "levels": 20, "as_of": forward_equity[-1]["date"], "experiment_label": EXPERIMENT_LABEL, "id": meta.id,
+             "fill_model": "touch-only: a resting grid order fills only when a later completed daily candle trades through its level",
+             "correction": GRID_CORRECTION_NOTE}
     write_csv(folder / "forward" / "equity.csv", forward_equity)
     write_csv(folder / "forward" / "trades.csv", forward_trades, fieldnames=["timestamp", "side", "symbol", "price", "qty", "fees", "pnl", "reason"])
     write_json(folder / "forward" / "state.json", state)

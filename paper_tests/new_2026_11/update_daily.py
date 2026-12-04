@@ -260,6 +260,7 @@ def _forward_summary(folder: Path) -> dict:
         "why": meta["why"],
         "why_fail": meta["why_fail"],
         "rules": meta["rules"],
+        "note": meta.get("note"),
         "forward_start": FORWARD_START.isoformat(),
         "as_of": as_of,
         "days_running": _days_running(as_of),

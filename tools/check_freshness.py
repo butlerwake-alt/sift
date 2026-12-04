@@ -48,7 +48,18 @@ def main():
         behind.append(f"  BEHIND  new_experiments_data.js unreadable: {e}")
     print(f"Freshness check {now:%Y-%m-%d %H:%M} ET. Expected: stock >= {es}, crypto >= {ec}.")
     for r in rows + behind: print(r)
-    print("FRESHNESS: OK" if not behind else f"FRESHNESS: {len(behind)} BEHIND")
+    line = "FRESHNESS: OK" if not behind else f"FRESHNESS: {len(behind)} BEHIND"
+    print(line)
+    # machine-readable copy for publish.sh's pipeline status (data/pipeline_status.json)
+    try:
+        p = os.path.join(HERE, "data", ".freshness.json")
+        json.dump({"checked": now.isoformat(timespec="seconds"), "expected_stock": es.isoformat(),
+                   "expected_crypto": ec.isoformat(), "summary": line,
+                   "behind": [b.strip().removeprefix("BEHIND").strip() for b in behind],
+                   "ended": [r.strip() for r in rows]}, open(p + ".tmp", "w"), indent=1)
+        os.replace(p + ".tmp", p)
+    except Exception as e:  # never block
+        print("freshness status file not written:", e)
     return 1 if (behind and "--strict" in sys.argv) else 0
 
 if __name__ == "__main__": sys.exit(main())

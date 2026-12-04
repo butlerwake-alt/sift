@@ -219,17 +219,25 @@ def _data_run_time():
     return min(t, dt.datetime.now(NY))
 
 def _day_entry(day, strategies, reg, when):
-    """Short auto summary for one data day: trades by strategies 11-22, biggest movers since the previous mark, regime."""
+    """Auto summary for one data day: every strategy's buys/sells or a 'no signal: <reason>' line (from the
+    engines' own ledgers, tools/daily_activity.py), biggest movers since the previous mark, regime."""
     items = []
     byn = {s["n"]: s for s in strategies}
-    for n, (tag, _b) in sorted(RP_TAGS.items()):
-        tp = f"{RP}/runs/{tag}/trades.csv"
-        if not os.path.exists(tp): continue
-        tr = [r for r in rows(tp) if r["date"] == day]
-        if not tr: continue
-        buys = sorted({r["asset"] for r in tr if r["side"] == "BUY"}); sells = sorted({r["asset"] for r in tr if r["side"] == "SELL"})
-        bits = (["bought " + ", ".join(buys)] if buys else []) + (["sold " + ", ".join(sells)] if sells else [])
-        items.append("#{} {}: {}.".format(n, byn[n]["name"] if n in byn else tag, "; ".join(bits)))
+    try:
+        sys.path.insert(0, f"{HERE}/tools")
+        import daily_activity
+        names = {n: s["name"] for n, s in byn.items() if not s.get("planned")}
+        items += daily_activity.all_lines(day, names, RP_TAGS)
+    except Exception as e:   # fall back to regime-engine trades only; never block the build
+        print("daily activity ERROR:", type(e).__name__, e)
+        for n, (tag, _b) in sorted(RP_TAGS.items()):
+            tp = f"{RP}/runs/{tag}/trades.csv"
+            if not os.path.exists(tp): continue
+            tr = [r for r in rows(tp) if r["date"] == day]
+            if not tr: continue
+            buys = sorted({r["asset"] for r in tr if r["side"] == "BUY"}); sells = sorted({r["asset"] for r in tr if r["side"] == "SELL"})
+            bits = (["bought " + ", ".join(buys)] if buys else []) + (["sold " + ", ".join(sells)] if sells else [])
+            items.append("#{} {}: {}.".format(n, byn[n]["name"] if n in byn else tag, "; ".join(bits)))
     moves = []
     for s in strategies:
         pts = s.get("points") or []
@@ -243,7 +251,7 @@ def _day_entry(day, strategies, reg, when):
         up = [m for m in reversed(moves) if m[0] > 0][:3]; dn = [m for m in moves if m[0] < 0][:3]
         if up: items.append("Biggest gains since the previous mark: " + "; ".join("#{} {} {}".format(s["n"], s["name"], pct(v)) for v, s in up) + ".")
         if dn: items.append("Biggest drops: " + "; ".join("#{} {} {}".format(s["n"], s["name"], pct(v)) for v, s in dn) + ".")
-    if not items: items.append("New daily marks recorded; no trades by strategies 11–22 and no strategy moved more than 0.01%.")
+    if not items: items.append("New daily marks recorded; no trades and no strategy moved more than 0.01%.")
     if reg:
         items.append("Market regime: stocks (SPY) {}, crypto (BTC) {}.".format(reg.get("stock", {}).get("regime", "n/a").replace("_", " "), reg.get("crypto", {}).get("regime", "n/a").replace("_", " ")))
     d = dt.date.fromisoformat(day)
@@ -262,6 +270,16 @@ def update_log(strategies, reg, data_day):
         E.sort(key=lambda e: (e["date"], e.get("kind") != "daily"), reverse=True)
         U["entries"] = E[:UPDATES_CAP]
         tmp = up + ".tmp"; json.dump(U, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, up)
+    else:
+        # marks unchanged, but a late ledger write (fills, queued orders) can still change the day's activity:
+        # always refresh the current data day's auto entry
+        cur = next((e for e in U["entries"] if e.get("kind") == "daily" and e.get("date") == data_day), None)
+        if cur is not None:
+            when = _data_run_time()
+            ent = _day_entry(data_day, strategies, reg, when)
+            if ent["items"] != cur.get("items"):
+                cur["items"] = ent["items"]; cur["updatedET"] = ent["updatedET"]
+                tmp = up + ".tmp"; json.dump(U, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, up)
     return U
 
 def main():
