@@ -28,19 +28,32 @@ ALERT_EVENT = "small_cap_alert"
 CHECK_EVENT = "small_cap_check"
 
 
-def read_event(path: str, expected_action: str, bare: bool, key: str):
-    size = os.path.getsize(path)
-    if size > MAX_EVENT_BYTES:
-        raise ValueError(f"event is larger than {MAX_EVENT_BYTES} bytes")
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    if bare:
-        return doc
+def unwrap_event(doc, expected_action: str, key: str):
     if not isinstance(doc, dict) or doc.get("action") != expected_action:
         raise ValueError(f"event type must be {expected_action}")
     payload = doc.get("client_payload")
     if not isinstance(payload, dict) or set(payload) != {key}:
         raise ValueError(f"client_payload must contain only '{key}'")
     return payload[key]
+
+
+def read_event(path: str, expected_action: str, bare: bool, key: str):
+    size = os.path.getsize(path)
+    if size > MAX_EVENT_BYTES:
+        raise ValueError(f"event is larger than {MAX_EVENT_BYTES} bytes")
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    return doc if bare else unwrap_event(doc, expected_action, key)
+
+
+def apply_event(data_dir: Path, event_type: str, doc, *, preview: bool, policy: dict | None = None) -> dict:
+    """The same validation and storage the workflow runs, for an already-parsed event. Prints nothing."""
+    policy = policy or schema.load_policy()
+    try:
+        if event_type == ALERT_EVENT:
+            return feed.ingest_alert(data_dir, unwrap_event(doc, ALERT_EVENT, "alert"), policy=policy, preview=preview)
+        return feed.ingest_check(data_dir, unwrap_event(doc, CHECK_EVENT, "report"), policy=policy, preview=preview)
+    except ValueError as exc:
+        return {"result": "rejected", "id": None, "errors": [f"event: {exc}"], "changed": False}
 
 
 def emit(result: dict) -> None:

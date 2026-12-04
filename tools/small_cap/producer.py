@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import http.client
-import io
 import json
 import os
 import shlex
@@ -170,18 +169,9 @@ class LocalIngestPublisher:
         self.data_dir = Path(data_dir)
 
     def send(self, event_type: str, payload: dict) -> None:
-        event = {"action": event_type, "client_payload": payload}
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
-            json.dump(event, fh)
-            path = fh.name
-        try:
-            with contextlib.redirect_stdout(io.StringIO()):
-                code = ingest.main([("alert" if event_type == ingest.ALERT_EVENT else "check"), "--event", path,
-                                    "--data-dir", str(self.data_dir), "--mode", "preview"])
-        finally:
-            os.unlink(path)
-        if code != 0:
-            raise DeliveryError(f"ingestion rejected the event (exit {code})")
+        result = ingest.apply_event(self.data_dir, event_type, {"action": event_type, "client_payload": payload}, preview=True)
+        if result["result"] == "rejected":
+            raise DeliveryError("ingestion rejected the event: " + "; ".join(result["errors"]))
 
 
 def live_feed_ids(feed_url: str) -> set[str]:
@@ -198,6 +188,12 @@ class Ledger:
         self.dir = Path(directory)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.persist = persist or (lambda message: None)
+
+    @contextlib.contextmanager
+    def lock(self):
+        """One producer at a time per ledger, so two overlapping runs cannot both notify for the same alert."""
+        with feed.store_lock(self.dir):
+            yield
 
     def path(self, alert_id: str) -> Path:
         if not schema.ID_RE.match(alert_id):
@@ -257,6 +253,10 @@ class Producer:
         return rec
 
     def submit(self, candidate: dict) -> dict:
+        with self.ledger.lock():
+            return self._submit_locked(candidate)
+
+    def _submit_locked(self, candidate: dict) -> dict:
         record = self.finalize(candidate) if isinstance(candidate, dict) else candidate
         errors = schema.validate_alert(record, self.policy, preview=self.preview)
         if errors:
@@ -338,6 +338,10 @@ class Producer:
             self.ledger.save(entry, f"Publication stalled {entry['id']}")
 
     def process_all(self, *, resend: str | None = None) -> None:
+        with self.ledger.lock():
+            self._process_locked(resend)
+
+    def _process_locked(self, resend) -> None:
         for entry in self.ledger.all():
             force = resend == entry["id"]
             try:

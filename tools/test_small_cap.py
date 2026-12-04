@@ -516,6 +516,23 @@ def test_ambiguous_delivery_is_not_blindly_resent(tmp_path):
     assert len(ch.sent) == 1 and p.ledger.load(a["id"])["delivery"]["status"] == "sent"
 
 
+def test_overlapping_producer_runs_send_one_notification(tmp_path):
+    import time
+
+    class Slow(RecordingChannel):
+        def send(self, note):
+            time.sleep(0.3)
+            super().send(note)
+
+    ch, pub = Slow(), RecordingPublisher()
+    a = load_fixture()
+    p1, p2 = make_producer(tmp_path, ch, pub), make_producer(tmp_path, ch, pub)
+    p1.submit(a)
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(lambda p: p.process_all(), [p1, p2]))
+    assert len(ch.sent) == 1 and len(pub.events) == 1
+
+
 def test_producer_rejects_invalid_records_before_any_side_effect(tmp_path):
     ch, pub = RecordingChannel(), RecordingPublisher()
     p = make_producer(tmp_path, ch, pub)
