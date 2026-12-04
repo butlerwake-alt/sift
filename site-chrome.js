@@ -344,7 +344,8 @@
     opts = opts || {};
     var cur = opts.current ? ' aria-current="page"' : "";
     var cls = opts.cta ? ' class="nav-cta"' : "";
-    return "<a href=\"" + href + "\"" + cls + cur + ">" + label + "</a>";
+    var nav = opts.nav ? ' data-nav="' + opts.nav + '"' : "";
+    return "<a href=\"" + href + "\"" + cls + nav + cur + ">" + label + "</a>";
   }
 
   function normalizeSiteNav() {
@@ -358,10 +359,12 @@
       { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
       { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
       { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true },
-      { href: "news.html", label: "XRP News", on: page === "news.html" }
+      { href: "news.html", label: "XRP News", on: page === "news.html" },
+      { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html", nav: "wide" }
     ];
     var more = [
       { href: "index.html", label: "Home" },
+      { href: "small-cap-alerts.html", label: "Small-Cap Alerts", nav: "narrow" },
       { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
       { href: "index.html#leaderboard", label: "Strategies", on: page === "index.html" && (hash === "#leaderboard" || hash === "#board") },
       { href: "research.html", label: "Research", on: page === "research.html" },
@@ -374,12 +377,12 @@
     ];
     var moreOpen = more.some(function (m) { return m.on; });
     var html = primary.map(function (p) {
-      return navLink(p.href, p.label, { current: p.on, cta: p.cta });
+      return navLink(p.href, p.label, { current: p.on, cta: p.cta, nav: p.nav });
     }).join("");
     html += '<details class="nav-more"' + (moreOpen ? " open" : "") + '><summary>More</summary><div class="nav-more-panel">';
     more.forEach(function (m) {
       if (m.videos) html += '<a href="' + m.href + '" data-videos-nav hidden>' + m.label + "</a>";
-      else html += navLink(m.href, m.label, { current: !!m.on });
+      else html += navLink(m.href, m.label, { current: !!m.on, nav: m.nav });
     });
     html += "</div></details>";
     panel.innerHTML = html;
@@ -428,6 +431,7 @@
       '<a href="prompts.html">Prompt Library</a>' +
       '<a href="memescan.html">Meme Coins</a>' +
       '<a href="news.html">XRP News</a>' +
+      '<a href="small-cap-alerts.html">Small-Cap Alerts</a>' +
       '<a href="scoreboard.html">Scoreboard</a>' +
       '<a href="index.html#leaderboard">Strategies</a>' +
       '<a href="research.html">Research</a>' +
