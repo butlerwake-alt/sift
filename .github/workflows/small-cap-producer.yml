@@ -1,0 +1,75 @@
+name: small-cap-producer
+
+# The single authoritative producer. For each alert it (1) sends a private notification generated
+# from the canonical record and (2) submits the same record to SIFT as a repository_dispatch event.
+# Delivery and publication status are kept per alert on the small-cap-state branch, so a failure in one
+# step is retried on the next run without repeating the other.
+#
+# Run exactly one scanner. Set the repository variable SMALL_CAP_SCANNER_CMD to the command that prints the
+# scanner JSON (see docs/small_cap_alerts.md). Do not also run the scanner on another host.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      alert_json:
+        description: "Optional: one canonical alert record (JSON) to submit now"
+        required: false
+      resend_id:
+        description: "Optional: alert id whose private notification outcome is unknown and should be sent again"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: small-cap-producer
+  cancel-in-progress: false
+
+jobs:
+  producer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SMALL_CAP_GIT_NAME: github-actions[bot]
+      SMALL_CAP_GIT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GITHUB_TOKEN: ${{ github.token }}
+      SIFT_DISPATCH_TOKEN: ${{ secrets.SIFT_DISPATCH_TOKEN }}
+      SMALL_CAP_NTFY_URL: ${{ secrets.SMALL_CAP_NTFY_URL }}
+      SMALL_CAP_NTFY_TOKEN: ${{ secrets.SMALL_CAP_NTFY_TOKEN }}
+      SMALL_CAP_TELEGRAM_BOT_TOKEN: ${{ secrets.SMALL_CAP_TELEGRAM_BOT_TOKEN }}
+      SMALL_CAP_TELEGRAM_CHAT_ID: ${{ secrets.SMALL_CAP_TELEGRAM_CHAT_ID }}
+      SMALL_CAP_SCANNER_CMD: ${{ vars.SMALL_CAP_SCANNER_CMD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Open the producer ledger branch
+        run: |
+          python tools/small_cap/gitsync.py bootstrap --branch small-cap-state
+          git fetch --quiet origin small-cap-state
+          git worktree add --detach state FETCH_HEAD
+          mkdir -p state/ledger
+      - name: Submit a hand-supplied alert
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.alert_json != ''
+        env:
+          ALERT_JSON: ${{ github.event.inputs.alert_json }}
+        run: |
+          printf '%s' "$ALERT_JSON" > "$RUNNER_TEMP/alert.json"
+          python tools/small_cap/producer.py submit --alert "$RUNNER_TEMP/alert.json" \
+            --ledger-dir state/ledger --persist-git --state-repo state
+      - name: Scan, notify, publish, retry
+        if: github.event_name == 'schedule' || github.event.inputs.alert_json == ''
+        env:
+          RESEND_ID: ${{ github.event.inputs.resend_id }}
+        run: |
+          if [ -n "$RESEND_ID" ]; then
+            python tools/small_cap/producer.py resend --id "$RESEND_ID" \
+              --ledger-dir state/ledger --persist-git --state-repo state
+          else
+            python tools/small_cap/producer.py run \
+              --ledger-dir state/ledger --persist-git --state-repo state
+          fi
