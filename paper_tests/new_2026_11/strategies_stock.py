@@ -12,6 +12,8 @@ from common import (
     CAPITAL,
     EXPERIMENT_LABEL,
     FORWARD_START,
+    complete_month_ends,
+    nyse_trading_days_left_in_month,
     HERE,
     STOCK_FEE,
     StrategyMeta,
@@ -75,8 +77,11 @@ def run_s_new_1() -> dict:
     months = sorted(by_month)
     for i, m in enumerate(months):
         days = by_month[m]
-        if len(days) >= 2:
+        # 2nd-to-last session: in the running month, only once exactly one NYSE session remains
+        if len(days) >= 2 and (i + 1 < len(months) or nyse_trading_days_left_in_month(days[-1]) == 0):
             buy_days.add(days[-2])
+        elif i + 1 == len(months) and days and nyse_trading_days_left_in_month(days[-1]) == 1:
+            buy_days.add(days[-1])
         if i + 1 < len(months):
             nxt = by_month[months[i + 1]]
             if len(nxt) >= 3:
@@ -375,7 +380,8 @@ def run_s_new_3() -> dict:
     px = load_yahoo(tickers, "2006-01-01").dropna(how="all").ffill()
     assets = ["SPY", "IWM", "EFA", "EEM", "TLT", "LQD", "VNQ", "GLD", "DBC"]
     # last trading day of each month present in the price index
-    month_ends = list(px.groupby([px.index.year, px.index.month]).tail(1).index)
+    # completed months only: the running month's latest row is not a month-end yet
+    month_ends = complete_month_ends(px.index)
     month_end_set = set(month_ends)
     me_px = px.loc[month_ends]
     lookback_months = 4
@@ -539,7 +545,8 @@ def run_s_new_4() -> dict:
     cash_y = bil_daily_yield(bil_close)
 
     # Monthly last trading day closes for SMA signal
-    month_ends = list(closes.groupby([closes.index.year, closes.index.month]).tail(1).index)
+    # completed months only: the running month's latest row is not a month-end yet
+    month_ends = complete_month_ends(closes.index)
     me_close = closes.loc[month_ends]
     sma10 = me_close.rolling(10, min_periods=10).mean()
 

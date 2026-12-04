@@ -20,6 +20,7 @@ from common import (
     StrategyMeta,
     bil_daily_yield,
     cagr,
+    complete_month_ends,
     load_yahoo,
     load_yahoo_ohlc_panel,
     max_drawdown,
@@ -130,12 +131,8 @@ def blend_sleeve_weights(
 
 
 def _month_ends(idx: pd.DatetimeIndex) -> list[pd.Timestamp]:
-    if len(idx) == 0:
-        return []
-    out = []
-    for _, g in pd.Series(idx, index=idx).groupby([idx.year, idx.month]):
-        out.append(pd.Timestamp(g.iloc[-1]))
-    return out
+    """Completed month-ends only (the running month's latest row is not a month-end yet)."""
+    return [pd.Timestamp(x) for x in complete_month_ends(idx)]
 
 
 def _close_col(df: pd.DataFrame) -> pd.Series:

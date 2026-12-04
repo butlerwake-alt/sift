@@ -63,13 +63,112 @@ def _cache_path(key: str) -> Path:
     return CACHE / f"{safe}.pkl"
 
 
+# ---------------------------------------------------------------- completed bars only ----
+# Data note (Dec 3, 2026): runs during the trading day used to store today's still-forming Yahoo row
+# (and the forming UTC crypto candle) as if it were a close, then rewrite it in the evening. These
+# helpers keep only COMPLETED bars: a stock session counts only after 4:15 PM ET once its close is
+# known (missing closes are filled from Yahoo's official session close, tools/yahoo_close.py, or the
+# row is held back), and a crypto daily candle counts only after its UTC day has ended.
+STOCK_DONE = (16, 15)
+
+
+def _now_et() -> datetime:
+    return datetime.now(NY)
+
+
+def _stock_boundary(now: datetime | None = None) -> datetime:
+    """Most recent moment a stock session became final (4:15 PM ET on a weekday)."""
+    now = now or _now_et()
+    d = now
+    while True:
+        b = d.replace(hour=STOCK_DONE[0], minute=STOCK_DONE[1], second=0, microsecond=0)
+        if b.weekday() < 5 and b <= now:
+            return b
+        d = (d - pd.Timedelta(days=1)).replace(hour=23, minute=59)
+
+
+def _crypto_boundary(now: datetime | None = None) -> datetime:
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    return now.replace(hour=0, minute=5, second=0, microsecond=0) if now.hour or now.minute >= 5 else (now - pd.Timedelta(days=1)).replace(hour=0, minute=5, second=0, microsecond=0)
+
+
+def _cache_ok(path: Path, max_age_s: float, boundary: datetime) -> bool:
+    """Cached data is reused only if it is young AND was written after the last bar completed."""
+    if not path.exists():
+        return False
+    mt = path.stat().st_mtime
+    return time.time() - mt < max_age_s and mt >= boundary.timestamp()
+
+
+def _official_fill(frame: pd.DataFrame, cols_close: list[str], ohlc: bool = False) -> pd.DataFrame:
+    """Fill today's missing closes (after 4:15 PM ET) with Yahoo's official session close."""
+    now = _now_et()
+    if frame.empty or pd.Timestamp(frame.index[-1]).date() != now.date() or (now.hour, now.minute) < STOCK_DONE or now.weekday() >= 5:
+        return frame
+    last = frame.index[-1]
+    if ohlc:
+        miss = cols_close if pd.isna(frame.at[last, "Close"]) else []
+    else:
+        miss = [c for c in cols_close if pd.isna(frame.at[last, c])]
+    if not miss:
+        return frame
+    try:
+        import sys as _sys
+        _sys.path.insert(0, str(ROOT / "tools"))
+        import yahoo_close  # noqa: E402
+        oc = yahoo_close.official_closes(miss, now.date())
+    except Exception:  # noqa: BLE001
+        return frame
+    frame = frame.copy()
+    for sym, v in oc.items():
+        if ohlc:
+            frame.at[last, "Close"] = v["close"]
+            for col, k in (("High", "high"), ("Low", "low"), ("Volume", "volume")):
+                if col in frame.columns and pd.isna(frame.at[last, col]) and v.get(k) is not None:
+                    frame.at[last, col] = float(v[k])
+        elif sym in frame.columns:
+            frame.at[last, sym] = v["close"]
+    return frame
+
+
+def complete_stock_rows(frame: pd.DataFrame, ohlc: bool = False) -> pd.DataFrame:
+    """Drop today's row before the session is final, and any trailing row whose close is missing."""
+    if frame.empty:
+        return frame
+    now = _now_et()
+    final_today = now.weekday() < 5 and (now.hour, now.minute) >= STOCK_DONE
+    while len(frame):
+        last = frame.index[-1]
+        d = pd.Timestamp(last).date()
+        if d > now.date() or (d == now.date() and not final_today):
+            frame = frame.iloc[:-1]
+            continue
+        if ohlc:
+            if pd.isna(frame.at[last, "Close"]):
+                frame = frame.iloc[:-1]
+                continue
+        elif len(frame) > 1:
+            row, prev = frame.iloc[-1], frame.iloc[-2]
+            if (row.isna() & prev.notna()).any():
+                frame = frame.iloc[:-1]
+                continue
+        break
+    return frame
+
+
+def complete_crypto_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """Keep only daily candles whose UTC day has ended (drops the forming candle)."""
+    today_utc = datetime.now(timezone.utc).date()
+    return frame[[pd.Timestamp(i).date() < today_utc for i in frame.index]]
+
+
 def load_yahoo(tickers: list[str] | str, start: str = "2005-01-01") -> pd.DataFrame:
     if isinstance(tickers, str):
         tickers = [tickers]
     key = f"yf_{'_'.join(tickers)}_{start}"
     path = _cache_path(key)
-    if path.exists() and time.time() - path.stat().st_mtime < 6 * 3600:
-        return pd.read_pickle(path)
+    if _cache_ok(path, 6 * 3600, _stock_boundary()):
+        return complete_stock_rows(pd.read_pickle(path))
     raw = yf.download(tickers, start=start, progress=False, auto_adjust=True, threads=True)
     if isinstance(raw.columns, pd.MultiIndex):
         # Close panel: columns = tickers
@@ -83,6 +182,8 @@ def load_yahoo(tickers: list[str] | str, start: str = "2005-01-01") -> pd.DataFr
         close.columns = tickers
     close = close.sort_index()
     close.index = pd.to_datetime(close.index).tz_localize(None)
+    close = _official_fill(close, [c for c in close.columns])
+    close = complete_stock_rows(close)
     close.to_pickle(path)
     return close
 
@@ -90,11 +191,13 @@ def load_yahoo(tickers: list[str] | str, start: str = "2005-01-01") -> pd.DataFr
 def load_yahoo_ohlc(ticker: str, start: str = "2005-01-01") -> pd.DataFrame:
     key = f"yf_ohlc_{ticker}_{start}"
     path = _cache_path(key)
-    if path.exists() and time.time() - path.stat().st_mtime < 6 * 3600:
-        return pd.read_pickle(path)
+    if _cache_ok(path, 6 * 3600, _stock_boundary()):
+        return complete_stock_rows(pd.read_pickle(path), ohlc=True)
     raw = flatten_yf(yf.download(ticker, start=start, progress=False, auto_adjust=True))
     raw = raw.sort_index()
     raw.index = pd.to_datetime(raw.index).tz_localize(None)
+    raw = _official_fill(raw, [ticker], ohlc=True)
+    raw = complete_stock_rows(raw, ohlc=True)
     raw.to_pickle(path)
     return raw
 
@@ -190,8 +293,8 @@ def fetch_coinbase_daily(product: str = "BTC-USD", start: date | None = None) ->
     start = start or date(2016, 1, 1)
     key = f"cb_{product}_{start.isoformat()}"
     path = _cache_path(key)
-    if path.exists() and time.time() - path.stat().st_mtime < 6 * 3600:
-        return pd.read_pickle(path)
+    if _cache_ok(path, 6 * 3600, _crypto_boundary()):
+        return complete_crypto_rows(pd.read_pickle(path))
 
     rows: list[list[float]] = []
     end_ts = int(datetime.now(timezone.utc).timestamp())
@@ -221,7 +324,7 @@ def fetch_coinbase_daily(product: str = "BTC-USD", start: date | None = None) ->
     df.columns = ["Open", "High", "Low", "Close", "Volume"]
     df = df[df.index.date >= start]
     df.to_pickle(path)
-    return df
+    return complete_crypto_rows(df)
 
 
 def fetch_deribit_funding(currency: str = "BTC", start: date | None = None) -> pd.DataFrame:
@@ -425,9 +528,12 @@ class StrategyMeta:
     fee_per_side: float
     comparisons_note: str = "comparison only, not a pick"
     family: str = ""  # Stock Strategy | Bot Strategy | Memecoin Bot Strategy
+    note: str = ""  # optional public note shown on the card (e.g. a data correction)
 
     def to_public(self) -> dict:
         d = asdict(self)
+        if not d.get("note"):
+            d.pop("note", None)
         d["experiment_label"] = EXPERIMENT_LABEL
         d["forward_start"] = FORWARD_START.isoformat()
         d["capital"] = CAPITAL
@@ -442,3 +548,86 @@ class StrategyMeta:
                 fam = "Bot Strategy"
         d["family"] = fam
         return d
+
+
+# ---- trading calendar helpers (completed-period guards) -------------------------------
+def _observed(d):
+    import datetime as _dt
+    if d.weekday() == 5:
+        return d - _dt.timedelta(days=1)
+    if d.weekday() == 6:
+        return d + _dt.timedelta(days=1)
+    return d
+
+
+def _nth_weekday(year, month, weekday, n):
+    import datetime as _dt
+    d = _dt.date(year, month, 1)
+    d += _dt.timedelta(days=(weekday - d.weekday()) % 7)
+    return d + _dt.timedelta(weeks=n - 1)
+
+
+def _last_weekday(year, month, weekday):
+    import datetime as _dt
+    nxt = _dt.date(year + (month == 12), month % 12 + 1, 1)
+    d = nxt - _dt.timedelta(days=1)
+    return d - _dt.timedelta(days=(d.weekday() - weekday) % 7)
+
+
+def _easter(y):
+    import datetime as _dt
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = (h + l - 7 * m + 114) % 31 + 1
+    return _dt.date(y, month, day)
+
+
+def nyse_holidays(year):
+    """Regular NYSE full-day holidays (no special closures)."""
+    import datetime as _dt
+    days = {
+        _observed(_dt.date(year, 1, 1)),
+        _nth_weekday(year, 1, 0, 3),            # MLK
+        _nth_weekday(year, 2, 0, 3),            # Presidents
+        _easter(year) - _dt.timedelta(days=2),  # Good Friday
+        _last_weekday(year, 5, 0),              # Memorial
+        _observed(_dt.date(year, 7, 4)),
+        _nth_weekday(year, 9, 0, 1),            # Labor
+        _nth_weekday(year, 11, 3, 4),           # Thanksgiving
+        _observed(_dt.date(year, 12, 25)),
+    }
+    if year >= 2022:
+        days.add(_observed(_dt.date(year, 6, 19)))
+    return days
+
+
+def nyse_trading_days_left_in_month(d) -> int:
+    """NYSE sessions strictly after date d in d's calendar month."""
+    import datetime as _dt
+    d = pd.Timestamp(d).date()
+    hol = nyse_holidays(d.year)
+    n, x = 0, d + _dt.timedelta(days=1)
+    while x.month == d.month:
+        if x.weekday() < 5 and x not in hol:
+            n += 1
+        x += _dt.timedelta(days=1)
+    return n
+
+
+def complete_month_ends(idx) -> list:
+    """Last trading day of each month in idx, excluding the still-running month: its last
+    row only counts once it is the month's final NYSE session."""
+    idx = pd.DatetimeIndex(idx)
+    if len(idx) == 0:
+        return []
+    out = list(pd.Series(idx, index=idx).groupby([idx.year, idx.month]).tail(1).index)
+    if out and nyse_trading_days_left_in_month(out[-1]) > 0:
+        out = out[:-1]
+    return out

@@ -18,32 +18,59 @@ if [[ "${1:-}" == "--xrp-alerts-only" ]]; then
   git push origin main
   exit 0
 fi
+# Pipeline status: every step is recorded in data/pipeline_status.json (local, gitignored) and a
+# FAILED summary is printed at the end. Non-fatal steps never abort the publish.
+PS="python3 tools/pipeline_status.py"
+$PS start || true
+export SIFT_PIPELINE_STATUS=1
+trap 'rc=$?; $PS finish $rc || true' EXIT
+# step NAME CMD...: run a non-fatal step and record ok / FAILED (exit code + last error line).
+step(){ local name=$1; shift; local errf; errf=$(mktemp)
+  if "$@" 2> >(tee "$errf" >&2); then $PS step "$name" ok || true
+  else local rc=$?; sleep 0.2; $PS step "$name" FAILED "exit $rc: $(grep -v '^\s*$' "$errf" | tail -n 1 | cut -c1-300)" || true; fi
+  rm -f "$errf"; }
 # Self-healing: run every live tracker's own idempotent updater so cards reach the latest completed session (box only; non-fatal).
-if [[ -x tools/catchup_paper.sh ]]; then tools/catchup_paper.sh || echo "catch-up skipped (non-fatal)" >&2; fi
+# catchup_paper.sh records one pipeline step per engine.
+if [[ -x tools/catchup_paper.sh && "${SIFT_SKIP_CATCHUP:-}" != 1 ]]; then tools/catchup_paper.sh || echo "catch-up skipped (non-fatal)" >&2; fi
 # Refresh Nov 2026 new experiments (does not touch existing desk / memescan data).
 if [[ -f paper_tests/new_2026_11/update_daily.py ]]; then
-  python3 paper_tests/new_2026_11/update_daily.py || echo "new_2026_11 update skipped (non-fatal)" >&2
+  step new_2026_11 python3 paper_tests/new_2026_11/update_daily.py || true
 fi
 # Refresh Dec 2026 viral-prompt trackers and merge into new_experiments_data.js.
 if [[ -f paper_tests/new_2026_12/update_daily.py ]]; then
-  python3 paper_tests/new_2026_12/update_daily.py || echo "new_2026_12 update skipped (non-fatal)" >&2
+  step new_2026_12 python3 paper_tests/new_2026_12/update_daily.py || true
 fi
 # Keep the last snapshot when the market data providers are unavailable.
-python3 tools/refresh_markets.py || echo 'Market snapshot refresh skipped (non-fatal)' >&2
+step refresh_markets python3 tools/refresh_markets.py || true
 # Follow the Money: refresh disclosures when possible; always ensure returns/stories/bots are current.
 if [[ -f tools/follow_money.py ]]; then
-  if ! python3 tools/follow_money.py; then
+  fm_log=$(mktemp)
+  if python3 tools/follow_money.py 2> >(tee "$fm_log" >&2); then
+    sleep 0.2
+    # a section that failed even after retries is kept stale by follow_money.py; surface it
+    if grep -q " FAILED" "$fm_log"; then $PS step follow_money FAILED "$(grep ' FAILED' "$fm_log" | tr '\n' ' ' | cut -c1-300)" || true
+    else $PS step follow_money ok || true; fi
+  else
     echo 'follow_money fetch skipped (non-fatal); enriching existing feed' >&2
-    python3 tools/follow_money.py --enrich || echo 'follow_money enrich skipped (non-fatal)' >&2
+    $PS step follow_money FAILED "fetch failed; enriched existing feed instead" || true
+    step follow_money_enrich python3 tools/follow_money.py --enrich || true
   fi
+  rm -f "$fm_log"
 fi
-python3 build_data.py
+if ! python3 build_data.py; then $PS step build_data FAILED "build_data.py failed; nothing published" || true; exit 1; fi
+$PS step build_data ok || true
 # Print any card still behind the latest expected date (read-only; never blocks the publish).
 python3 tools/check_freshness.py || true
+# Box engines must match their version-controlled copies in engines/ (read-only; never blocks).
+python3 tools/check_engine_drift.py || true
 node -e "const fs=require('fs');eval(fs.readFileSync('data.js','utf8')+';if(!SIFT||!Array.isArray(SIFT.strategies)||SIFT.strategies.length<1)throw new Error(\"bad SIFT\");for(const s of SIFT.strategies){if(!s.planned&&!(s.points&&s.points.length))throw new Error(\"no points for \"+s.n);if(!s.why||!s.why.text)throw new Error(\"no why for \"+s.n)}console.log(\"data.js OK:\",SIFT.strategies.length,\"strategies, asOf\",SIFT.asOf)')"
 node -e "const fs=require('fs');eval(fs.readFileSync('research_data.js','utf8')+';if(!RESEARCH||!Array.isArray(RESEARCH.strategies)||RESEARCH.strategies.length<1)throw new Error(\"bad RESEARCH\");for(const s of RESEARCH.strategies){for(const k of [\"name\",\"plain\",\"why\",\"verdict\"])if(!s[k])throw new Error(\"research \"+s.key+\" missing \"+k);if(!s.sources||!s.sources.length||!s.rules||!s.rules.length)throw new Error(\"research \"+s.key+\" missing sources/rules\")}console.log(\"research_data.js OK:\",RESEARCH.strategies.length,\"strategies\")')"
 # The Paper Strategy Lab needs the full forward ledger and forward benchmark path (paper_tests/forward_ledger.py). Warn, never block.
 node -e "global.window=global;const fs=require('fs');eval(fs.readFileSync('new_experiments_data.js','utf8'));const N=window.NEW_EXPERIMENTS;if(!N||!Array.isArray(N.strategies)||N.strategies.length<1)throw new Error('bad NEW_EXPERIMENTS');for(const s of N.strategies){if(!Array.isArray(s.forward_fills)||typeof s.forward_ledger_complete!=='boolean')throw new Error('no forward ledger for '+s.id)}console.log('new_experiments_data.js OK:',N.strategies.length,'strategies with forward ledgers')" || echo 'WARNING: new_experiments_data.js lacks forward ledgers; the lab will show "Not reported" for closed trades' >&2
+if [[ "${PUBLISH_DRY_RUN:-}" == 1 ]]; then
+  echo "PUBLISH_DRY_RUN=1: data rebuilt and validated; not committing or pushing."
+  exit 0
+fi
 git add -A
 if git diff --cached --quiet -I 'builtAt|Generated by build_data|, built ' --; then
   git reset -q --hard HEAD   # drop timestamp-only changes

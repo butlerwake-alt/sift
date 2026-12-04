@@ -36,6 +36,8 @@ write_csv = _nov.write_csv
 write_forward_ledger = _nov.write_forward_ledger
 write_json = _nov.write_json
 ensure_dir = _nov.ensure_dir
+complete_month_ends = _nov.complete_month_ends
+nyse_trading_days_left_in_month = _nov.nyse_trading_days_left_in_month
 # Re-export for strategy modules that import HERE from common
 # (HERE is defined above in this module)
 _StrategyMeta = _nov.StrategyMeta

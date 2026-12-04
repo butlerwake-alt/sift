@@ -85,7 +85,10 @@ GAP = {"www.sec.gov": 0.13, "data.sec.gov": 0.13, "efts.sec.gov": 0.2,
        "disclosures-clerk.house.gov": 1.0, "api.coingecko.com": 3.0, "api.openfigi.com": 2.6}
 
 
-def http(url: str, data: bytes | None = None, headers: dict | None = None, tries: int = 3) -> bytes:
+TRANSIENT = (408, 425, 429, 500, 502, 503, 504)
+
+
+def http(url: str, data: bytes | None = None, headers: dict | None = None, tries: int = 5) -> bytes:
     host = url.split("/")[2]
     for attempt in range(tries):
         with _lock:  # reserve the next slot for this host (thread-safe, keeps under SEC's 10 req/s)
@@ -102,13 +105,14 @@ def http(url: str, data: bytes | None = None, headers: dict | None = None, tries
         except urllib.error.HTTPError as e:
             if e.code in (404, 410):
                 raise
-            if attempt == tries - 1:
+            if attempt == tries - 1 or (e.code not in TRANSIENT and attempt >= 1):
                 raise
-            time.sleep(5 * (attempt + 1) if e.code in (429, 503) else 2)
+            # transient (SEC 503 / rate limit): exponential backoff 5, 10, 20, 40 s
+            time.sleep(min(40, 5 * 2 ** attempt) if e.code in TRANSIENT else 2)
         except Exception:
             if attempt == tries - 1:
                 raise
-            time.sleep(2)
+            time.sleep(min(20, 2 * 2 ** attempt))
     raise RuntimeError("unreachable")
 
 
@@ -433,6 +437,7 @@ def fetch_insiders(sec: Sectors, days: int = 10) -> dict:
     want = business_days(days)
     cutoff = (dt.date.today() - dt.timedelta(days=21)).isoformat()
     fetched, failed = 0, 0
+    skipped_days: list[str] = []
     for day in want:
         ds = day.strftime("%Y%m%d")
         if ds in done_days and day != dt.date.today():
@@ -444,7 +449,14 @@ def fetch_insiders(sec: Sectors, days: int = 10) -> dict:
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
                 continue  # holiday or not yet posted
-            raise
+            # still failing after retries (e.g. SEC 503): skip this day, keep the rest; retried next run
+            log(f"insiders: {day} index unavailable (HTTP {e.code}) after retries; skipped, will retry next run")
+            skipped_days.append(day.isoformat())
+            continue
+        except Exception as e:  # network timeout etc.
+            log(f"insiders: {day} index unavailable ({type(e).__name__}) after retries; skipped, will retry next run")
+            skipped_days.append(day.isoformat())
+            continue
         accs = {}
         for line in idx.splitlines():
             if line.startswith("4 ") or line.startswith("4/A "):
@@ -526,6 +538,8 @@ def fetch_insiders(sec: Sectors, days: int = 10) -> dict:
     if not cards:
         raise RuntimeError("no Form 4 code-P rows")
     log(f"insiders: {fetched} new Form 4s fetched ({failed} failed), {len(buys)} distinct code-P purchases since {since}, {len(cards)} shown")
+    if skipped_days:
+        log(f"insiders: WARNING daily index skipped for {', '.join(skipped_days)} (SEC unavailable); cached filings used, retried next run")
     return {"cards": cards, "as_of": max(c["public_date"] for c in cards),
             "summary": f"Top {len(cards)} open-market buys by dollar value, filed {since} to {max(c['public_date'] for c in cards)}.",
             "note": ""}
