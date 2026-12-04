@@ -77,3 +77,7 @@ least 1 million each. Exchange alerts require at least 10 million XRP in net
 declines with at least two tracked venues each down 1 million XRP. The Bitwise
 alert requires at least a 1 million XRP increase between reported holdings dates.
 Fund units, address balances, and publication dates are shown with source links.
+
+## Small-cap stock alerts
+
+Educational alerts for listed micro- and small-cap AI, robotics and autonomy companies: homepage section `#small-cap-alerts`, archive `small-cap-alerts.html`, public feed `data/small_cap_alerts/feed.json`. Alerts arrive only through the `small-cap-ingest` workflow (`repository_dispatch` `small_cap_alert`); the nightly build never rewrites them and `publish.sh` refuses to publish if the store fails `tools/small_cap/ingest.py verify`. Policy, producer, delivery, retry and setup are in `docs/small_cap_alerts.md`. Tests: `python3 -m pytest tools/test_small_cap.py`.

@@ -1,0 +1,57 @@
+name: small-cap-ingest
+
+# Accepts repository_dispatch events small_cap_alert (alert under client_payload.alert) and
+# small_cap_check (scanner run report under client_payload.report). Sending either event needs a
+# token with write access to this repository, so GitHub authenticates the sender.
+# Pages here is "Deploy from a branch" (main, /), which rebuilds on every push to main. The job
+# pushes the validated record, then waits until the live feed lists it. If the deployment fails it
+# asks Pages for a rebuild and fails the run with the reason. Re-run the workflow, or send the same
+# alert again, to retry. Both are idempotent.
+on:
+  repository_dispatch:
+    types: [small_cap_alert, small_cap_check]
+  workflow_dispatch:
+    inputs:
+      alert_id:
+        description: "Re-check deployment of an alert already in the feed (safe retry, creates nothing)"
+        required: true
+
+permissions:
+  contents: write
+  pages: write
+
+# One run per alert id. Different alerts run in parallel and reconcile through push retries.
+concurrency:
+  group: small-cap-ingest-${{ github.event.client_payload.alert.id || github.event.inputs.alert_id || github.event.action || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SMALL_CAP_GIT_NAME: github-actions[bot]
+      SMALL_CAP_GIT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate and store alert
+        id: alert
+        if: github.event_name == 'repository_dispatch' && github.event.action == 'small_cap_alert'
+        run: python tools/small_cap/ingest.py alert --event "$GITHUB_EVENT_PATH" --push
+
+      - name: Record scanner check
+        if: github.event_name == 'repository_dispatch' && github.event.action == 'small_cap_check'
+        run: python tools/small_cap/ingest.py check --event "$GITHUB_EVENT_PATH" --push
+
+      - name: Wait for the Pages deployment
+        if: steps.alert.outputs.result == 'added' || steps.alert.outputs.result == 'duplicate' || github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALERT_ID: ${{ steps.alert.outputs.alert_id || github.event.inputs.alert_id }}
+        run: python tools/small_cap/wait_live.py --alert-id "$ALERT_ID"

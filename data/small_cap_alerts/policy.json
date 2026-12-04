@@ -1,0 +1,280 @@
+{
+  "policy_version": 1,
+  "schema_version": 1,
+  "status": "provisional",
+  "status_note": "The existing alert monitor's thresholds were not accessible when this policy was written. Every value under thresholds is a provisional default. Replace them with the monitor's real numbers, bump policy_version, and clear the matching entry in values_to_supply.",
+  "site_base_url": "https://butlerwake-alt.github.io/sift/",
+  "values_to_supply": [
+    "thresholds.market_cap_usd.max",
+    "thresholds.market_cap_usd.micro_max",
+    "thresholds.already_moved_pct",
+    "thresholds.min_avg_daily_dollar_volume_usd",
+    "thresholds.runway_warning_months",
+    "thresholds.max_evidence_age_days",
+    "thresholds.min_check_commit_interval_minutes"
+  ],
+  "thresholds": {
+    "market_cap_usd": {
+      "min": 10000000,
+      "micro_max": 300000000,
+      "max": 2000000000
+    },
+    "already_moved_pct": 15,
+    "min_avg_daily_dollar_volume_usd": 250000,
+    "runway_warning_months": 12,
+    "max_evidence_age_days": 7,
+    "max_future_skew_minutes": 5,
+    "min_check_commit_interval_minutes": 60,
+    "require_verified_market_cap": true
+  },
+  "exchanges": [
+    "NASDAQ",
+    "NYSE",
+    "NYSE American"
+  ],
+  "sectors": [
+    {
+      "id": "ai_software",
+      "label": "AI software and services"
+    },
+    {
+      "id": "ai_infrastructure",
+      "label": "AI infrastructure and chips"
+    },
+    {
+      "id": "robotics",
+      "label": "Robotics"
+    },
+    {
+      "id": "autonomy_drones",
+      "label": "Autonomy, vehicles and drones"
+    },
+    {
+      "id": "sensors_vision",
+      "label": "Sensors, lidar and machine vision"
+    },
+    {
+      "id": "industrial_automation",
+      "label": "Industrial automation"
+    },
+    {
+      "id": "defense_tech",
+      "label": "Defense technology"
+    },
+    {
+      "id": "other_technology",
+      "label": "Other technology"
+    }
+  ],
+  "alert_types": [
+    {
+      "id": "new_catalyst",
+      "label": "New Catalyst"
+    },
+    {
+      "id": "follow_up",
+      "label": "Follow-up"
+    },
+    {
+      "id": "risk_update",
+      "label": "Risk Update"
+    }
+  ],
+  "timing_labels": {
+    "early": "Early alert",
+    "update": "Update: already moved",
+    "unconfirmed": "Timing unconfirmed"
+  },
+  "evidence_types": [
+    {
+      "id": "paid_deployment",
+      "label": "Pilot became a paid deployment",
+      "commitment": "binding",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "order_expansion",
+      "label": "Customer expanded an order",
+      "commitment": "binding",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "contract_award",
+      "label": "Contract award",
+      "commitment": "binding",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "signed_contract",
+      "label": "Signed contract",
+      "commitment": "binding",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "production_milestone",
+      "label": "Disclosed production milestone",
+      "commitment": "milestone",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "pilot",
+      "label": "Pilot or trial",
+      "commitment": "pilot",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "nonbinding_agreement",
+      "label": "Nonbinding agreement or LOI",
+      "commitment": "nonbinding",
+      "alert_types": [
+        "new_catalyst",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "management_target",
+      "label": "Management target or guidance",
+      "commitment": "target",
+      "alert_types": [
+        "follow_up",
+        "risk_update"
+      ]
+    },
+    {
+      "id": "risk_disclosure",
+      "label": "Financing or risk disclosure",
+      "commitment": "risk",
+      "alert_types": [
+        "risk_update"
+      ]
+    }
+  ],
+  "commitment_labels": {
+    "binding": "Signed or binding commitment",
+    "milestone": "Disclosed milestone, not a contract",
+    "pilot": "Pilot, not a contract",
+    "nonbinding": "Nonbinding, not a contract",
+    "target": "Management target, not a contract",
+    "risk": "Risk disclosure"
+  },
+  "evidence": {
+    "kinds": [
+      {
+        "id": "sec_filing",
+        "label": "SEC filing",
+        "primary": true
+      },
+      {
+        "id": "company_ir",
+        "label": "Company investor relations",
+        "primary": true
+      },
+      {
+        "id": "customer_release",
+        "label": "Customer release",
+        "primary": true
+      },
+      {
+        "id": "government_release",
+        "label": "Government release",
+        "primary": true
+      },
+      {
+        "id": "other_public",
+        "label": "Other public record",
+        "primary": false
+      }
+    ],
+    "government_host_suffixes": [
+      ".gov",
+      ".mil",
+      ".gov.uk",
+      ".gov.au",
+      ".gc.ca",
+      ".europa.eu"
+    ],
+    "sec_hosts": [
+      "sec.gov",
+      "www.sec.gov"
+    ],
+    "blocked_hosts": [
+      "x.com",
+      "twitter.com",
+      "t.co",
+      "reddit.com",
+      "stocktwits.com",
+      "facebook.com",
+      "instagram.com",
+      "tiktok.com",
+      "discord.com",
+      "discord.gg",
+      "t.me",
+      "telegram.org",
+      "telegram.me",
+      "threads.net",
+      "bsky.app",
+      "linkedin.com",
+      "youtube.com",
+      "youtu.be",
+      "medium.com",
+      "substack.com"
+    ],
+    "reserved_host_suffixes": [
+      ".example",
+      ".test",
+      ".invalid",
+      ".localhost",
+      ".local",
+      ".internal",
+      ".lan",
+      ".home.arpa"
+    ],
+    "reserved_hosts": [
+      "example.com",
+      "example.net",
+      "example.org",
+      "localhost"
+    ]
+  },
+  "limits": {
+    "headline": 140,
+    "company": 80,
+    "paragraph": 700,
+    "list_item": 300,
+    "list_items_max": 6,
+    "label": 120,
+    "url": 500,
+    "evidence_max": 8
+  },
+  "forbidden_copy_patterns": [
+    "\\b(you should|you must|you need to|i('m| am)|we('re| are)|i'll|we'll)\\s+(buy|sell|buying|selling|go long|go short|accumulate|load up)\\b",
+    "\\b(buy|sell|short|accumulate)\\s+(now|here|today|this stock|it now|the dip|before|calls|puts)\\b",
+    "\\b(buy|accumulate)\\s+(more\\s+)?shares\\b",
+    "\\b(price target|target price)\\b",
+    "\\b\\d+(\\.\\d+)?\\s?(x|\\u00d7)\\s*(return|returns|gain|gains|upside|potential|bagger|your money)\\b",
+    "\\b\\d+\\s?-?bagger\\b",
+    "\\b(could|can|will|to)\\s+(double|triple|quadruple|10x|100x)\\b",
+    "\\b(to the moon|moonshot|guaranteed|can'?t lose|sure thing|risk[- ]free|easy money|free money)\\b",
+    "\\b(my|our)\\s+(position|positions|holdings|portfolio|shares|bag|account)\\b",
+    "\\b(i|we)\\s+(own|hold|bought|sold|am long|are long|am short|are short)\\b",
+    "\\b(in|from)\\s+(the|our|my)\\s+(chat|group chat|discord|telegram|dm|dms)\\b"
+  ]
+}
