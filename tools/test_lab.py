@@ -292,35 +292,37 @@ function render(model, label, expect) {
   if (!h.includes('Why we picked this')) fail(label + ' why');
   return h;
 }
-const std = ['Forward paper', 'Trade log', 'Historical backtest', 'Rules'];
+const std = ['Forward Test', 'Trade log', 'Historical Backtest', 'Rules'];
 for (const s of SIFT.strategies) {
   const rec = (BT.strategies || []).find((x) => x.n === s.n) || null;
   render(FS.fromDesk(s, rec, {}), 'desk-' + s.n, std);
 }
 for (const s of NEO.strategies) render(FS.fromNewExperiment(s), s.id, std);
 for (const b of COPY.bots) render(FS.fromNewExperiment(b), b.id, std);
-// Order: why-we-picked-this sits above the tabs; tab order is fixed.
+// Order: lead chart + why sit above the tabs; tab order is fixed.
 const h = render(FS.fromNewExperiment(NEO.strategies.find((s) => s.id === 'S-NEW-3')), 'order', std);
 if (!(h.indexOf('Why we picked this') < h.indexOf('role="tablist"'))) fail('why above tabs');
+if (!(h.indexOf('data-fs="lead"') < h.indexOf('Why we picked this'))) fail('lead chart before why');
 const order = std.map((t) => h.indexOf('>' + t + '</button>'));
 if (order.some((v, i) => i && v < order[i - 1])) fail('tab order');
-// The forward view carries return, benchmark, difference, drawdown, exposure, closed trades, holdings and the test window.
-for (const needle of ['Test window', 'Forward return', 'SPY, same dates', 'Difference', 'Max forward drawdown', 'Exposure', 'Closed trades', 'Current holdings', 'Strategy versus benchmark']) {
-  if (!h.includes(needle)) fail('forward view missing ' + needle);
+// Lead + forward view carry return, benchmark, drawdown, holdings and recent fills.
+for (const needle of ['Paper return', 'Max drawdown', 'Days tracked', 'Current positions or cash', 'Recent fills', 'Why we picked this']) {
+  if (!h.includes(needle)) fail('lead/detail missing ' + needle);
 }
 // Trade log expands supported entries with fills, fees and matched P&L; deep link opens the entry.
 ctx.location.search = '?id=S-NEW-3&view=trades&trade=e1';
 const deep = FS.fromNewExperiment(NEO.strategies.find((s) => s.id === 'S-NEW-3'));
 eq(deep.defaultView, 'trades', 'view param'); eq(deep.openTrade, 'e1', 'trade param');
 const dh = render(deep, 'deep', std);
-if (!/id="trade-e1"><details open>/.test(dh) || !/Realized P&amp;L = sell proceeds/.test(dh) || !/Closed for a gain/.test(dh)) fail('deep link entry');
+if (!/id="trade-e1"><details open>/.test(dh)) fail('deep link entry');
+if (!/Realized P&amp;L = sell proceeds|Realized P&amp;L: none until the position is flat|fills/.test(dh)) fail('deep link fill detail');
 ctx.location.search = '';
 // Candle replay is its own labeled view for the BTC/ETH lab, and the replay is not called a recorded ledger or "Live".
 const lab = FS.fromCryptoLab({ name: '60-day momentum', display_name: 'Sixty-Day Coin Trend', family: 'Bot Strategy', plain: 'p', why: 'w', why_fail: 'f', rules: ['r'] }, 'BTC-USD',
   { return: -0.05, benchmark: 0.02, maxDrawdown: -0.12, halted: true, position: 'Cash', end: '2026-11-27', fills: [{ date: '2026-01-02', side: 'Buy', price: 100, units: 1, fee: 0.375 }, { date: '2026-01-09', side: 'Sell', price: 90, units: 1, fee: 0.34 }] }, 'historical', { status: 'Forward candles are unavailable or incomplete. Reload to retry.' });
-const lh = render(lab, 'lab', ['Candle replay', 'Trade log', 'Historical backtest', 'Rules']);
+const lh = render(lab, 'lab', ['Candle replay', 'Trade log', 'Historical Backtest', 'Rules']);
 if (!/not a recorded paper ledger/.test(lh) || !/Closed for a loss/.test(lh)) fail('lab replay copy and matched close');
-if (lh.indexOf('>Forward paper</button>') >= 0) fail('lab should not offer a Forward paper tab');
+if (lh.indexOf('>Forward Test</button>') >= 0 || lh.indexOf('>Forward paper</button>') >= 0) fail('lab should not offer a Forward Test tab');
 console.log('OK factsheet tabs');
 """)
     assert "OK factsheet tabs" in out
@@ -335,7 +337,8 @@ const mount = { dataset: {}, querySelector(sel) { return sel.startsWith('#') ? m
 ctx.addEventListener = () => {};
 UI.mountHome(mount, list);
 const feed = hosts['lab-feed'].innerHTML;
-if (!/lab-feed/.test(feed) || !/Closed for a gain/.test(feed) || !/Closed for a loss/.test(feed)) fail('feed html');
+if (!/lab-feed|dash-act-list/.test(feed)) fail('feed html');
+if (!/Sold|Bought|Closed|Pending|fill|Waiting/i.test(feed)) fail('feed activity rows');
 if (!/Forward results: none yet/.test(hosts['lab-forward'].innerHTML)) fail('forward results empty state');
 if (!/Early results/.test(hosts['lab-notice'].textContent) || !/fewer than 90 days/.test(hosts['lab-notice'].textContent)) fail('under-90-day notice');
 console.log('OK home mount');

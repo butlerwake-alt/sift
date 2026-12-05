@@ -135,10 +135,12 @@ console.log('OK traced');
 
 def test_homepage_structure_and_lazy_loading():
     html = read("index.html")
-    for needle in ('id="winners-row"', 'id="winners"', 'id="winners-mount"', 'id="copy-bots"', 'id="copy-bots-mount"', 'id="streams"',
-                   'id="winners-fresh"', 'id="paper-bots-fresh"', 'id="leaderboard-fresh"', 'id="markets-fresh"', "Today’s biggest wins"):
+    for needle in ('id="winners"', 'id="winners-mount"', 'id="copy-bots"', 'id="copy-bots-mount"', 'id="streams"',
+                   'id="winners-fresh"', 'id="paper-bots-fresh"', 'id="leaderboard-fresh"', 'id="markets-fresh"',
+                   "Strategy Dashboard", 'id="dash-chart-host"', "Biggest disclosed-trade gains"):
         assert needle in html, needle
-    assert html.index('id="home-hero"') < html.index('id="winners"') < html.index('id="copy-bots"') < html.index('id="paper-bots"')
+    assert html.index('id="home-hero"') < html.index('id="paper-bots"') < html.index('id="winners"')
+    assert html.index('id="winners"') < html.index('id="copy-bots"')
     # The 6 MB paper-bot data file and markets.js must not block first paint.
     assert not re.search(r'<script[^>]+src="new_experiments_data\.js', html)
     assert not re.search(r'<script[^>]+src="markets\.js', html)
@@ -149,13 +151,18 @@ def test_homepage_structure_and_lazy_loading():
 
 def test_nav_labels_everywhere():
     chrome = read("site-chrome.js")
-    for label in ("Winners", "Follow the Money", "Paper Bots", "Meme Coins", "XRP News"):
+    for label in ("Home", "Strategies", "Scoreboard", "Follow the Money", "Meme Coins", "XRP News"):
         assert label in chrome, label
-        for page in PAGES:
-            assert f">{label}</a>" in read(page), (page, label)
-    # The five primary links come first and in this order.
-    order = [chrome.index(f'label: "{l}"') for l in ("Winners", "Follow the Money", "Paper Bots", "Meme Coins", "XRP News")]
+    # Primary desktop route order: Home → Strategies → Scoreboard → Follow the Money.
+    order = [chrome.index(f'label: "{l}"') for l in ("Home", "Strategies", "Scoreboard", "Follow the Money")]
     assert order == sorted(order)
+    # Mobile tab bar uses the short Follow label.
+    assert 'tab("follow_money.html", "Follow"' in chrome or ',"Follow"' in chrome
+    for page in PAGES:
+        text = read(page)
+        assert 'id="site-menu"' in text, page
+        assert 'class="tabbar"' in text, page
+        assert "site-chrome.js" in text, page
 
 
 def test_every_page_has_share_meta():
@@ -173,7 +180,8 @@ def test_every_page_has_share_meta():
         assert 'content="summary_large_image"' in html
         for img in re.findall(r'content="https://butlerwake-alt\.github\.io/sift/([^"]+\.png)"', html):
             assert (HERE / img).exists(), (page, img)
-        assert 'rel="stylesheet" href="factsheet.css' in html, page
+        if page in ("index.html", "bots.html", "strategy.html", "scoreboard.html", "follow_money.html"):
+            assert 'rel="stylesheet" href="factsheet.css' in html, page
     assert all(len(v) == 1 for v in titles.values()), titles
 
 

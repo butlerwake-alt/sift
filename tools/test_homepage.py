@@ -17,19 +17,28 @@ def read(name: str) -> str:
 def test_homepage_structure():
     html = read("index.html")
     assert 'id="home-hero"' in html or "desk-hero" in html
+    assert "Strategy Dashboard" in html
     assert "Paper only" in html or "paper only" in html.lower() or "Paper trading, not financial advice" in html
     assert "$10,000" in html
-    # One Paper Strategy Lab replaces "Paper Bots Now" and the leaderboard preview.
+    # Strategy dashboard overview replaces the old wins hero + lab tabs as the lead.
     assert 'id="paper-bots"' in html
-    assert "Paper Strategy Lab" in html
+    assert "Today’s biggest wins" not in html and "Today's biggest wins" not in html
     assert "Paper Bots Now" not in html
     assert "Leaderboard preview" not in html
     assert 'id="lb-tabs"' not in html and 'id="leaderboard-mount"' not in html
-    # Old bookmarks keep working: #leaderboard stays as an anchor inside the lab.
+    assert 'id="dash-chart-host"' in html
+    assert 'id="dash-metrics"' in html
+    assert 'id="dash-strat-select"' in html
+    assert "Explore strategies" in html
+    assert "Open scoreboard" in html
+    # Old bookmarks keep working: #leaderboard and #winners stay as anchors.
     assert 'id="leaderboard"' in html
+    assert 'id="winners"' in html
     assert html.index('id="paper-bots"') < html.index('id="leaderboard"') < html.index('id="markets"')
+    assert html.index('id="paper-bots"') < html.index('id="winners"')
     for needle in ('id="lab-feed"', 'id="lab-cards"', 'id="lab-forward"', 'id="lab-notice"', 'data-lab-tab="activity"', 'data-lab-tab="strategies"',
-                   "Latest paper activity", "Strategies we’re testing", 'data-lab-filter="stocks"', 'data-lab-filter="crypto"', "Stocks &amp; ETFs"):
+                   "Latest paper activity", 'data-lab-filter="stocks"', 'data-lab-filter="crypto"', "Stocks &amp; ETFs",
+                   'id="dash-strat-preview"', 'id="small-cap-alerts"', "Biggest disclosed-trade gains"):
         assert needle in html, needle
     assert 'role="tablist"' in html and 'role="tabpanel"' in html
     assert 'id="markets"' in html
@@ -53,9 +62,9 @@ def test_homepage_structure():
     assert html.index('id="markets"') < html.index('id="more-desk"')
     assert html.index('id="method-links"') < html.index('id="more-desk"')
     assert "Latest Changes" in html or "updates.html" in html
-    # Hero strategy slot is "Paper strategy to watch", not "Best paper bot".
     ui = read("lab-ui.js")
-    assert "Paper strategy to watch" in ui
+    assert "mountDashboard" in ui
+    assert "activityCompactHtml" in ui
     assert "Best paper bot" not in read("home.js") and "Best paper bot" not in ui
     css = read("styles.css")
     assert "overflow-x: visible" in css
@@ -66,6 +75,8 @@ def test_homepage_structure():
     assert re.search(r"\.lb-table \.col-spark\s*\{[^}]*min-width", css, re.S)
     assert "home-desk-strip" in css
     assert "dd-hist" in css
+    lab_css = read("lab.css")
+    assert "dash-grid" in lab_css and "dash-act-list" in lab_css
 
 
 def test_methodology_and_disclaimer():
@@ -88,14 +99,15 @@ def test_methodology_and_disclaimer():
 def test_nav_chrome_primary_and_more():
     chrome = read("site-chrome.js")
     assert "normalizeSiteNav" in chrome
-    assert "Paper Bots" in chrome
     assert "Scoreboard" in chrome
     assert "Meme Coins" in chrome
     assert "Follow the Money" in chrome
     assert "methodology.html" in chrome
     assert "disclaimer.html" in chrome
     assert "normalizeTabbar" in chrome
-    assert "Home" in chrome and "Strategies" in chrome and "Bots" in chrome and "Score" in chrome and "More" in chrome
+    assert "Home" in chrome and "Strategies" in chrome and "Scoreboard" in chrome and "Follow" in chrome and "More" in chrome
+    assert 'tab("index.html", "Home"' in chrome or 'tab("index.html", "Home",' in chrome
+    assert "bots.html" in chrome and "scoreboard.html" in chrome
 
 
 def test_leaderboard_js_rules():
