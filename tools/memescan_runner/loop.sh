@@ -23,9 +23,13 @@ while true; do
   else
     loop_log "loop: run exited $rc"
   fi
+  # The box VM is suspended when idle (e.g. 2026-12-04 23:59 -> 01:50): a single long `sleep` only
+  # counts awake time, so it would resume late. Poll the WALL clock in short steps instead, so the
+  # next run starts within ~20s of the box waking if its interval has already passed.
+  loop_log "loop: next run due $(date -d "@$((start + INTERVAL))" '+%H:%M:%S')"
+  while (( $(date +%s) < start + INTERVAL )); do sleep 20; done
   now=$(date +%s)
-  slept=$(( INTERVAL - (now - start) ))
-  if (( slept < 30 )); then slept=30; fi
-  loop_log "loop: sleeping ${slept}s"
-  sleep "$slept"
+  if (( now - start > INTERVAL + 120 )); then
+    loop_log "loop: WARNING: box was paused/suspended; $((now - start - INTERVAL))s late, running now"
+  fi
 done
