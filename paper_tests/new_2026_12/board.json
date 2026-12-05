@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T17:37:51.136083-05:00",
+  "generated_at": "2026-12-05T18:52:02.741779-05:00",
   "experiment_label": "New experiment, started November 28, 2026",
   "forward_start": "2026-11-28",
   "viral_note": "Viral-prompt check: these are not winners",
@@ -211082,8 +211082,8 @@
       "days_running": 3,
       "equity": 10000.0,
       "return": 0.0,
-      "benchmark_equity": 12721.64,
-      "benchmark_return": 0.27216399999999985,
+      "benchmark_equity": 12851.92,
+      "benchmark_return": 0.2851920000000001,
       "benchmark_key": "benchmark_short_hold",
       "beat_benchmark": false,
       "max_drawdown": 0.0,
@@ -212838,7 +212838,7 @@
         "cooldown_until": 0,
         "kill": false,
         "dead": false,
-        "last_bar_t": 1796504400000,
+        "last_bar_t": 1796508000000,
         "start_bar_t": 1796212800000,
         "adds": 0,
         "covers": 0,
@@ -212848,18 +212848,18 @@
         "realized": 0.0,
         "bench_q": 0.16670000666800028,
         "bench_p0": 59988.0,
-        "bench_cash": 10002.592518632911,
+        "bench_cash": 10002.681903176486,
         "start_equity_ts": "2026-12-02T13:00+00:00",
         "start_price": 60000.0,
         "as_of": "2026-12-05",
         "experiment_label": "New experiment, started December 2, 2026",
         "exposure": 0.0,
         "last_signal": "cash",
-        "last_price": 43677.0,
+        "last_price": 42896.0,
         "short_btc": 0.0,
         "avg_entry": 0.0,
         "equity": 10000.0,
-        "benchmark_equity": 12721.64,
+        "benchmark_equity": 12851.92,
         "n_trades": 0,
         "last_decision": {
           "holding": [
@@ -212872,7 +212872,7 @@
           "cooldown_until": null,
           "note": "Short-only paper book; fills at hourly close; costs and funding modeled."
         },
-        "last_bar_close_utc": "2026-12-05T22:00+00:00"
+        "last_bar_close_utc": "2026-12-05T23:00+00:00"
       }
     },
     {
@@ -408928,6 +408928,423 @@
           ],
           "cash": 10000.0,
           "note": "No signal; in cash. Red weekly streak is 8 as of the week ending 2026-11-29 (already past the 7th candle, so no new entry until a green week resets the count)."
+        }
+      }
+    },
+    {
+      "id": "MS-X1",
+      "name": "Memecoin Exit Variant: 40% Trail, 3-Hour Dead Money, Liquidity Pull",
+      "display_name": "Memecoin Exit Variant",
+      "category": "Memecoin Bot Strategy",
+      "family": "Memecoin Bot Strategy",
+      "experiment_label": "New experiment, started December 5, 2026",
+      "source": "https://x.com/savipww/status/2129160859343839409",
+      "why": "A public 18-page Grok Bot trading-desk X post (https://x.com/savipww/status/2129160859343839409) changed three exit numbers from the plan memescan already paper-tests: a 40% trail, a 3-hour dead-money cutoff and a sell when liquidity is pulled. We would rather measure those numbers on SIFT's own paper entries than take a one-night chart on trust. Numbers copied from a public 18-page X post by @savipww (pages 1 and 11); not endorsed by the author. The post's profit claims, signup link, fomo login, live trading and perps are not used.",
+      "why_fail": "Historical replay, 160 cards (2026-11-25 to 2026-12-04): MS-X1 -$5,499 (-55.0% of the book, max drawdown -55.9%, win rate 12%) versus the current grade plan -$5,028 (-50.3%, max drawdown -51.2%) on the same entries; 39 cards differ and the change is -$471 in total. The liquidity-pull exit could not fire in the replay (32 of 3780 saved prints carry liquidity). Forward: 0 completed trades so far (30 needed). Label: research-only (0 forward trades so far, 30 needed; historical replay cannot make it eligible). Small, correlated, short sample; saved prints about every 15 minutes, not ticks; memecoin paper results only, never a signal.",
+      "rules": [
+        "MS-X1 changes exactly three exits: (1) trail the remainder 40% from the peak after the +100% sell-half (baseline 35%); (2) dead money at 3 hours: not at +100% and still under +5% on a print at or after 3h means sell the rest (baseline 45 minutes); (3) liquidity pulled: a print whose liquidity is 20% or less of the previous recorded liquidity (a drop of 80% or more; 0 counts; previous value at most 2h old) sells everything left at that print's price.",
+        "Unchanged: the 25% stop, sell half at 2x, costs, fills. A missing liquidity value switches rule (3) off for that print; nothing is inferred.",
+        "Liquidity limit: snapshots saved before Dec 5, 2026 carry no liquidity, so rule (3) cannot fire in the historical replay and counts only in the forward set.",
+        "Entries: the same memescan paper cards the current grade plan uses (every card in memescan/data/cards.jsonl, entry at the card's t0 price). No coin is added, dropped or filtered. This does not touch or copy the shadow filter.",
+        "Baseline = the current memescan grade plan: stop 25% below entry, sell half at +100%, trail the rest 35% from the peak, sell the rest if still under +5% at 45 minutes, otherwise at the 24h print. Costs 1.5% slippage + 0.25% fee per side. Prints through a level fill at the print.",
+        "Ticket: $100 per full-size trade on a notional $10,000 book (1%); no cash limit modeled. Equity = $10,000 + realized trade P&L by UTC exit date. Max drawdown is the worst peak-to-trough of that curve.",
+        "Two sets: HISTORICAL REPLAY (cards opened before 2026-12-06 00:00 UTC; descriptive only because baseline outcomes were already visible) and FORWARD (cards opened from 2026-12-06 00:00 UTC, scored once the 24h path is complete). Only the forward set counts.",
+        "Status stays research-only until the FORWARD set has at least 30 completed trades, max drawdown no better than -10% of the book, and net P&L above 0. The historical replay can never make it eligible.",
+        "Paper only: no keys, wallets, sessions, orders or leverage; no vol-sizing or vol-brake. Free public data only. Rules frozen by sha256 10e9d5eca889ce1caa9a49b40d9c03b434437f4e47753de58a34223e437888d9 before any scoring (MS-PREREG/PREREGISTRATION.md)."
+      ],
+      "claims_vs_reality": null,
+      "note": "Research-only under SIFT's 10% drawdown rule. Small, correlated, short sample; saved prints about every 15 minutes, not ticks; memecoin paper results only, never a signal. Numbers copied from a public 18-page X post by @savipww (pages 1 and 11); not endorsed by the author. The post's profit claims, signup link, fomo login, live trading and perps are not used.",
+      "badge": "New experiment",
+      "viral_claim_check": false,
+      "viral_prompt_check": false,
+      "forward_start": "2026-12-06",
+      "as_of": "2026-12-06",
+      "days_running": 0,
+      "equity": 10000.0,
+      "return": 0.0,
+      "benchmark_equity": 10000.0,
+      "benchmark_return": 0.0,
+      "benchmark_key": "benchmark_baseline",
+      "beat_benchmark": false,
+      "max_drawdown": 0.0,
+      "over_10pct_dd": true,
+      "forward_trades": 0,
+      "exposure": 0.0,
+      "status": "Awaiting first mark",
+      "last_signal": "none",
+      "latest_decision": {
+        "holding": [
+          "CASH"
+        ],
+        "cash": 10000.0,
+        "note": "Scored from memescan prints; 0 completed forward trades so far (30 needed). Status research-only: 0 forward trades so far, 30 needed; historical replay cannot make it eligible."
+      },
+      "last_data_update": "2026-12-06",
+      "data_failure": null,
+      "fills": [],
+      "idle_cash_income": 0.0,
+      "idle_cash_label": "Idle cash (USD, no T-bill on this rule)",
+      "backtest": {
+        "cagr": null,
+        "sharpe": null,
+        "deflated_sharpe": null,
+        "max_drawdown": -0.5590493962307448,
+        "trades": 160,
+        "fill_count": null,
+        "turnover": null,
+        "win_rate": 0.11875,
+        "average_trade": -34.368910242650784,
+        "time_in_market": null,
+        "exposure": null,
+        "over_10pct_dd": true,
+        "crash_periods": null,
+        "label": "Historical replay on existing memescan snapshots, not forward results",
+        "start": "2026-11-25",
+        "end": "2026-12-04",
+        "holdout_start": null,
+        "holdout_end": null,
+        "data_source": "memescan snapshots.jsonl (DexScreener prints, about 15 min apart); regime from Coinbase Exchange public hourly candles and alternative.me",
+        "awaiting_verified_historical_data": false,
+        "awaiting_reason": null,
+        "benchmark_gap": -0.0470542765842239,
+        "in_sample": null,
+        "out_of_sample": null,
+        "full_sample": null,
+        "equity_curve": [
+          {
+            "date": "2026-11-25",
+            "equity": 9900.29
+          },
+          {
+            "date": "2026-11-26",
+            "equity": 8537.97
+          },
+          {
+            "date": "2026-11-27",
+            "equity": 7716.14
+          },
+          {
+            "date": "2026-11-28",
+            "equity": 7083.6
+          },
+          {
+            "date": "2026-11-29",
+            "equity": 7216.24
+          },
+          {
+            "date": "2026-11-30",
+            "equity": 7273.05
+          },
+          {
+            "date": "2026-12-01",
+            "equity": 6801.17
+          },
+          {
+            "date": "2026-12-02",
+            "equity": 5904.39
+          },
+          {
+            "date": "2026-12-03",
+            "equity": 4963.46
+          },
+          {
+            "date": "2026-12-04",
+            "equity": 4561.99
+          },
+          {
+            "date": "2026-12-05",
+            "equity": 4500.97
+          }
+        ],
+        "benchmark_curve": [
+          {
+            "date": "2026-11-25",
+            "equity": 9878.81
+          },
+          {
+            "date": "2026-11-26",
+            "equity": 8686.91
+          },
+          {
+            "date": "2026-11-27",
+            "equity": 7809.18
+          },
+          {
+            "date": "2026-11-28",
+            "equity": 7439.66
+          },
+          {
+            "date": "2026-11-29",
+            "equity": 7374.36
+          },
+          {
+            "date": "2026-11-30",
+            "equity": 7431.17
+          },
+          {
+            "date": "2026-12-01",
+            "equity": 7004.85
+          },
+          {
+            "date": "2026-12-02",
+            "equity": 6251.02
+          },
+          {
+            "date": "2026-12-03",
+            "equity": 5503.85
+          },
+          {
+            "date": "2026-12-04",
+            "equity": 5032.53
+          },
+          {
+            "date": "2026-12-05",
+            "equity": 4971.52
+          }
+        ],
+        "benchmark_key": "benchmark_baseline",
+        "equity_source_path": "paper_tests/new_2026_12/MS-X1/equity_backtest.csv",
+        "equity_as_of": "2026-12-05",
+        "extra": {
+          "benchmark_baseline_total_return": -0.5028482872981886,
+          "benchmark_baseline_max_drawdown": -0.5119951196465209,
+          "benchmark_gap": -0.0470542765842239
+        }
+      },
+      "equity_curve": [
+        {
+          "date": "2026-12-06",
+          "equity": 10000.0
+        }
+      ],
+      "state": {
+        "id": "MS-X1",
+        "cash": 10000.0,
+        "positions": {},
+        "as_of": "2026-12-06",
+        "experiment_label": "New experiment, started December 5, 2026",
+        "last_signal": "none",
+        "exposure": 0.0,
+        "pending_buys": [],
+        "pending_sells": {},
+        "idle_cash_income": 0.0,
+        "status": "Awaiting first mark",
+        "forward_trades": 0,
+        "last_decision": {
+          "holding": [
+            "CASH"
+          ],
+          "cash": 10000.0,
+          "note": "Scored from memescan prints; 0 completed forward trades so far (30 needed). Status research-only: 0 forward trades so far, 30 needed; historical replay cannot make it eligible."
+        }
+      }
+    },
+    {
+      "id": "MS-R1",
+      "name": "Memecoin Red-Market Overlay: Half Size, One Open",
+      "display_name": "Memecoin Red-Market Overlay",
+      "category": "Memecoin Bot Strategy",
+      "family": "Memecoin Bot Strategy",
+      "experiment_label": "New experiment, started December 5, 2026",
+      "source": "https://x.com/savipww/status/2129160859343839409",
+      "why": "The same public 18-page X post (https://x.com/savipww/status/2129160859343839409) halves size and allows one open position when BTC or SOL is falling or Fear & Greed is low. It is a no-leverage risk rule SIFT did not test yet, so we apply it to the same memescan paper entries and compare against the current grade plan. Numbers copied from a public 18-page X post by @savipww (pages 1 and 11); not endorsed by the author. The post's profit claims, signup link, fomo login, live trading and perps are not used.",
+      "why_fail": "Historical replay, 160 cards: Fear & Greed was 19 or lower all period, so every entry was RED; the overlay took 35 trades at half size and skipped 125 (-$939, -9.4% of the book, max drawdown -9.4%) versus the current grade plan -$5,028 (-50.3%, max drawdown -51.2%). It mostly loses less by trading less: median trade -71.0% versus -33.7% for the baseline, and the skipped entries made -$3,151 under the baseline. Price-triggers-only view: RED on 8 of 160 cards, -$4,783, max drawdown -48.7%. Forward: 0 completed trades so far (30 needed). Label: research-only (0 forward trades so far, 30 needed; historical replay cannot make it eligible). Quiet mode is not implemented. Small, correlated, short sample; saved prints about every 15 minutes, not ticks; memecoin paper results only, never a signal.",
+      "rules": [
+        "MS-R1 keeps the baseline entries and exits and changes only size and a cap. At each card's t0 the market is RED if BTC 1h <= -2.5%, SOL 1h <= -4%, BTC or SOL 4h <= -7%, or Fear & Greed <= 20. Only candles already closed before t0 are used (Coinbase Exchange public BTC-USD / SOL-USD hourly; alternative.me daily Fear & Greed).",
+        "In RED: half-size ticket ($50) and the entry is skipped if any overlay trade is still open. Not RED: full ticket ($100), no cap. Missing regime data counts as RED. Skipped entries are listed in the results with what the baseline made on them.",
+        "Secondary view (shown, not the headline): the same overlay without the Fear & Greed trigger, because Fear & Greed has been 19 or lower every day since Nov 22, 2026 and marks every historical entry RED by itself.",
+        "Quiet mode (fewer than 15 graduations an hour: max 1 open) is NOT IMPLEMENTED: memescan does not record hourly pump.fun graduations, and no proxy is invented.",
+        "Entries: the same memescan paper cards the current grade plan uses (every card in memescan/data/cards.jsonl, entry at the card's t0 price). No coin is added, dropped or filtered. This does not touch or copy the shadow filter.",
+        "Baseline = the current memescan grade plan: stop 25% below entry, sell half at +100%, trail the rest 35% from the peak, sell the rest if still under +5% at 45 minutes, otherwise at the 24h print. Costs 1.5% slippage + 0.25% fee per side. Prints through a level fill at the print.",
+        "Ticket: $100 per full-size trade on a notional $10,000 book (1%); no cash limit modeled. Equity = $10,000 + realized trade P&L by UTC exit date. Max drawdown is the worst peak-to-trough of that curve.",
+        "Two sets: HISTORICAL REPLAY (cards opened before 2026-12-06 00:00 UTC; descriptive only because baseline outcomes were already visible) and FORWARD (cards opened from 2026-12-06 00:00 UTC, scored once the 24h path is complete). Only the forward set counts.",
+        "Status stays research-only until the FORWARD set has at least 30 completed trades, max drawdown no better than -10% of the book, and net P&L above 0. The historical replay can never make it eligible.",
+        "Paper only: no keys, wallets, sessions, orders or leverage; no vol-sizing or vol-brake. Free public data only. Rules frozen by sha256 10e9d5eca889ce1caa9a49b40d9c03b434437f4e47753de58a34223e437888d9 before any scoring (MS-PREREG/PREREGISTRATION.md)."
+      ],
+      "claims_vs_reality": null,
+      "note": "Research-only under SIFT's 10% drawdown rule. Small, correlated, short sample; saved prints about every 15 minutes, not ticks; memecoin paper results only, never a signal. Numbers copied from a public 18-page X post by @savipww (pages 1 and 11); not endorsed by the author. The post's profit claims, signup link, fomo login, live trading and perps are not used.",
+      "badge": "New experiment",
+      "viral_claim_check": false,
+      "viral_prompt_check": false,
+      "forward_start": "2026-12-06",
+      "as_of": "2026-12-06",
+      "days_running": 0,
+      "equity": 10000.0,
+      "return": 0.0,
+      "benchmark_equity": 10000.0,
+      "benchmark_return": 0.0,
+      "benchmark_key": "benchmark_baseline",
+      "beat_benchmark": false,
+      "max_drawdown": 0.0,
+      "over_10pct_dd": false,
+      "forward_trades": 0,
+      "exposure": 0.0,
+      "status": "Awaiting first mark",
+      "last_signal": "none",
+      "latest_decision": {
+        "holding": [
+          "CASH"
+        ],
+        "cash": 10000.0,
+        "note": "Scored from memescan prints; 0 completed forward trades so far (30 needed). Status research-only: 0 forward trades so far, 30 needed; historical replay cannot make it eligible."
+      },
+      "last_data_update": "2026-12-06",
+      "data_failure": null,
+      "fills": [],
+      "idle_cash_income": 0.0,
+      "idle_cash_label": "Idle cash (USD, no T-bill on this rule)",
+      "backtest": {
+        "cagr": null,
+        "sharpe": null,
+        "deflated_sharpe": null,
+        "max_drawdown": -0.09388448040992003,
+        "trades": 35,
+        "fill_count": null,
+        "turnover": null,
+        "win_rate": 0.05714285714285714,
+        "average_trade": -26.824137259977018,
+        "time_in_market": null,
+        "exposure": null,
+        "over_10pct_dd": false,
+        "crash_periods": null,
+        "label": "Historical replay on existing memescan snapshots, not forward results",
+        "start": "2026-11-25",
+        "end": "2026-12-04",
+        "holdout_start": null,
+        "holdout_end": null,
+        "data_source": "memescan snapshots.jsonl (DexScreener prints, about 15 min apart); regime from Coinbase Exchange public hourly candles and alternative.me",
+        "awaiting_verified_historical_data": false,
+        "awaiting_reason": null,
+        "benchmark_gap": 0.40896380688826905,
+        "in_sample": null,
+        "out_of_sample": null,
+        "full_sample": null,
+        "equity_curve": [
+          {
+            "date": "2026-11-25",
+            "equity": 9991.9
+          },
+          {
+            "date": "2026-11-26",
+            "equity": 9819.02
+          },
+          {
+            "date": "2026-11-27",
+            "equity": 9620.96
+          },
+          {
+            "date": "2026-11-28",
+            "equity": 9521.43
+          },
+          {
+            "date": "2026-11-29",
+            "equity": 9563.62
+          },
+          {
+            "date": "2026-11-30",
+            "equity": 9548.57
+          },
+          {
+            "date": "2026-12-01",
+            "equity": 9424.69
+          },
+          {
+            "date": "2026-12-02",
+            "equity": 9339.37
+          },
+          {
+            "date": "2026-12-03",
+            "equity": 9138.29
+          },
+          {
+            "date": "2026-12-04",
+            "equity": 9084.79
+          },
+          {
+            "date": "2026-12-05",
+            "equity": 9061.16
+          }
+        ],
+        "benchmark_curve": [
+          {
+            "date": "2026-11-25",
+            "equity": 9878.81
+          },
+          {
+            "date": "2026-11-26",
+            "equity": 8686.91
+          },
+          {
+            "date": "2026-11-27",
+            "equity": 7809.18
+          },
+          {
+            "date": "2026-11-28",
+            "equity": 7439.66
+          },
+          {
+            "date": "2026-11-29",
+            "equity": 7374.36
+          },
+          {
+            "date": "2026-11-30",
+            "equity": 7431.17
+          },
+          {
+            "date": "2026-12-01",
+            "equity": 7004.85
+          },
+          {
+            "date": "2026-12-02",
+            "equity": 6251.02
+          },
+          {
+            "date": "2026-12-03",
+            "equity": 5503.85
+          },
+          {
+            "date": "2026-12-04",
+            "equity": 5032.53
+          },
+          {
+            "date": "2026-12-05",
+            "equity": 4971.52
+          }
+        ],
+        "benchmark_key": "benchmark_baseline",
+        "equity_source_path": "paper_tests/new_2026_12/MS-R1/equity_backtest.csv",
+        "equity_as_of": "2026-12-05",
+        "extra": {
+          "benchmark_baseline_total_return": -0.5028482872981886,
+          "benchmark_baseline_max_drawdown": -0.5119951196465209,
+          "benchmark_gap": 0.40896380688826905
+        }
+      },
+      "equity_curve": [
+        {
+          "date": "2026-12-06",
+          "equity": 10000.0
+        }
+      ],
+      "state": {
+        "id": "MS-R1",
+        "cash": 10000.0,
+        "positions": {},
+        "as_of": "2026-12-06",
+        "experiment_label": "New experiment, started December 5, 2026",
+        "last_signal": "none",
+        "exposure": 0.0,
+        "pending_buys": [],
+        "pending_sells": {},
+        "idle_cash_income": 0.0,
+        "status": "Awaiting first mark",
+        "forward_trades": 0,
+        "last_decision": {
+          "holding": [
+            "CASH"
+          ],
+          "cash": 10000.0,
+          "note": "Scored from memescan prints; 0 completed forward trades so far (30 needed). Status research-only: 0 forward trades so far, 30 needed; historical replay cannot make it eligible."
         }
       }
     }
