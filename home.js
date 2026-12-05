@@ -1,4 +1,4 @@
-/* Homepage: "Today's biggest wins" hero, trade story cards, copy-bot showcase and stream teasers.
+/* Homepage: Strategy Dashboard, Follow the Money preview, research feed teasers.
    Reads data/trade_stories.json, data/follow_money_bots.json, data/xrp_news.json and the paper-bot data files.
    Presentation only; every figure is a field from those files. */
 (function () {
@@ -53,40 +53,6 @@
   var neoSettled = false;
   var storiesSettled = false;
 
-  /* ---------- hero ---------- */
-  function renderStoryTiles() {
-    var host = $("winners-row");
-    if (!host) return;
-    var top = C.heroStories(storiesDoc, 3);
-    var fresh = window.__siftFreshStories || {};
-    var tiles = top.map(function (s) { return C.storyTile(s, { isNew: !!fresh[s.id] }); });
-    var slot = host.querySelector(".win-bot-slot");
-    host.querySelectorAll(".win-tile:not(.win-bot-slot)").forEach(function (n) { n.remove(); });
-    if (!tiles.length) {
-      host.insertAdjacentHTML("afterbegin", '<p class="win-empty" role="status">' +
-        (storiesDoc ? "No priced wins in the last " + esc(storiesDoc.window_days || 30) + " days yet." : "Today’s trade stories could not be loaded. Try again shortly.") + "</p>");
-    } else if (slot) {
-      slot.insertAdjacentHTML("beforebegin", tiles.join(""));
-    } else {
-      host.insertAdjacentHTML("beforeend", tiles.join(""));
-    }
-  }
-
-  function renderWatchTile() {
-    var host = $("winners-row");
-    if (!host) return;
-    var slot = host.querySelector(".win-bot-slot");
-    var html;
-    if (labList && window.SiftLabUI) {
-      html = window.SiftLabUI.watchTileHtml(window.SiftLab.pickWatch(labList));
-    } else {
-      html = '<div class="win-tile win-bot-slot win-tile-empty"><span class="win-label">Paper strategy data could not be loaded right now.</span></div>';
-    }
-    if (slot) slot.outerHTML = html;
-    else host.insertAdjacentHTML("beforeend", html);
-  }
-
-  /* ---------- sections ---------- */
   function renderStoryCards() {
     var host = $("winners-mount");
     if (!host) return;
@@ -95,7 +61,8 @@
       return;
     }
     var fresh = window.__siftFreshStories || {};
-    host.innerHTML = stories.map(function (s) { return C.storyCard(s, { isNew: !!fresh[s.id] }); }).join("");
+    var top = stories.slice(0, 6);
+    host.innerHTML = top.map(function (s) { return C.storyCard(s, { isNew: !!fresh[s.id] }); }).join("");
     C.activateLazy(host);
   }
 
@@ -104,10 +71,11 @@
     if (!host) return;
     var bots = (botsDoc && botsDoc.bots) || [];
     if (!bots.length) {
-      host.innerHTML = '<p class="meta">' + (botsDoc ? "No copy bots published yet." : "Copy bots could not be loaded. Try again shortly.") + "</p>";
+      host.innerHTML = botsDoc ? "" : '<p class="meta">Copy bots could not be loaded. Try again shortly.</p>';
       return;
     }
-    host.innerHTML = bots.map(function (b) { return C.fmBotCard(b); }).join("");
+    host.innerHTML = '<p class="desk-label">Paper copy bots</p><div class="fm-bot-grid-inner">' +
+      bots.slice(0, 2).map(function (b) { return C.fmBotCard(b); }).join("") + "</div>";
     C.activateLazy(host);
   }
 
@@ -115,7 +83,7 @@
     var host = $("streams-mount");
     if (!host) return;
     var memeFresh = host.querySelector("[data-fresh-for=meme]");
-    var xrpFresh = host.querySelector("[data-fresh-for=xrp]");
+    var xrpFresh = document.querySelector("[data-fresh-for=xrp]");
     fetchJson("memescan/data/latest_run.json").then(function (run) {
       badge(memeFresh, run.fetched_at);
     }).catch(function () { badge(memeFresh, null); });
@@ -130,7 +98,6 @@
     }).catch(function () { badge(xrpFresh, null); });
   }
 
-  /* ---------- paper-bot data (big file, loaded off the critical path) ---------- */
   function buildLab() {
     labList = null;
     if (!window.SiftLab) return;
@@ -140,6 +107,25 @@
       labList = null;
     }
   }
+
+  function paintDashStamp() {
+    var stamp = $("paper-bots-stamp");
+    var board = window.NEW_EXPERIMENTS;
+    var latest = labList && window.SiftLab ? window.SiftLab.latestMarkDay(labList) : null;
+    var pretty = typeof window.prettyEtStamp === "function" ? window.prettyEtStamp : function (v) { return v; };
+    if ($("dash-mark-when")) {
+      $("dash-mark-when").textContent = latest
+        ? (window.SiftLabUI ? window.SiftLabUI.longDay(latest) : latest)
+        : (board && board.generated_at ? pretty(board.generated_at) : "unavailable");
+    }
+    badge("dash-fresh", latest || (board && board.generated_at) || (typeof SIFT !== "undefined" && (SIFT.lastUpdatedISO || SIFT.builtAt)));
+    if (stamp) {
+      stamp.textContent = board
+        ? "Forward paper only · " + (board.experiment_label || "New experiment") + " · board built " + pretty(board.generated_at)
+        : "The newest paper bot file could not be loaded; showing the desk strategies and copy bots only.";
+    }
+  }
+
   function afterNeo() {
     neoSettled = true;
     var section = $("paper-bots");
@@ -147,21 +133,20 @@
     if (typeof window.renderHero === "function") window.renderHero();
     buildLab();
     if (typeof window.renderPaperBotsHome === "function") window.renderPaperBotsHome(labList);
-    var board = window.NEW_EXPERIMENTS;
-    var stamp = $("paper-bots-stamp");
-    if (stamp) {
-      stamp.textContent = board
-        ? "Forward paper only · " + (board.experiment_label || "New experiment") + " · board built " + (typeof window.prettyEtStamp === "function" ? window.prettyEtStamp(board.generated_at) : board.generated_at)
-        : "The newest paper bot file could not be loaded; showing the desk strategies and copy bots only.";
-    }
-    if (labList && window.SiftLabUI) window.SiftLabUI.mountHome($("paper-bots"), labList);
-    else {
+    paintDashStamp();
+    if (labList && window.SiftLabUI) {
+      window.SiftLabUI.mountHome($("paper-bots"), labList);
+    } else {
       var feed = $("lab-feed");
       if (feed) feed.innerHTML = '<p class="meta">Paper strategy data could not be loaded. Try again shortly.</p>';
+      var chart = $("dash-chart-host");
+      if (chart) chart.innerHTML = '<p class="meta">Paper strategy data could not be loaded. Try again shortly.</p>';
+      var preview = $("dash-strat-preview");
+      if (preview) preview.innerHTML = '<p class="meta">Paper strategy data could not be loaded. Try again shortly.</p>';
     }
-    if (storiesSettled) renderWatchTile();
-    badge("paper-bots-fresh", board && board.generated_at);
+    badge("paper-bots-fresh", window.NEW_EXPERIMENTS && window.NEW_EXPERIMENTS.generated_at);
   }
+
   function loadNeo() {
     var section = $("paper-bots");
     if (section) section.classList.add("is-loading");
@@ -192,17 +177,22 @@
       badge("winners-fresh-2", storiesDoc && storiesDoc.as_of);
       badge("copy-bots-fresh", botsDoc && botsDoc.as_of);
       if (storiesDoc && storiesDoc.window_days && $("winners-window")) $("winners-window").textContent = storiesDoc.window_days + " days";
-      renderStoryTiles();
       renderStoryCards();
       renderCopyBots();
-      if (neoSettled) renderWatchTile();
       if (window.siftChrome) window.siftChrome.refresh();
+      /* Re-apply deep links after async story content changes page height. */
+      if (/^#(winners|copy-bots)$/.test(location.hash || "")) {
+        var target = document.getElementById((location.hash || "").slice(1));
+        if (target && target.scrollIntoView) {
+          setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 40);
+        }
+      }
       loadNeo();
     });
 
     var root = document.querySelector("main");
     if (root) C.follows.bind(root);
-    onVisible($("streams"), renderStreams, "300px 0px");
+    onVisible($("streams") || $("research-feed"), renderStreams, "300px 0px");
     var mk = $("markets");
     onVisible(mk, function () { addScript(assetUrl("markets.js")); }, "500px 0px");
   }

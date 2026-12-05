@@ -720,8 +720,25 @@
     if (!tabs.some(function (tb) { return tb.key === current; })) current = tabs[0].key;
     var evidence = lab && UI ? UI.stageChip(lab) : "";
     var expChip = lab && lab.experiment && model.status !== "New experiment" ? '<span class="fs-status fs-new">New experiment</span>' : "";
+    var hasLead = !!(UI && lab && !model.replayHtml);
+    var leadChart = "";
+    if (hasLead) {
+      leadChart = '<section class="fs-section fs-lead" data-fs="lead">' +
+        '<h2 class="fs-panel-title">Forward paper vs benchmark</h2>' +
+        UI.chartBlock(lab, { width: 720, height: 200, interactive: true }) +
+        '<dl class="fs-statgrid fs-lead-metrics">' +
+        '<div class="fs-stat"><dt>Paper return</dt><dd>' + UI.valueHtml(lab.ret, UI.pct, { notStarted: lab.notStarted, stale: lab.stale }) + '<span class="lab-unit">since own start</span></dd></div>' +
+        '<div class="fs-stat"><dt>' + esc(lab.benchName) + '</dt><dd>' + UI.valueHtml(lab.benchRet, UI.pct, { notStarted: lab.notStarted, stale: lab.stale }) + '<span class="lab-unit">same dates</span></dd></div>' +
+        '<div class="fs-stat"><dt>Max drawdown</dt><dd>' + UI.valueHtml(lab.maxDd, UI.pctPlain, { notStarted: lab.notStarted, tone: (typeof lab.maxDd === "number" && isFinite(lab.maxDd) && lab.maxDd < -0.00005) ? "down" : "zero" }) + " " + (UI.breachChips(lab, "forward") || "") + '</dd></div>' +
+        '<div class="fs-stat"><dt>Days tracked</dt><dd>' + esc(UI.daysText(lab.days)) + (lab.early ? ' <span class="early-flag">Too early to tell</span>' : "") + "</dd></div>" +
+        "</dl>" +
+        "<h3>Current positions or cash</h3>" + UI.holdingsHtml(lab) +
+        (lab.position && lab.position.pending ? '<p><span class="lab-k lab-k-pending">Pending order</span> ' + esc(lab.position.pending) + "</p>" : "") +
+        "<h3>Recent fills</h3>" + UI.tradeLogHtml(lab, { title: "", open: model.openTrade }) +
+        "</section>";
+    }
     return (
-      '<article class="factsheet" data-factsheet="1" data-strategy-id="' + esc(id) + '">' +
+      '<article class="factsheet" data-factsheet="1" data-strategy-id="' + esc(id) + '"' + (hasLead ? ' data-has-lead="1"' : "") + ">" +
       '<header class="fs-header">' +
       '<div class="fs-title-row"><h1>' + esc(model.displayName) + '</h1><span class="fs-id">' + esc(id) + "</span></div>" +
       '<div class="fs-badges">' +
@@ -732,15 +749,31 @@
       forwardBadges(model) +
       "</div></header>" +
 
+      leadChart +
+
       '<section class="fs-section fs-why" data-fs="why"><h2>Why we picked this</h2><p>' + esc(model.why) + '</p><p class="fs-what"><strong>What it does.</strong> ' + esc(model.plain) + "</p></section>" +
 
       '<div class="fs-tabs" role="tablist" aria-label="Factsheet views">' +
       tabs.map(function (tb) {
-        return '<button type="button" role="tab" id="fs-tab-' + tb.key + '" aria-controls="fs-panel-' + tb.key + '" data-fs-tab="' + tb.key + '" aria-selected="' + (tb.key === current ? "true" : "false") + '"' + (tb.key === current ? "" : ' tabindex="-1"') + ">" + esc(tb.label) + "</button>";
+        var label = tb.key === "forward" ? "Forward Test" : (tb.key === "backtest" ? "Historical Backtest" : tb.label);
+        return '<button type="button" role="tab" id="fs-tab-' + tb.key + '" aria-controls="fs-panel-' + tb.key + '" data-fs-tab="' + tb.key + '" aria-selected="' + (tb.key === current ? "true" : "false") + '"' + (tb.key === current ? "" : ' tabindex="-1"') + ">" + esc(label) + "</button>";
       }).join("") + "</div>" +
       tabs.map(function (tb) {
+        var label = tb.key === "forward" ? "Forward Test" : (tb.key === "backtest" ? "Historical Backtest" : tb.label);
+        var body = panelHtml(model, tb.key);
+        if (hasLead && tb.key === "forward" && UI && lab) {
+          body = '<p class="fs-view-label meta"><strong>Forward Test</strong> — recorded paper marks after the experiment start. Chart, headline metrics, positions and recent fills are summarized above. Full evidence details remain here.</p>' +
+            '<p class="fs-evidence"><span class="fs-evidence-label">' + UI.stageChip(lab) + "</span> " + esc(lab.stage.note) + "</p>" +
+            UI.factsHtml(lab) +
+            (UI.contextLine(lab) ? '<p class="lab-context">' + esc(UI.contextLine(lab)) + "</p>" : "") +
+            (model.forwardNotes || "");
+        } else if (hasLead && tb.key === "trades") {
+          body = '<p class="meta">Recent fills are summarized above. Full trade log:</p>' + body;
+        }
         return '<section class="fs-section fs-tabpanel" role="tabpanel" id="fs-panel-' + tb.key + '" aria-labelledby="fs-tab-' + tb.key + '" data-fs="' + tb.key + '" data-fs-panel="' + tb.key + '"' + (tb.key === current ? "" : " hidden") + ">" +
-          '<h2 class="fs-panel-title">' + esc(tb.label) + "</h2>" + panelHtml(model, tb.key) + "</section>";
+          '<h2 class="fs-panel-title">' + esc(label) + "</h2>" +
+          (tb.key === "backtest" ? '<p class="fs-view-label meta"><strong>Historical Backtest</strong> — past simulation only. Never mixed into forward ranks.</p>' : "") +
+          body + "</section>";
       }).join("") +
       "</article>"
     );
@@ -840,6 +873,11 @@
     mount.innerHTML = renderShell(model);
     var root = mount.querySelector(".factsheet");
     var UI = labUI();
+    if (UI && model.lab && UI.bindChartInteractions) {
+      var map = {};
+      map[model.lab.key] = model.lab;
+      UI.bindChartInteractions(root, map);
+    }
     var legacyForward = !(UI && model.lab) && model.replayHtml == null;
     var painted = {};
     function paintOnce(key) {
