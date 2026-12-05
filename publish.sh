@@ -2,6 +2,9 @@
 # Rebuild SIFT data.js from the paper-test records, check it, and push to GitHub Pages if it changed.
 set -euo pipefail
 cd "$(dirname "$0")"
+# One publish at a time in this checkout (cron, routines and agents all call this script).
+exec 8>"${SIFT_PUBLISH_LOCK:-/tmp/sift_site_publish.lock}"
+if ! flock -w 900 8; then echo "publish: another publish held the lock for 15 min; giving up." >&2; exit 1; fi
 # The XRP job uses a separate checkout so scheduled paper publishes can run independently.
 if [[ "${1:-}" == "--xrp-alerts-only" ]]; then
   if [[ -n "$(git status --porcelain)" || "$(git branch --show-current)" != main ]]; then
@@ -83,11 +86,38 @@ v="$(date +%Y%m%d%H%M)"
 sed -i -E "s/\?v=[0-9a-z]+/?v=${v}/g" index.html strategy.html research.html updates.html bots.html scoreboard.html follow_money.html small-cap-alerts.html
 git add -A
 git commit -q -m "Paper results update $(date '+%Y-%m-%d %H:%M %Z')"
-# Bring in commits pushed by other runners (memescan) first, so the push isn't rejected.
-if ! git pull --rebase -q origin main; then
+# Bring in commits pushed by other writers (memescan box runner, small-cap workflows) and push.
+# Self-healing: memescan/data belongs to the memescan runner, everything else to this script.
+#  1) fetch + rebase; on conflict prefer OUR commit's (freshly generated) files (-X theirs = the commit being replayed)
+#     but always take the remote's memescan/data;  2) retry with backoff;
+#  3) last resort: back up the commit, reset to origin/main and re-run this publish once (regenerates everything).
+sync_and_push() {
+  local n
+  for n in 1 2 3 4; do
+    [[ -d .git/rebase-merge || -d .git/rebase-apply ]] && git rebase --abort 2>/dev/null || true
+    if git fetch -q origin main && git rebase -q -X theirs origin/main 2>/dev/null; then
+      # memescan/data is never ours: make sure it equals the remote's even if a rebase picked ours
+      git checkout -q origin/main -- memescan/data 2>/dev/null || true
+      git diff --cached --quiet || git commit -q -m "publish: keep remote memescan/data" || true
+      if git push -q origin main; then return 0; fi
+    else
+      git rebase --abort 2>/dev/null || true
+    fi
+    echo "publish: push attempt $n failed; retrying in $((n*15))s" >&2
+    sleep $((n*15))
+  done
+  return 1
+}
+if ! sync_and_push; then
+  if [[ "${PUBLISH_RESET_RETRY:-}" == 1 ]]; then
+    echo "publish: still cannot push after reset+regenerate; giving up (commit saved on branch backup-publish-*)." >&2
+    exit 1
+  fi
+  b="backup-publish-$(git rev-parse --short HEAD)-$(date +%m%d%H%M)"
+  git branch -f "$b" HEAD
+  echo "publish: self-heal fallback: saved $b, resetting to origin/main and regenerating once." >&2
   git rebase --abort 2>/dev/null || true
-  echo "Pull before push failed (conflict?); nothing pushed." >&2
-  exit 1
+  git fetch -q origin main && git reset -q --hard origin/main
+  PUBLISH_RESET_RETRY=1 exec bash "$0" "$@"
 fi
-git push -q origin main
 echo "Pushed $(git rev-parse --short HEAD)"
