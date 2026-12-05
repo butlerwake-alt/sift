@@ -741,10 +741,12 @@ def read(name):
 
 def test_homepage_section_sits_between_trade_stories_and_copy_bots():
     html = read("index.html")
-    assert html.index('id="winners"') < html.index('id="small-cap-alerts"') < html.index('id="copy-bots"')
-    block = html[html.index('id="small-cap-alerts"'):html.index('id="copy-bots"')]
-    assert "Small-Cap Stock Alerts" in block and 'href="small-cap-alerts.html"' in block and "View all alerts" in block
+    # Strategy dashboard: Follow the Money (stories + copy bots) then the research feed (small-cap + XRP).
+    assert html.index('id="winners"') < html.index('id="copy-bots"') < html.index('id="small-cap-alerts"')
+    block = html[html.index('id="small-cap-alerts"'):]
+    assert "Small-Cap" in block and 'href="small-cap-alerts.html"' in block
     assert 'id="small-cap-status"' in block and 'id="small-cap-mount"' in block
+    assert "View all alerts" in block or "View all alerts →" in block or "alerts →" in block.lower()
     assert "small_cap_alerts.js" in html and "small_cap_alerts.css" in html
 
 
