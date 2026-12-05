@@ -50,7 +50,7 @@ def test_meta_and_research_families():
         assert meta.get("family") in FAMILIES, meta["id"]
         if meta["id"].startswith("S-NEW"):
             assert meta["family"] == "Stock Strategy"
-        elif meta["id"].startswith("M-NEW"):
+        elif meta["id"].startswith(("M-NEW", "MS-")):
             assert meta["family"] == "Memecoin Bot Strategy"
         else:
             assert meta["family"] == "Bot Strategy"

@@ -890,16 +890,20 @@ def write_card(result, now):
     return card
 
 
-def snapshot(mint, price, source, moment):
+def snapshot(mint, price, source, moment, liquidity_usd=None):
     if price is None:
         return
-    store.append_jsonl("snapshots.jsonl", {
+    row = {
         "mint": mint,
         "t": iso(moment),
         "price_usd": price,
         "source": source,
         "fetched_at": iso(moment),
-    })
+    }
+    # Additive field (started 2026-12-05 for the MS-X1 liquidity-pull exit). Old rows are never edited.
+    if liquidity_usd is not None:
+        row["liquidity_usd"] = liquidity_usd
+    store.append_jsonl("snapshots.jsonl", row)
 
 
 def backfill_saved_records():
@@ -956,7 +960,8 @@ def main():
             continue
         store.append_jsonl("audits.jsonl", result)
         write_card(result, now)
-        snapshot(mint, result.get("price_usd"), result.get("price_source"), parse_time(result.get("price_fetched_at")) or now)
+        snapshot(mint, result.get("price_usd"), result.get("price_source"), parse_time(result.get("price_fetched_at")) or now,
+                 liquidity_usd=result.get("liquidity_usd"))
         print("%s %s %s score %s" % (result.get("symbol"), mint, result.get("verdict"), result.get("score")))
         finished += 1
         time.sleep(0.25)

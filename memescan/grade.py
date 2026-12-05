@@ -283,7 +283,13 @@ def refresh_prices(mints):
             price = float(price)
         except (TypeError, ValueError):
             continue
-        snapshot(mint, price, DEX_TOKEN_URL + mint, moment)
+        liq = None
+        raw_liq = (pair.get("liquidity") or {}).get("usd") if isinstance(pair.get("liquidity"), dict) else None
+        try:
+            liq = None if raw_liq is None else float(raw_liq)
+        except (TypeError, ValueError):
+            liq = None
+        snapshot(mint, price, DEX_TOKEN_URL + mint, moment, liquidity_usd=liq)
 
 
 if __name__ == "__main__":

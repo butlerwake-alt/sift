@@ -21,6 +21,11 @@ def main(argv):
         grade.main()
     else:
         print("memescan run: grade waits for the hourly tick.")
+    try:
+        import variants
+        variants.main()  # NEW EXPERIMENTS MS-X1 / MS-R1 (paper only); never blocks the real run
+    except Exception as err:  # noqa: BLE001
+        print("memescan variants skipped (%s)" % err)
     return 0
 
 

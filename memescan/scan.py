@@ -237,7 +237,8 @@ def main():
             if feed in counts:
                 counts[feed] += 1
         try:
-            snapshot(record["mint"], float(record["price_usd"]), record.get("list_url") or "dexscreener", now)
+            snapshot(record["mint"], float(record["price_usd"]), record.get("list_url") or "dexscreener", now,
+                     liquidity_usd=record.get("liquidity_usd"))
         except (TypeError, ValueError):
             pass
     extra = []

@@ -23,7 +23,8 @@
     monthly: ["50/50 monthly", "Calendar-monthly 50/50 BTC/ETH rebalance"],
     passive5: ["5-ETF mix", "Passive 5-ETF equal weight"],
     "50_50": ["50/50", "50/50 BTC/ETH"],
-    "60_40": ["60/40", "60/40 SPY/TLT"]
+    "60_40": ["60/40", "60/40 SPY/TLT"],
+    baseline: ["Grade plan", "Current memescan grade plan, same entries and tickets"]
   };
 
   function isNum(v) { return typeof v === "number" && isFinite(v); }
