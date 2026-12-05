@@ -278,11 +278,11 @@ def line_new(sid, name, folder, day):
 def new_experiment_lines(day):
     out = []
     for d in ("new_2026_11", "new_2026_12"):
-        for folder in sorted(glob.glob(f"{HERE}/paper_tests/{d}/[SB]-NEW-*")):
+        for folder in sorted(sorted(glob.glob(f"{HERE}/paper_tests/{d}/[SB]-NEW-*") + glob.glob(f"{HERE}/paper_tests/{d}/AD-[0-9]*"))):
             meta = _json(f"{folder}/META.json", {}) or {}
             sid = meta.get("id") or os.path.basename(folder)
             out.append((sid, line_new(sid, meta.get("display_name") or meta.get("name") or sid, folder, day)))
-    order = lambda s: (s[0].split("-")[0], int(s[0].split("-")[-1]))  # noqa: E731
+    order = lambda s: (s[0].split("-")[0], int("".join(c for c in s[0].split("-")[-1] if c.isdigit()) or 0), s[0])  # noqa: E731
     return [l for _, l in sorted(out, key=order)]
 
 

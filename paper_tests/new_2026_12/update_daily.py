@@ -31,6 +31,7 @@ from common import (  # noqa: E402
 )
 from strategies_crypto import run_b_new_5, run_b_new_6  # noqa: E402
 from b_new_7 import run_b_new_7  # noqa: E402
+from ad_rules import VARIANTS as AD_VARIANTS, run_ad  # noqa: E402
 from forward_ledger import enrich_all  # noqa: E402
 from strategies_stock import run_s_new_5, run_s_new_6, run_s_new_7  # noqa: E402
 
@@ -352,6 +353,8 @@ def main() -> int:
         ("B-NEW-6", run_b_new_6),
         ("B-NEW-7", run_b_new_7),
     ]
+    # AD-1 / AD-2A-E: Alpha Doctrine-inspired BTC experiments (forward replay only; frozen backtest panels).
+    runners += [(sid, (lambda sid=sid: run_ad(sid))) for sid in AD_VARIANTS]
     results = []
     for sid, fn in runners:
         print(f"  running {sid}…")
@@ -374,7 +377,7 @@ def main() -> int:
                     continue
                 except Exception:
                     pass
-            if sid == "B-NEW-7":  # experiment: never block the other cards if its data feed is down
+            if sid == "B-NEW-7" or sid in AD_VARIANTS:  # experiment: never block the other cards if its data feed is down
                 continue
             raise
 

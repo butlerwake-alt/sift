@@ -24,6 +24,10 @@ Eight frozen paper tests under `paper_tests/new_2026_11/` (S-NEW-1..4 stock/ETF,
 
 Frozen trackers under `paper_tests/new_2026_12/` (**B-NEW-5** Trend Rider daily BTC+ETH; **S-NEW-5** QQQ 200-day band unlevered; **S-NEW-6** Williams %R(2) Dip SPY). Labeled “New experiment, started November 28, 2026.” Forward books $10,000 each starting in cash. Historical paths breach the 10% drawdown limit — **Viral-prompt / viral-claim check: these are not winners.** Also **S-NEW-7** Canary & Quarters and **B-NEW-6** Bitcoin Pinch from the Nov 29, 2026 scan (forward start November 30, 2026; panel DD under 10%). IDs continue past Nov’s B-NEW-4/S-NEW-4 so existing ledgers stay untouched. `update_daily.py` merges into `new_experiments_data.js` after the Nov updater.
 
+## AD-1 / AD-2 Alpha Doctrine-inspired BTC experiments (December 5, 2026)
+
+Paper-only, long-only BTC rules in `paper_tests/new_2026_12/` (cards **AD-1**, **AD-2A**–**AD-2E**), inspired by public Alpha Doctrine X posts and not endorsed by them. Rules, exits, costs and the eligibility test were frozen in `paper_tests/new_2026_12/AD-PREREG/PREREGISTRATION.md` (sha256 `9bcfd72a…aea8`, commit 4f19ff1) before any run; results are in `AD-PREREG/RESULTS.md`. Backtest panels are written once (`python3 paper_tests/new_2026_12/ad_rules.py --backtest` refuses to overwrite); the forward books ($10,000, start 2026-12-05) are replayed by `update_daily.py` from `publish.sh`. All variants are research-only (max drawdown far past the 10% limit; AD-2 has one closed historical trade). Labeled "New experiment"; not ranked.
+
 ## Required field: `why` ("Why we picked this")
 
 Every strategy — on the paper board AND on the researched-strategies page — must carry a `why` note describing the
