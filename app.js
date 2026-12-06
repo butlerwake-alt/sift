@@ -687,7 +687,8 @@ function renderLeaderboard() {
 
 function renderBacktestBoard() {
   const host = document.getElementById("backtest-board-mount");
-  if (!host) return;
+  if (!host || host.dataset.requested) return;
+  host.dataset.requested = "true";
   loadBacktestDoc().then((doc) => {
     const partial = new Set((doc.coverage && doc.coverage.partial) || []);
     const ranked = (doc.strategies || []).map((rec) => {
@@ -695,28 +696,37 @@ function renderBacktestBoard() {
       if (!view || view.empty || view.returnPct == null || !Number.isFinite(view.returnPct)) return null;
       return { rec, view };
     }).filter(Boolean).sort((a, b) => b.view.returnPct - a.view.returnPct || a.rec.n - b.rec.n);
-    const top = ranked.slice(0, 5);
+    const benchmarkBeats = ranked.filter(({ rec, view }) =>
+      !partial.has(rec.n) && !isExcludedB1B2(SIFT.strategies.find((s) => s.n === rec.n) || rec) &&
+      view.returnPct > 0 && Number.isFinite(view.benchReturnPct) && view.returnPct > view.benchReturnPct
+    );
+    const withinLimit = benchmarkBeats.filter(({ view }) =>
+      Number.isFinite(view.maxDdPct) && view.maxDdPct >= -10
+    );
+    const top = (withinLimit.length ? withinLimit : benchmarkBeats).slice(0, 5);
     if (!top.length) {
-      host.innerHTML = `<p class="bt-banner">BACKTEST</p><h2 id="bt-side-title">Top backtested paths</h2><p class="meta">No backtest curve is in this build.</p>`;
+      host.innerHTML = '<p class="meta">No complete desk backtest posted a positive return above its benchmark.</p>';
       return;
     }
     const cards = top.map(({ rec, view }) => {
-      const gap = view.benchReturnPct == null || !Number.isFinite(view.benchReturnPct) ? null : round1(view.returnPct - view.benchReturnPct);
-      const toneName = view.returnPct > 0.05 ? "up" : view.returnPct < -0.05 ? "down" : "flat";
       const windowText = (view.startDate && view.endDate) ? isoLong(view.startDate) + " – " + isoLong(view.endDate) : "Window recorded on the curve";
       return `<a class="bt-mini" href="strategy.html?n=${rec.n}#backtest">
-        <span class="bt-banner">BACKTEST</span>
         <strong>${nameWithId((SIFT.strategies || []).find((s) => s.n === rec.n) || rec)}</strong>
         <span class="figure ${toneClass(view.returnPct)}">${btPct(view.returnPct)}</span>
-        ${pathSpark(view.strat, toneName)}
-        <span class="meta">${esc(windowText)}${partial.has(rec.n) ? " · partial window" : ""}</span>
-        <span class="meta">Max drawdown ${btPct(view.maxDdPct)}${gap == null ? "" : " · versus " + esc(view.benchName || "benchmark") + " " + btPoints(gap)}</span>
+        ${pathSpark(view.strat, "up")}
+        <span class="meta">${esc(windowText)}</span>
+        <span class="meta">${esc(view.benchName || "Benchmark")} ${btPct(view.benchReturnPct)}</span>
+        <span class="meta">Max drawdown ${btPct(view.maxDdPct)} ${view.maxDdPct < -10 ? '<span class="dd-breach dd-hist">10% limit breached</span>' : ""}</span>
       </a>`;
     }).join("");
-    const asOf = doc.meta && (doc.meta.v2generatedET || doc.meta.generatedET);
-    host.innerHTML = `<p class="bt-banner">BACKTEST</p><h2 id="bt-side-title">Top backtested paths</h2><p class="meta">Hypothetical, includes costs. Not the forward paper result.${asOf ? " Built " + esc(asOf) + "." : ""}</p><div class="bt-list">${cards}</div>`;
+    const summary = withinLimit.length
+      ? "Positive return · Beat benchmark · Within 10% drawdown"
+      : "Benchmark beats · None met the 10% drawdown limit";
+    host.innerHTML = `<p class="meta">${summary}</p><div class="bt-list">${cards}</div>`;
   }).catch(() => {
-    host.innerHTML = `<p class="bt-banner">BACKTEST</p><h2 id="bt-side-title">Top backtested paths</h2><p class="meta">Backtests could not be loaded.</p>`;
+    delete host.dataset.requested;
+    backtestDocPromise = null;
+    host.innerHTML = '<p class="meta">Backtests could not be loaded.</p>';
   });
 }
 
@@ -794,7 +804,6 @@ function renderBoard() {
   renderTicker();
   renderHero();
   renderLeaderboard();
-  renderBacktestBoard();
   const book = document.getElementById("book-mount");
   const ladder = document.getElementById("ladder-mount");
   const priced = SIFT.strategies.filter((item) => item.latest != null);

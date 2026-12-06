@@ -352,22 +352,18 @@
     var panel = document.getElementById("site-menu");
     if (!panel || panel.dataset.siftNav === "1") return;
     var page = pageKind();
-    var hash = location.hash || "";
     var primary = [
-      { href: "index.html#winners", label: "Winners", on: page === "index.html" && (hash === "" || hash === "#winners" || hash === "#top") },
-      { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" },
+      { href: "index.html", label: "Dashboard", on: page === "index.html" },
       { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
-      { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
-      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true },
-      { href: "news.html", label: "XRP News", on: page === "news.html" },
-      { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html", nav: "wide" }
+      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
+      { href: "research.html", label: "Backtests", on: page === "research.html" },
+      { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" }
     ];
     var more = [
-      { href: "index.html", label: "Home" },
-      { href: "small-cap-alerts.html", label: "Small-Cap Alerts", nav: "narrow" },
-      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
-      { href: "index.html#leaderboard", label: "Strategies", on: page === "index.html" && (hash === "#leaderboard" || hash === "#board") },
-      { href: "research.html", label: "Research", on: page === "research.html" },
+      { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html" },
+      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html" },
+      { href: "news.html", label: "XRP News", on: page === "news.html" },
+      { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
       { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
       { href: "index.html#markets", label: "Markets" },
       { href: "updates.html", label: "Updates", on: page === "updates.html" },
@@ -393,15 +389,14 @@
     var bar = document.querySelector(".tabbar");
     if (!bar) return;
     var page = pageKind();
-    var hash = location.hash || "";
     function tab(href, label, on) {
       return '<a href="' + href + '"' + (on ? ' aria-current="page"' : "") + "><span>" + label + "</span></a>";
     }
     bar.innerHTML =
-      tab("index.html#winners", "Winners", page === "index.html" && (hash === "" || hash === "#winners" || hash === "#top")) +
+      tab("index.html", "Home", page === "index.html") +
       tab("follow_money.html", "Follow", page === "follow_money.html") +
       tab("bots.html", "Bots", page === "bots.html") +
-      tab("memescan.html", "Memes", page === "memescan.html") +
+      tab("research.html", "Backtests", page === "research.html") +
       '<a href="#site-menu" class="tab-more"><span>More</span></a>';
     var more = bar.querySelector(".tab-more");
     if (more) {
@@ -425,7 +420,6 @@
     if (!foot || foot.dataset.siftFoot === "1") return;
     foot.innerHTML =
       '<a href="index.html">Home</a>' +
-      '<a href="index.html#winners">Winners</a>' +
       '<a href="follow_money.html">Follow the Money</a>' +
       '<a href="bots.html">Paper Bots</a>' +
       '<a href="prompts.html">Prompt Library</a>' +
@@ -434,7 +428,7 @@
       '<a href="small-cap-alerts.html">Small-Cap Alerts</a>' +
       '<a href="scoreboard.html">Scoreboard</a>' +
       '<a href="index.html#leaderboard">Strategies</a>' +
-      '<a href="research.html">Research</a>' +
+      '<a href="research.html">Backtests</a>' +
       '<a href="qqqi.html">QQQ vs QQQI</a>' +
       '<a href="index.html#markets">Markets</a>' +
       '<a href="updates.html">Updates</a>' +

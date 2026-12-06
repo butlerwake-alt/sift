@@ -218,7 +218,7 @@ const none = L.forwardResults(list);
 eq(none.qualifiers.length, 0, 'nothing qualifies in today\'s data');
 eq(none.minClosed, 15, 'default closed-trade setting');
 const emptyHtml = UI.forwardResultsHtml(none);
-if (!/Forward results: none yet/.test(emptyHtml) || !/FORWARD_RESULTS_MIN_CLOSED_TRADES/.test(emptyHtml) || /Proven/.test(emptyHtml)) fail('empty state');
+if (!/Forward results: none yet/.test(emptyHtml) || !/Dashboard threshold/.test(emptyHtml) || /Proven/.test(emptyHtml)) fail('empty state');
 const base = () => ({ key: 'k', id: 'K-1', name: 'Mature', source: 'new', family: 'stocks', href: 'bots.html?id=K-1', planned: false, notStarted: false, stale: false, viral: false, excluded: false,
   days: 400, ret: 0.08, benchRet: 0.05, benchMatches: true, benchName: 'SPY', maxDd: -0.06, closed: { count: 20, wins: 12, losses: 8 }, breach: { forward: false, halted: false, historical: false }, events: [] });
 eq(L.forwardResults([base()]).qualifiers.length, 1, 'fully qualified');
@@ -335,9 +335,12 @@ const mount = { dataset: {}, querySelector(sel) { return sel.startsWith('#') ? m
 ctx.addEventListener = () => {};
 UI.mountHome(mount, list);
 const feed = hosts['lab-feed'].innerHTML;
-if (!/lab-feed/.test(feed) || !/Closed for a gain/.test(feed) || !/Closed for a loss/.test(feed)) fail('feed html');
+const events = L.activityFeed(list.filter(s => s.source !== 'copy'), { n: 7 });
+if (events.length ? !feed.includes('lab-feed') : !feed.includes('No paper trades recorded')) fail('feed html');
+if (events.some(e => !feed.includes(e.day))) fail('feed dates');
+if (/FM-COPY-/.test(feed)) fail('copy bots leaked into the homepage');
 if (!/Forward results: none yet/.test(hosts['lab-forward'].innerHTML)) fail('forward results empty state');
-if (!/Early results/.test(hosts['lab-notice'].textContent) || !/fewer than 90 days/.test(hosts['lab-notice'].textContent)) fail('under-90-day notice');
+if (!/Forward return/.test(hosts['lab-cards'].innerHTML) || !/Max drawdown/.test(hosts['lab-cards'].innerHTML)) fail('forward result cards');
 console.log('OK home mount');
 """)
     assert "OK home mount" in out
