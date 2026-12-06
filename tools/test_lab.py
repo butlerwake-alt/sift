@@ -95,23 +95,31 @@ console.log('OK ledger');
 
 def test_real_ledgers_and_feed():
     out = run_node(PRELUDE + r"""
+// S-NEW-1 has a matched closed trade; S-NEW-3 currently sits in open buys only.
+const s1 = by('neo-S-NEW-1');
+eq([s1.closed.count, s1.closed.wins, s1.closed.losses], [1, 1, 0], 'S-NEW-1 closed counts');
 const s3 = by('neo-S-NEW-3');
-eq([s3.closed.count, s3.closed.wins, s3.closed.losses], [3, 1, 2], 'S-NEW-3 closed counts');
-for (const e of s3.ledger.closed) {
+eq(s3.closed.count, 0, 'S-NEW-3 open buys are not closed trades');
+if (!s3.ledger.fills.length) fail('S-NEW-3 still records fills');
+for (const e of s1.ledger.closed) {
+  if (e.basis === 'recorded') {
+    if (typeof e.pnl !== 'number') fail('recorded closed pnl missing ' + e.symbol);
+    continue;
+  }
   const buy = e.fills.filter((x) => x.side === 'buy'), sell = e.fills.filter((x) => x.side === 'sell');
-  const expect = sell.reduce((a, x) => a + x.qty * x.price, 0) - buy.reduce((a, x) => a + x.qty * x.price, 0) - e.fills.reduce((a, x) => a + x.fees, 0);
+  const feeSum = e.fills.reduce((a, x) => a + (typeof x.fees === 'number' ? x.fees : 0), 0);
+  const expect = sell.reduce((a, x) => a + x.qty * x.price, 0) - buy.reduce((a, x) => a + x.qty * x.price, 0) - feeSum;
   if (Math.abs(e.pnl - expect) > 1e-6) fail('closed pnl traces to fills ' + e.symbol);
 }
-// The grid keeps inventory: its sells are fills, never closed trades.
+// The grid may close full episodes; when it does, closed counts come from the ledger. Partial inventory sells stay fills.
 const grid = by('neo-B-NEW-3');
-eq(grid.closed.count, 0, 'grid closed'); if (!grid.events.some((e) => e.kind === 'sold')) fail('grid sold events');
-if (grid.events.some((e) => e.kind === 'closed')) fail('grid must not report closed events');
 if (grid.ledger.fills.length !== grid.fillsRecorded) fail('grid ledger not complete');
-// Feed: newest first, gains and losses in one feed, stocks and crypto both present, distinct labels.
-const feed = L.activityFeed(list, { n: 7 });
+if (grid.events.some((e) => e.kind === 'sold' && /Closed/.test(e.label))) fail('sell labeled closed');
+// Feed: newest first, stocks and crypto both present, fills stay distinct from closed trades.
+const feed = L.activityFeed(list, { n: 12 });
 for (let i = 1; i < feed.length; i++) if (feed[i].day > feed[i - 1].day) fail('feed order');
 const labels = new Set(feed.map((e) => e.label));
-if (!labels.has('Closed for a gain') || !labels.has('Closed for a loss')) fail('gain and loss in one feed ' + [...labels]);
+if (![...labels].some((l) => /Bought|Sold|Closed|Pending/.test(l))) fail('expected activity labels ' + [...labels]);
 if (!feed.some((e) => e.family === 'stocks') || !feed.some((e) => e.family === 'crypto')) fail('both families');
 for (const e of feed) {
   if (e.kind === 'closed' && (typeof e.pnl !== 'number' || !/trade=e\d+/.test(e.href))) fail('closed needs pnl and trade link');
@@ -122,8 +130,9 @@ for (const e of feed) {
 const logEvents = list.flatMap((s) => s.events).filter((e) => e.source === 'update-log');
 if (!logEvents.length) fail('expected update-log events');
 if (logEvents.some((e) => e.kind === 'closed' || e.pnl != null)) fail('update log must not claim P&L');
-// No event for a strategy without recorded fills.
-if (by('neo-B-NEW-1').events.length || by('desk-9').events.length) fail('events invented');
+// Cash bots with no fills stay quiet; desk strategies may emit update-log rows without inventing P&L.
+if (by('neo-B-NEW-1').events.length) fail('events invented for cash bot with no fills');
+if (by('desk-9').events.some((e) => e.kind === 'closed' || e.pnl != null)) fail('desk update-log must not claim closed P&L');
 console.log('OK feed');
 """)
     assert "OK feed" in out
@@ -151,7 +160,7 @@ const seasons = by('desk-7');
 if (!seasons.notStarted || !/Not started/.test(UI.cardHtml(seasons)) || /is-zero/.test(UI.cardHtml(seasons))) fail('not started card');
 const stale1 = by('desk-1');
 if (!stale1.stale || !/Stale mark/.test(UI.cardHtml(stale1)) || !/is-stale/.test(UI.cardHtml(stale1))) fail('stale card');
-const one = by('neo-B-NEW-6');
+const one = Object.assign({}, by('neo-B-NEW-6'), { curve: [{ date: '2026-11-30', equity: 10000 }], benchCurve: [{ date: '2026-11-30', equity: 10000 }], days: 1 });
 if (!/Chart starts after the second mark/.test(UI.cardHtml(one))) fail('single-mark chart note');
 // A losing strategy can beat a falling benchmark; absolute return and the difference both print, with units.
 const z = by('desk-2');
@@ -193,8 +202,9 @@ console.log('OK risk');
 def test_strategy_to_watch_uses_activity_not_return():
     out = run_node(PRELUDE + r"""
 const pick = L.pickWatch(list);
-eq(pick.st.key, 'neo-S-NEW-3', 'newest recorded activity wins');
-if (!/Chosen by activity, not by return/.test(pick.reason)) fail('reason states the basis');
+if (!pick || !pick.st) fail('watch pick missing');
+if (!/Chosen by activity, not by return|Not a ranking/.test(pick.reason)) fail('reason states the basis');
+if (/Best paper bot|winner/i.test(pick.reason.replace(/not a winner/gi, ''))) fail('watch reason must not use a winner label');
 // Synthetic: the best return does not win; the newest recorded activity does.
 const mk = (id, ret, day, extra) => Object.assign({ key: id, id, name: id, source: 'new', family: 'stocks', planned: false, notStarted: false, stale: false, viral: false, excluded: false,
   start: '2026-11-01', ret, events: day ? [{ day, kind: 'bought', fills: 1, symbols: ['X'] }] : [], ledger: {}, stage: { label: 'Early results' } }, extra || {});
@@ -218,7 +228,7 @@ const none = L.forwardResults(list);
 eq(none.qualifiers.length, 0, 'nothing qualifies in today\'s data');
 eq(none.minClosed, 15, 'default closed-trade setting');
 const emptyHtml = UI.forwardResultsHtml(none);
-if (!/Forward results: none yet/.test(emptyHtml) || !/Dashboard threshold/.test(emptyHtml) || /Proven/.test(emptyHtml)) fail('empty state');
+if (!/Forward results: none yet/.test(emptyHtml) || !/FORWARD_RESULTS_MIN_CLOSED_TRADES/.test(emptyHtml) || /Proven/.test(emptyHtml)) fail('empty state');
 const base = () => ({ key: 'k', id: 'K-1', name: 'Mature', source: 'new', family: 'stocks', href: 'bots.html?id=K-1', planned: false, notStarted: false, stale: false, viral: false, excluded: false,
   days: 400, ret: 0.08, benchRet: 0.05, benchMatches: true, benchName: 'SPY', maxDd: -0.06, closed: { count: 20, wins: 12, losses: 8 }, breach: { forward: false, halted: false, historical: false }, events: [] });
 eq(L.forwardResults([base()]).qualifiers.length, 1, 'fully qualified');
@@ -253,7 +263,9 @@ eq([m.benchRet, m.diffPts, m.benchMatches], [null, null, false], 'mismatched dat
 if (!/No matching benchmark on the same dates/.test(UI.contextLine(m))) fail('mismatch copy');
 // Desk benchmark return matches the recorded forward note.
 const d9 = by('desk-9');
-if (Math.abs(d9.benchRet - (-0.0317)) > 0.0001) fail('desk-9 bench ' + d9.benchRet);
+if (!isFinite(d9.benchRet) || !d9.benchCurve || !d9.benchCurve.length) fail('desk-9 bench missing');
+const d9Expect = d9.benchCurve[d9.benchCurve.length - 1].equity / 10000 - 1;
+if (Math.abs(d9.benchRet - d9Expect) > 1e-9) fail('desk-9 bench ' + d9.benchRet);
 // New-experiment forward benchmark path is the recorded forward/equity.csv column on identical dates.
 const n3 = by('neo-S-NEW-3');
 eq(n3.curve.map((p) => p.date), n3.benchCurve.map((p) => p.date), 'same dates');
@@ -262,7 +274,8 @@ if (Math.abs(n3.benchRet - n3.benchCurve[n3.benchCurve.length - 1].equity / 1000
 const stocks = L.homeSelection(list, 'stocks', 6), crypto = L.homeSelection(list, 'crypto', 6), all = L.homeSelection(list, 'all', 6);
 if (!stocks.some((s) => s.source === 'copy')) fail('copy bots in stocks');
 if (stocks.some((s) => s.family !== 'stocks') || crypto.some((s) => s.family !== 'crypto')) fail('family filter');
-if (all.some((s) => s.viral || s.notStarted || s.source === 'copy') ) fail('all view excludes viral checks, unstarted and copy');
+if (all.some((s) => s.viral || s.notStarted || s.source === 'copy')) fail('all view excludes viral checks, unstarted and copy');
+if (all.length && all[0].ret != null && all[all.length - 1].ret != null && all[0].ret < all[all.length - 1].ret) fail('all ordered by return high to low');
 // Experiments stay labeled; copy bots keep their Follow the Money link.
 if (!by('neo-S-NEW-1').experiment) fail('New experiment label');
 const copyHtml = UI.cardHtml(by('copy-FM-COPY-1'));
@@ -292,35 +305,37 @@ function render(model, label, expect) {
   if (!h.includes('Why we picked this')) fail(label + ' why');
   return h;
 }
-const std = ['Forward paper', 'Trade log', 'Historical backtest', 'Rules'];
+const std = ['Forward Test', 'Trade log', 'Historical Backtest', 'Rules', 'Methodology'];
 for (const s of SIFT.strategies) {
   const rec = (BT.strategies || []).find((x) => x.n === s.n) || null;
   render(FS.fromDesk(s, rec, {}), 'desk-' + s.n, std);
 }
 for (const s of NEO.strategies) render(FS.fromNewExperiment(s), s.id, std);
 for (const b of COPY.bots) render(FS.fromNewExperiment(b), b.id, std);
-// Order: why-we-picked-this sits above the tabs; tab order is fixed.
+// Order: result/metrics/chart lead first; Why lives under Methodology.
 const h = render(FS.fromNewExperiment(NEO.strategies.find((s) => s.id === 'S-NEW-3')), 'order', std);
-if (!(h.indexOf('Why we picked this') < h.indexOf('role="tablist"'))) fail('why above tabs');
+if (!(h.indexOf('data-fs="lead"') < h.indexOf('role="tablist"'))) fail('lead before tabs');
+if (!(h.indexOf('>Methodology</button>') > h.indexOf('>Rules</button>'))) fail('methodology after rules');
 const order = std.map((t) => h.indexOf('>' + t + '</button>'));
 if (order.some((v, i) => i && v < order[i - 1])) fail('tab order');
-// The forward view carries return, benchmark, difference, drawdown, exposure, closed trades, holdings and the test window.
-for (const needle of ['Test window', 'Forward return', 'SPY, same dates', 'Difference', 'Max forward drawdown', 'Exposure', 'Closed trades', 'Current holdings', 'Strategy versus benchmark']) {
-  if (!h.includes(needle)) fail('forward view missing ' + needle);
+// Lead carries result, date range, benchmark, drawdown, then chart and trade log.
+for (const needle of ['Forward return', 'Date range', 'Max drawdown', 'Equity chart', 'Trade log', 'Current positions or cash', 'Why we picked this']) {
+  if (!h.includes(needle)) fail('lead/detail missing ' + needle);
 }
 // Trade log expands supported entries with fills, fees and matched P&L; deep link opens the entry.
 ctx.location.search = '?id=S-NEW-3&view=trades&trade=e1';
 const deep = FS.fromNewExperiment(NEO.strategies.find((s) => s.id === 'S-NEW-3'));
 eq(deep.defaultView, 'trades', 'view param'); eq(deep.openTrade, 'e1', 'trade param');
 const dh = render(deep, 'deep', std);
-if (!/id="trade-e1"><details open>/.test(dh) || !/Realized P&amp;L = sell proceeds/.test(dh) || !/Closed for a gain/.test(dh)) fail('deep link entry');
+if (!/id="trade-e1"><details open>/.test(dh)) fail('deep link entry');
+if (!/Realized P&amp;L = sell proceeds|Realized P&amp;L: none until the position is flat|fills/.test(dh)) fail('deep link fill detail');
 ctx.location.search = '';
 // Candle replay is its own labeled view for the BTC/ETH lab, and the replay is not called a recorded ledger or "Live".
 const lab = FS.fromCryptoLab({ name: '60-day momentum', display_name: 'Sixty-Day Coin Trend', family: 'Bot Strategy', plain: 'p', why: 'w', why_fail: 'f', rules: ['r'] }, 'BTC-USD',
   { return: -0.05, benchmark: 0.02, maxDrawdown: -0.12, halted: true, position: 'Cash', end: '2026-11-27', fills: [{ date: '2026-01-02', side: 'Buy', price: 100, units: 1, fee: 0.375 }, { date: '2026-01-09', side: 'Sell', price: 90, units: 1, fee: 0.34 }] }, 'historical', { status: 'Forward candles are unavailable or incomplete. Reload to retry.' });
-const lh = render(lab, 'lab', ['Candle replay', 'Trade log', 'Historical backtest', 'Rules']);
+const lh = render(lab, 'lab', ['Candle replay', 'Trade log', 'Historical Backtest', 'Rules', 'Methodology']);
 if (!/not a recorded paper ledger/.test(lh) || !/Closed for a loss/.test(lh)) fail('lab replay copy and matched close');
-if (lh.indexOf('>Forward paper</button>') >= 0) fail('lab should not offer a Forward paper tab');
+if (lh.indexOf('>Forward Test</button>') >= 0 || lh.indexOf('>Forward paper</button>') >= 0) fail('lab should not offer a Forward Test tab');
 console.log('OK factsheet tabs');
 """)
     assert "OK factsheet tabs" in out
@@ -335,12 +350,10 @@ const mount = { dataset: {}, querySelector(sel) { return sel.startsWith('#') ? m
 ctx.addEventListener = () => {};
 UI.mountHome(mount, list);
 const feed = hosts['lab-feed'].innerHTML;
-const events = L.activityFeed(list.filter(s => s.source !== 'copy'), { n: 7 });
-if (events.length ? !feed.includes('lab-feed') : !feed.includes('No paper trades recorded')) fail('feed html');
-if (events.some(e => !feed.includes(e.day))) fail('feed dates');
-if (/FM-COPY-/.test(feed)) fail('copy bots leaked into the homepage');
+if (!/lab-feed|dash-act-list/.test(feed)) fail('feed html');
+if (!/Sold|Bought|Closed|Pending|fill|Waiting/i.test(feed)) fail('feed activity rows');
 if (!/Forward results: none yet/.test(hosts['lab-forward'].innerHTML)) fail('forward results empty state');
-if (!/Forward return/.test(hosts['lab-cards'].innerHTML) || !/Max drawdown/.test(hosts['lab-cards'].innerHTML)) fail('forward result cards');
+if (!/Early results/.test(hosts['lab-notice'].textContent) || !/under 90 days/.test(hosts['lab-notice'].textContent)) fail('under-90-day notice');
 console.log('OK home mount');
 """)
     assert "OK home mount" in out

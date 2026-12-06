@@ -62,26 +62,8 @@
       try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(rows)); } catch (err) {}
       return !on;
     },
-    paintButton: function (btn, on) {
-      btn.classList.toggle("is-on", on);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-      var who = btn.getAttribute("data-follow-label") || "this trader";
-      btn.textContent = on ? "Following ✓" : "Follow";
-      btn.setAttribute("aria-label", (on ? "Unfollow " : "Follow ") + who);
-    },
-    /* Click handling for pages that do not have their own follow handler. */
-    bind: function (root) {
-      root.addEventListener("click", function (event) {
-        var btn = event.target.closest && event.target.closest(".story-follow-btn");
-        if (!btn) return;
-        var id = btn.getAttribute("data-follow-id");
-        if (!id) return;
-        var on = follows.toggle(id, btn.getAttribute("data-follow-label"), btn.getAttribute("data-follow-section"));
-        root.querySelectorAll('.story-follow-btn[data-follow-id="' + id.replace(/"/g, "") + '"]').forEach(function (b) {
-          follows.paintButton(b, on);
-        });
-      });
-    }
+    paintButton: function () { /* Follow buttons removed from the public UI. */ },
+    bind: function () { /* no-op: Follow / Following controls removed. */ }
   };
 
   /* ---------- "new since your last visit" (browser-only) ---------- */
@@ -252,22 +234,19 @@
     return tone(num(story.win_score) ? story.win_score : story.return_from_trade);
   }
 
-  function followButton(story, extraClass) {
-    var id = followIdOf(story);
-    var on = follows.has(id);
-    return '<button type="button" class="follow-btn story-follow-btn ' + (extraClass || "") + (on ? " is-on" : "") + '" data-follow-id="' + esc(id) +
-      '" data-follow-label="' + esc(story.who_short || story.who || "trader") + '" data-follow-section="' + esc(story.section || "") +
-      '" aria-pressed="' + (on ? "true" : "false") + '" aria-label="' + (on ? "Unfollow " : "Follow ") + esc(story.who_short || "trader") + '">' + (on ? "Following ✓" : "Follow") + "</button>";
+  function disclosuresLink(story) {
+    if (!story.trader_id) return "";
+    return '<a class="text-btn story-disclosures-btn" href="follow_money.html#trader=' + encodeURIComponent(story.trader_id) + '">View disclosures</a>';
   }
 
   function stats(story) {
     var sell = isSell(story);
     var tradeLabel = (sell ? "Stock move since their " : "Since their ") + shortDate(story.trade_date) + " " + nounOf(story);
-    var copyLabel = "If copied on filing date (" + shortDate(story.public_date) + ")";
+    var copyLabel = "Filing-date hypothetical (" + shortDate(story.public_date) + ")";
     var avoided = sell && num(story.win_score) && story.win_score > 0.0005;
     return '<dl class="story-stats">' +
       '<div class="stat stat-' + tone(sell ? -story.return_from_trade : story.return_from_trade) + '"><dt>' + esc(tradeLabel) + "</dt><dd>" + esc(pct(story.return_from_trade)) + "</dd></div>" +
-      '<div class="stat stat-' + tone(sell ? -story.return_from_disclosure : story.return_from_disclosure) + '"><dt>' + esc(copyLabel) + "</dt><dd>" + esc(pct(story.return_from_disclosure)) + "</dd></div>" +
+      '<div class="stat stat-' + tone(sell ? -story.return_from_disclosure : story.return_from_disclosure) + '"><dt>' + esc(copyLabel) + "</dt><dd>" + esc(pct(story.return_from_disclosure)) + '<span class="stat-note">Not the trader’s realized return</span></dd></div>' +
       "</dl>" + (avoided ? '<p class="story-avoided">Price fell after the sale: a loss avoided.</p>' : "");
   }
 
@@ -287,8 +266,7 @@
       chartHtml + stats(story) +
       '<p class="story-lag">' + (lag != null ? "Filed " + plural(lag, "day") + " after the trade" : "") +
       (story.days_since_trade != null ? (lag != null ? " · " : "") + plural(story.days_since_trade, "day") + " since the trade" : "") + "</p>" +
-      '<div class="story-actions">' + followButton(story) +
-      (story.trader_id ? '<a class="text-btn" href="follow_money.html#trader=' + encodeURIComponent(story.trader_id) + '">All their trades</a>' : "") +
+      '<div class="story-actions">' + disclosuresLink(story) +
       (story.source_url ? '<a class="text-btn" href="' + esc(story.source_url) + '" target="_blank" rel="noopener noreferrer">Filing</a>' : "") + "</div>" +
       '<p class="story-disclaimer">' + esc(NFA) + "</p></article>";
   }

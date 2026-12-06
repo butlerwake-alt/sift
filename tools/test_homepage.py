@@ -16,21 +16,64 @@ def read(name: str) -> str:
 
 def test_homepage_structure():
     html = read("index.html")
-    assert "Strategy Dashboard" in html and "$10,000" in html
-    assert html.index('id="paper-bots"') < html.index('id="leaderboard"') < html.index('id="markets"')
-    for needle in ('id="lab-feed"', 'id="lab-cards"', 'id="lab-forward"', 'id="backtest-board-mount"',
-                   'data-lab-tab="activity"', 'data-lab-tab="strategies" aria-selected="true"',
-                   'data-lab-tab="backtests"', 'data-lab-filter="stocks"', 'data-lab-filter="crypto"'):
-        assert needle in html, needle
-    assert 'role="tablist"' in html and html.count('role="tabpanel"') == 3
-    assert html.index('<details class="results-more"') < html.index('id="markets"') < html.index('id="board"')
-    for href in ("scoreboard.html", "research.html", "methodology.html", "disclaimer.html", "updates.html"):
-        assert f'href="{href}"' in html
-    assert "renderBoard()" in html
-    assert all(name in html for name in ("factsheet.js", "lab.js", "lab-ui.js", "lab.css"))
+    assert 'id="home-hero"' in html or "desk-hero" in html
+    assert "Strategy Dashboard" in html
+    assert "Paper only" in html or "paper only" in html.lower() or "Paper trading, not financial advice" in html
+    assert "$10,000" in html
+    # Forward-test scan leads; chart sits below the quick scan.
+    assert 'id="paper-bots"' in html
+    assert "Today’s biggest wins" not in html and "Today's biggest wins" not in html
+    assert "Paper Bots Now" not in html
+    assert "Leaderboard preview" not in html
     assert 'id="lb-tabs"' not in html and 'id="leaderboard-mount"' not in html
+    assert 'id="dash-chart-host"' in html
+    assert 'id="dash-metrics"' in html
+    assert 'id="dash-strat-select"' in html
+    assert "View all forward tests" in html
+    assert "Forward tests" in html
+    assert "Recent paper trades" in html
+    # Old bookmarks keep working: #leaderboard and #winners stay as anchors.
+    assert 'id="leaderboard"' in html
+    assert 'id="winners"' in html
+    assert 'id="forward-tests"' in html
+    assert html.index('id="paper-bots"') < html.index('id="leaderboard"') < html.index('id="markets"')
+    assert html.index('id="paper-bots"') < html.index('id="winners"')
+    assert html.index('id="dash-strat-preview"') < html.index('id="lab-feed"')
+    assert html.index('id="lab-feed"') < html.index('id="dash-chart-host"')
+    for needle in ('id="lab-feed"', 'id="lab-cards"', 'id="lab-forward"', 'id="lab-notice"', 'data-lab-tab="activity"', 'data-lab-tab="strategies"',
+                   'data-lab-filter="stocks"', 'data-lab-filter="crypto"', "Stocks &amp; ETFs",
+                   'id="dash-strat-preview"', 'id="small-cap-alerts"', "Noteworthy disclosed trades"):
+        assert needle in html, needle
+    assert 'role="tablist"' in html and 'role="tabpanel"' in html
+    assert 'id="markets"' in html
+    assert 'id="board"' in html
+    assert 'id="home-risk-mount"' in html
+    assert 'id="home-updates-mount"' in html
+    assert html.index('id="home-hero"') < html.index('id="paper-bots"')
+    assert html.index('id="paper-bots"') < html.index('id="hero-facts"') or html.index('forward-tests-title') < html.index('hero-facts')
+    assert "scoreboard.html" in html
+    assert "methodology.html" in html
+    assert "disclaimer.html" in html
+    assert "research.html" in html
+    assert "renderBoard()" in html
+    assert "factsheet.js" in html
+    assert "lab.js" in html and "lab-ui.js" in html and "lab.css" in html
+    # Coming Soon tiles removed from homepage; more desk modules remain
+    assert 'id="coming"' not in html
+    assert "Coming soon" not in html and "coming soon" not in html.lower()
+    assert 'id="more-desk"' in html
+    assert "More desk modules" in html
+    assert 'id="method-links"' in html
+    assert html.index('id="markets"') < html.index('id="more-desk"')
+    assert html.index('id="method-links"') < html.index('id="more-desk"')
+    assert "Latest Changes" in html or "updates.html" in html
+    ui = read("lab-ui.js")
+    assert "mountDashboard" in ui
+    assert "activityCompactHtml" in ui
+    assert "dash-row-bench" in ui
+    assert "Best paper bot" not in read("home.js") and "Best paper bot" not in ui
     css = read("styles.css")
-    assert "overflow-x: visible" in css
+    assert "overflow-x: visible" in css or "overflow-x: clip" in css
     assert re.search(
         r"@media \(max-width: 768px\)[\s\S]*?\.hero-facts\s*\{[\s\S]*?grid-template-columns:\s*1fr 1fr",
         css,
@@ -38,6 +81,18 @@ def test_homepage_structure():
     assert re.search(r"\.lb-table \.col-spark\s*\{[^}]*min-width", css, re.S)
     assert "home-desk-strip" in css
     assert "dd-hist" in css
+    assert "fm-disc-list" in css
+    lab_css = read("lab.css")
+    assert "dash-grid" in lab_css and "dash-act-list" in lab_css
+    assert "dash-row-bench" in lab_css
+    cards = read("sift-cards.js")
+    assert "View disclosures" in cards
+    assert "Following ✓" not in cards
+    assert "story-follow-btn" not in cards
+    fm = read("follow_money.js")
+    assert "follow-btn" not in fm
+    assert "View disclosures" in fm
+    assert "Filing-date hypothetical" in fm
 
 
 def test_methodology_and_disclaimer():
@@ -60,14 +115,21 @@ def test_methodology_and_disclaimer():
 def test_nav_chrome_primary_and_more():
     chrome = read("site-chrome.js")
     assert "normalizeSiteNav" in chrome
-    assert "Paper Bots" in chrome
     assert "Scoreboard" in chrome
     assert "Meme Coins" in chrome
     assert "Follow the Money" in chrome
     assert "methodology.html" in chrome
     assert "disclaimer.html" in chrome
     assert "normalizeTabbar" in chrome
-    assert "Home" in chrome and "Strategies" in chrome and "Bots" in chrome and "Score" in chrome and "More" in chrome
+    assert "Dashboard" in chrome and "Paper Bots" in chrome and "Backtests" in chrome and "More" in chrome
+    assert 'label: "Dashboard"' in chrome
+    assert 'label: "Paper Bots"' in chrome
+    assert 'label: "Backtests"' in chrome
+    order = [chrome.index(f'label: "{l}"') for l in ("Dashboard", "Paper Bots", "Backtests", "Follow the Money")]
+    assert order == sorted(order)
+    assert 'tab("index.html", "Dashboard"' in chrome
+    assert "bots.html" in chrome and "research.html" in chrome
+    assert "View all forward tests" in read("index.html")
 
 
 def test_leaderboard_js_rules():

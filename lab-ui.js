@@ -127,24 +127,102 @@
     var label = (o.label || "Strategy equity versus " + st.benchName) + " from " + shortDay(a[0].date) + " to " + shortDay(last.date) +
       ". Strategy ended at " + money(last.equity) + "; " + st.benchName + " ended at " + money(lastB.equity) + ". Both start at $10,000.";
     var id = "lc" + (++chartSeq);
-    return '<svg class="lab-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="' + id + '" preserveAspectRatio="xMidYMid meet">' +
+    var interactive = o.interactive ? ' data-lab-chart="1" data-chart-key="' + esc(st.key) + '"' : "";
+    var tip = o.interactive ? '<g class="lab-chart-guide" opacity="0" aria-hidden="true"><line class="lab-guide-x" x1="0" x2="0" y1="' + padT + '" y2="' + (H - padB) + '"/><circle class="lab-guide-s" r="4"/><circle class="lab-guide-b" r="3.5"/></g>' : "";
+    return '<svg class="lab-chart' + (o.interactive ? " is-interactive" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="' + id + '" preserveAspectRatio="xMidYMid meet"' + interactive + ">" +
       '<title id="' + id + '">' + esc(label) + "</title>" +
       '<line class="lab-base" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(L.CAPITAL).toFixed(1) + '" y2="' + y(L.CAPITAL).toFixed(1) + '"/>' +
       '<polyline class="lab-line-b" points="' + line(b) + '" fill="none"/>' +
       '<polyline class="lab-line-s" points="' + line(a) + '" fill="none"/>' +
       '<circle class="lab-dot-s" cx="' + x(last.date).toFixed(1) + '" cy="' + y(last.equity).toFixed(1) + '" r="3"/>' +
+      tip +
+      '<rect class="lab-chart-hit" x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + (H - padT - padB) + '" fill="transparent"/>' +
       "</svg>";
   }
   function chartBlock(st, o) {
+    o = o || {};
     var svg = chartSvg(st, o);
     if (!svg) {
-      var why = st.curve.length < 2 ? "Chart starts after the second mark." : "No benchmark path on the same dates, so no comparison chart is drawn.";
+      var why = !st.curve || st.curve.length < 2 ? "Chart starts after the second mark." : "No benchmark path on the same dates, so no comparison chart is drawn.";
       if (st.notStarted) why = "Not started: no marks to chart.";
       return '<p class="lab-chart-na meta">' + esc(why) + "</p>";
     }
-    return '<figure class="lab-figure">' + svg +
+    var read = o.interactive ? '<p class="lab-chart-readout meta" data-chart-readout hidden></p>' : "";
+    return '<figure class="lab-figure' + (o.interactive ? " is-interactive" : "") + '" data-chart-figure="' + esc(st.key) + '">' + svg + read +
       '<figcaption class="lab-legend"><span class="lg lg-s">Strategy</span><span class="lg lg-b">' + esc(st.benchName) + " (same dates)</span>" +
       "<span>Both start at $10,000 · " + esc(shortDay(st.curve[0].date)) + " to " + esc(shortDay(st.curve[st.curve.length - 1].date)) + "</span></figcaption></figure>";
+  }
+
+  function bindChartInteractions(root, strategiesByKey) {
+    if (!root) return;
+    root.querySelectorAll("svg.lab-chart.is-interactive").forEach(function (svg) {
+      if (svg.dataset.bound === "1") return;
+      svg.dataset.bound = "1";
+      var key = svg.getAttribute("data-chart-key");
+      var st = strategiesByKey[key];
+      if (!st) return;
+      var a = st.curve, b = st.benchCurve;
+      var guide = svg.querySelector(".lab-chart-guide");
+      var gx = svg.querySelector(".lab-guide-x");
+      var gs = svg.querySelector(".lab-guide-s");
+      var gb = svg.querySelector(".lab-guide-b");
+      var figure = svg.closest(".lab-figure");
+      var readout = figure && figure.querySelector("[data-chart-readout]");
+      var vb = svg.viewBox.baseVal;
+      var padL = 6, padR = 6;
+      var t0 = Date.parse(a[0].date + "T00:00:00Z"), t1 = Date.parse(a[a.length - 1].date + "T00:00:00Z");
+      var tspan = t1 - t0 || 1;
+      function nearest(clientX) {
+        var rect = svg.getBoundingClientRect();
+        var xSvg = ((clientX - rect.left) / Math.max(rect.width, 1)) * vb.width;
+        var ratio = Math.max(0, Math.min(1, (xSvg - padL) / Math.max(vb.width - padL - padR, 1)));
+        var i = Math.round(ratio * (a.length - 1));
+        return Math.max(0, Math.min(a.length - 1, i));
+      }
+      function paint(i) {
+        var pa = a[i], pb = b[Math.min(i, b.length - 1)];
+        var x = padL + (i / (a.length - 1)) * (vb.width - padL - padR);
+        var all = a.concat(b).map(function (p) { return p.equity; }).concat([L.CAPITAL]);
+        var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+        var span = hi - lo || 1; lo -= span * 0.06; hi += span * 0.06; span = hi - lo;
+        var padT = 8, padB = 10;
+        function y(v) { return padT + (1 - (v - lo) / span) * (vb.height - padT - padB); }
+        if (guide) guide.setAttribute("opacity", "1");
+        if (gx) { gx.setAttribute("x1", x.toFixed(1)); gx.setAttribute("x2", x.toFixed(1)); }
+        if (gs) { gs.setAttribute("cx", x.toFixed(1)); gs.setAttribute("cy", y(pa.equity).toFixed(1)); }
+        if (gb) { gb.setAttribute("cx", x.toFixed(1)); gb.setAttribute("cy", y(pb.equity).toFixed(1)); }
+        if (readout) {
+          readout.hidden = false;
+          readout.textContent = shortDay(pa.date) + " · Strategy " + money(pa.equity) + " · " + st.benchName + " " + money(pb.equity);
+        }
+      }
+      function clear() {
+        if (guide) guide.setAttribute("opacity", "0");
+        if (readout) readout.hidden = true;
+      }
+      svg.addEventListener("pointermove", function (e) { paint(nearest(e.clientX)); });
+      svg.addEventListener("pointerdown", function (e) {
+        paint(nearest(e.clientX));
+        svg.dataset.idx = String(nearest(e.clientX));
+        /* Keep the readout after a finger tap; mouse still clears on leave. */
+        if (e.pointerType === "touch") svg.dataset.touchHold = "1";
+      });
+      svg.addEventListener("pointerleave", function (e) {
+        if (e.pointerType === "touch" || svg.dataset.touchHold === "1") return;
+        clear();
+      });
+      svg.addEventListener("pointercancel", function () { svg.dataset.touchHold = ""; clear(); });
+      svg.addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        var cur = Number(svg.dataset.idx || a.length - 1);
+        cur = e.key === "ArrowLeft" ? Math.max(0, cur - 1) : Math.min(a.length - 1, cur + 1);
+        svg.dataset.idx = String(cur);
+        paint(cur);
+      });
+      if (!svg.hasAttribute("tabindex")) svg.setAttribute("tabindex", "0");
+      void tspan;
+    });
   }
 
   /* ---------- plain-language context for the numbers ---------- */
@@ -321,8 +399,97 @@
   }
 
   function feedHtml(events) {
-    if (!events.length) return '<p class="meta lab-empty">No paper trades recorded yet.</p>';
+    if (!events.length) return '<p class="meta lab-empty">No recorded paper activity yet. Each strategy shows its current state in “Strategies we’re testing”.</p>';
     return '<ol class="lab-feed">' + events.map(eventHtml).join("") + "</ol>";
+  }
+
+  /* Compact activity rows for the homepage dashboard (fills / queued / closed stay distinct). */
+  function activityRowHtml(ev) {
+    var tone = ev.tone || "neutral";
+    var what = ev.symbols.length ? ev.symbols.slice(0, 3).join(", ") + (ev.symbols.length > 3 ? " +" + (ev.symbols.length - 3) : "") : "—";
+    var pnl = "";
+    if (ev.kind === "closed" && isNum(ev.pnl)) {
+      pnl = '<span class="dash-act-pnl tone-' + tone + '">' + esc(signedMoney(ev.pnl)) + '<span class="sr-only"> (' + (tone === "up" ? "gain" : tone === "down" ? "loss" : "flat") + ")</span></span>";
+    } else if (ev.kind === "closed") {
+      pnl = '<span class="lab-v is-na">P&amp;L unavailable</span>';
+    } else if (ev.kind === "pending") {
+      pnl = '<span class="meta">Queued</span>';
+    } else {
+      pnl = '<span class="meta">' + (ev.source === "update-log" ? "No P&amp;L in log" : "Fill") + "</span>";
+    }
+    return '<li class="dash-act is-' + esc(ev.kind) + '">' +
+      '<span class="dash-act-action">' + esc(ev.label) + "</span>" +
+      '<span class="dash-act-sym"><strong>' + esc(what) + "</strong></span>" +
+      '<span class="dash-act-strat">' + esc(ev.stratName) + "</span>" +
+      '<span class="dash-act-date"><time datetime="' + esc(ev.day) + '">' + esc(shortDay(ev.day)) + "</time></span>" +
+      pnl +
+      '<a class="dash-act-link" href="' + esc(ev.href) + '">Details</a></li>';
+  }
+  function activityCompactHtml(events) {
+    if (!events.length) return '<p class="meta lab-empty">No recorded paper activity yet.</p>';
+    return '<ul class="dash-act-list" aria-label="Latest paper activity">' + events.map(activityRowHtml).join("") + "</ul>";
+  }
+
+  function statusText(st) {
+    if (st.notStarted || st.planned) return "Not started";
+    if (st.breach && st.breach.halted) return "Halted · in cash";
+    if (st.breach && st.breach.forward) return "Drawdown breach";
+    if (st.stale) return "Stale";
+    if (st.early) return "Early";
+    if (st.stage && st.stage.label) return st.stage.label;
+    return st.status || "Forward paper";
+  }
+
+  function rowFlags(st) {
+    var bits = [];
+    if (st.stale) bits.push(chip("Stale", "is-stale"));
+    if (st.early) bits.push(chip("Early", "is-stage-early"));
+    if (st.breach && st.breach.halted) bits.push(chip("Halted", "is-halt"));
+    else if (st.breach && st.breach.forward) bits.push(chip("DD breach", "is-breach"));
+    return bits.length ? '<span class="dash-row-flags">' + bits.join(" ") + "</span>" : "";
+  }
+
+  function strategyRowHtml(st) {
+    var ns = st.notStarted || st.planned;
+    var benchLabel = st.benchName ? esc(st.benchName) : "Benchmark";
+    return '<a class="dash-row" href="' + esc(st.href) + '" data-key="' + esc(st.key) + '" data-family="' + esc(st.family) + '" data-source="' + esc(st.source) + '">' +
+      '<span class="dash-row-name"><strong>' + esc(st.name) + '</strong> <span class="strat-id">' + esc(st.id) + "</span>" +
+      '<span class="dash-row-meta">' + familyChip(st) + " " + rowFlags(st) + "</span></span>" +
+      '<span class="dash-row-ret" title="Forward paper return since this strategy’s own start">' +
+        '<span class="dash-col-label">Forward</span>' + valueHtml(st.ret, pct, { notStarted: ns, stale: st.stale }) + "</span>" +
+      '<span class="dash-row-bench" title="Same-period benchmark return">' +
+        '<span class="dash-col-label">' + benchLabel + '</span>' + valueHtml(st.benchRet, pct, { notStarted: ns, stale: st.stale }) + "</span>" +
+      '<span class="dash-row-dd" title="Max forward drawdown">' +
+        '<span class="dash-col-label">Max DD</span>' + valueHtml(st.maxDd, pctPlain, { notStarted: ns, tone: isNum(st.maxDd) ? (st.maxDd < -0.00005 ? "down" : "zero") : null }) + "</span>" +
+      '<span class="dash-row-days"><span class="dash-col-label">Days</span>' + (ns ? "—" : esc(daysText(st.days))) + "</span>" +
+      '<span class="dash-row-status">' + esc(statusText(st)) + "</span></a>";
+  }
+
+  function strategyPreviewHtml(list, filter, n) {
+    var picks = L.homeSelection(list, filter || "all", n || 5);
+    if (!picks.length) return '<p class="meta lab-empty">No forward tests match this filter yet.</p>';
+    return '<div class="dash-row-head" aria-hidden="true"><span>Strategy</span><span>Forward</span><span>Benchmark</span><span>Max DD</span><span>Days</span><span>Status</span></div>' +
+      '<div class="dash-row-list" aria-label="Forward tests ordered by return">' + picks.map(strategyRowHtml).join("") + "</div>";
+  }
+
+  function dashMetricsHtml(st) {
+    if (!st) {
+      return '<div class="dash-metric"><dt>Paper return</dt><dd><span class="lab-v is-na">Unavailable</span></dd></div>' +
+        '<div class="dash-metric"><dt>Benchmark</dt><dd><span class="lab-v is-na">Unavailable</span></dd></div>' +
+        '<div class="dash-metric"><dt>Max drawdown</dt><dd><span class="lab-v is-na">Unavailable</span></dd></div>' +
+        '<div class="dash-metric"><dt>Days tracked</dt><dd><span class="lab-v is-na">Unavailable</span></dd></div>';
+    }
+    var ns = st.notStarted;
+    return '<div class="dash-metric"><dt>Paper return</dt><dd>' + valueHtml(st.ret, pct, { notStarted: ns, stale: st.stale }) + '<span class="lab-unit">since own start</span></dd></div>' +
+      '<div class="dash-metric"><dt>' + esc(st.benchName) + '</dt><dd>' + valueHtml(st.benchRet, pct, { notStarted: ns, stale: st.stale }) + '<span class="lab-unit">same dates</span></dd></div>' +
+      '<div class="dash-metric"><dt>Max drawdown</dt><dd>' + valueHtml(st.maxDd, pctPlain, { notStarted: ns, tone: isNum(st.maxDd) ? (st.maxDd < -0.00005 ? "down" : "zero") : null }) +
+      (breachChips(st, "forward") || "") + '<span class="lab-unit">10% desk limit</span></dd></div>' +
+      '<div class="dash-metric"><dt>Days tracked</dt><dd>' + (ns ? '<span class="lab-v is-notstarted">Not started</span>' : esc(daysText(st.days))) +
+      (st.early ? ' <span class="early-flag">Too early to tell</span>' : "") + "</dd></div>";
+  }
+
+  function emptyChartState() {
+    return '<div class="dash-chart-empty" role="status"><p><strong>No paired chart data yet.</strong></p><p class="meta">A comparison chart needs recorded marks for both the strategy and its benchmark on the same dates. Open the strategy directory for ledgers that are still collecting marks.</p><p class="meta"><a href="bots.html">Explore strategies →</a></p></div>';
   }
 
   /* ---------- Forward results highlight ---------- */
@@ -335,15 +502,15 @@
           '<span class="meta"> · ' + esc(daysText(st.days)) + ", " + esc(closedText(st)) + ", max drawdown " + esc(pctPlain(st.maxDd)) + "</span></li>";
       }).join("");
       return '<section class="lab-fr has-results" aria-labelledby="lab-fr-title">' + head +
-        '<ul class="lab-fr-list">' + cards + "</ul>" + criteriaList(fr) + "</section>";
+        '<p class="meta">These strategies met every bar below. This is a record of past paper results, not a recommendation, and an overall result says nothing about any single trade.</p><ul class="lab-fr-list">' + cards + "</ul>" + criteriaList(fr) + "</section>";
     }
-    var longest = fr.longestDays == null ? "" : "Longest forward test · " + fr.longestDays + " days";
+    var longest = fr.longestDays == null ? "" : " The longest forward test so far has " + fr.longestDays + " of " + fr.minDays + " days.";
     return '<section class="lab-fr" aria-labelledby="lab-fr-title"><details><summary><span id="lab-fr-title" class="lab-fr-sum">Forward results: none yet</span></summary>' +
-      (longest ? "<p>" + esc(longest) + "</p>" : "") + criteriaList(fr) + "</details></section>";
+      "<p>No strategy has met the evidence bar yet, so nothing is labeled here." + esc(longest) + "</p>" + criteriaList(fr) + "</details></section>";
   }
   function criteriaList(fr) {
     return '<ul class="lab-criteria"><li>At least ' + fr.minDays + " days (12 months) of forward paper marks.</li>" +
-      "<li>At least " + fr.minClosed + ' closed trades. Dashboard threshold.</li>' +
+      "<li>At least " + fr.minClosed + ' closed trades. This is a display setting (<code>FORWARD_RESULTS_MIN_CLOSED_TRADES</code>); methodology sets no closed-trade minimum.</li>' +
       "<li>Positive forward return that also beats its matching benchmark.</li>" +
       "<li>No forward drawdown breach of the 10% desk limit and no recorded halt.</li>" +
       "<li>Not a viral-prompt check and not on the ranking-exclusion list.</li></ul>";
@@ -365,30 +532,29 @@
   }
 
   /* ---------- homepage mount ---------- */
-  var home = { list: [], filter: "all", tab: "strategies", feedN: 7 };
+  var home = { list: null, filter: "all", tab: "activity", feedN: 7, chartKey: null };
 
-  function dashboardCard(st) {
-    var state = { stale: st.stale };
-    var label = st.stale ? chip("Stale", "is-stale") : stageChip(st);
-    var benchmark = st.benchMatches ? st.benchRet : null;
-    return '<article class="lab-card result-card" data-key="' + esc(st.key) + '">' +
-      '<header class="lab-card-head"><div class="lab-chips">' + familyChip(st) + ' ' + label + '</div>' +
-      '<h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a></h3></header>' +
-      '<dl class="result-metrics">' +
-      '<div><dt>Forward return</dt><dd>' + valueHtml(st.ret, pct, state) + '</dd></div>' +
-      '<div><dt>' + esc(st.benchName) + ' · same dates</dt><dd>' + valueHtml(benchmark, pct, state) + '</dd></div>' +
-      '<div><dt>Max drawdown</dt><dd>' + valueHtml(st.maxDd, pctPlain, state) + '</dd></div>' +
-      '</dl>' + breachChips(st, "forward") +
-      (st.curve.length > 1 && st.benchCurve.length > 1 ? chartBlock(st) : '') +
-      '<p class="meta result-mark">' + esc(st.days == null ? 'Test age unavailable' : daysText(st.days) + ' tracked') + ' · ' + esc(closedText(st)) + ' · ' + markHtml(st) + '</p>' +
-      '</article>';
+  function wide() { return global.matchMedia ? global.matchMedia("(min-width: 840px)").matches : true; }
+
+  function earlyNotice(list) {
+    var running = list.filter(function (st) { return !st.notStarted && st.days != null && !st.viral; });
+    var early = running.filter(function (st) { return st.days < L.EARLY_DAYS; }).length;
+    if (!running.length) return "";
+    if (early === running.length) return "Early results · every running strategy is under 90 days — diary, not verdict.";
+    return "Early results · " + early + " of " + running.length + " running strategies are under 90 days.";
   }
 
-  function renderCards(cardsHost) {
+  function renderCards(cardsHost, replayNames) {
+    if (!cardsHost || !home.list) return;
     var picks = L.homeSelection(home.list, home.filter, 6);
-    cardsHost.innerHTML = picks.map(dashboardCard).join("") || '<p class="meta lab-empty">No forward tests in this category.</p>';
+    var html = picks.map(function (st) { return cardHtml(st, { open: wide() }); }).join("");
+    if (home.filter !== "stocks") html += replayCardHtml(replayNames);
+    cardsHost.innerHTML = html || '<p class="meta lab-empty">No strategies match this filter yet.</p>';
     var count = document.getElementById("lab-count");
-    if (count) count.textContent = picks.length ? "Ordered by latest activity" : "";
+    if (count) {
+      var total = home.list.filter(function (st) { return home.filter === "all" || st.family === home.filter; }).length;
+      count.textContent = "Showing " + picks.length + " of " + total + " " + (home.filter === "stocks" ? "stock and ETF" : home.filter === "crypto" ? "crypto" : "stock, ETF and crypto") + " strategies, newest recorded activity first. Open the Scoreboard for every result and sorting.";
+    }
   }
 
   function selectTab(root, name, focus) {
@@ -402,7 +568,6 @@
     root.querySelectorAll('[role="tabpanel"]').forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-lab-panel") !== name;
     });
-    if (name === "backtests" && typeof global.renderBacktestBoard === "function") global.renderBacktestBoard();
   }
 
   var replayNamesCache = null;
@@ -414,15 +579,95 @@
     }).catch(function () { replayNamesCache = []; return replayNamesCache; });
   }
 
+  function byKey(list) {
+    var map = {};
+    (list || []).forEach(function (st) { map[st.key] = st; });
+    return map;
+  }
+
+  function paintDashboardChart(list) {
+    var select = document.getElementById("dash-strat-select");
+    var host = document.getElementById("dash-chart-host");
+    var metrics = document.getElementById("dash-metrics");
+    var openLink = document.getElementById("dash-open-link");
+    var chartable = L.chartableStrategies(list);
+    var map = byKey(list);
+    if (select) {
+      var opts = chartable.map(function (st) {
+        return '<option value="' + esc(st.key) + '"' + (st.key === home.chartKey ? " selected" : "") + ">" +
+          esc(st.name) + " · " + esc(daysText(st.days)) + "</option>";
+      }).join("");
+      select.innerHTML = opts || '<option value="">No paired strategies</option>';
+      select.disabled = !chartable.length;
+    }
+    var st = (home.chartKey && map[home.chartKey]) || L.pickDefaultChart(list);
+    if (st) home.chartKey = st.key;
+    if (select && st) select.value = st.key;
+    if (openLink) {
+      openLink.href = st ? st.href : "bots.html";
+      openLink.textContent = st ? ("Open " + st.name + " →") : "Explore strategies →";
+    }
+    if (host) {
+      if (!st) host.innerHTML = emptyChartState();
+      else host.innerHTML = chartBlock(st, { width: 720, height: 220, interactive: true });
+      bindChartInteractions(host, map);
+    }
+    if (metrics) metrics.innerHTML = dashMetricsHtml(st);
+  }
+
+  function paintForwardPreview(list) {
+    var preview = document.getElementById("dash-strat-preview");
+    if (preview) preview.innerHTML = strategyPreviewHtml(list, home.filter, 5);
+  }
+
+  function mountDashboard(list) {
+    home.list = list;
+    var feedHost = document.getElementById("lab-feed");
+    var noticeHost = document.getElementById("lab-notice");
+    var markWhen = document.getElementById("dash-mark-when");
+    var markLine = document.getElementById("dash-mark-line");
+    var chartPanel = document.getElementById("dash-chart-panel");
+    if (noticeHost) noticeHost.textContent = earlyNotice(list);
+    if (feedHost) feedHost.innerHTML = activityCompactHtml(L.activityFeed(list, { n: home.feedN }));
+    paintForwardPreview(list);
+    var latest = L.latestMarkDay(list);
+    if (markWhen) {
+      markWhen.textContent = latest ? longDay(latest) : "unavailable";
+    }
+    if (markLine && latest) markLine.setAttribute("data-mark-day", latest);
+    if (!home.chartKey) {
+      var def = L.pickDefaultChart(list);
+      home.chartKey = def ? def.key : null;
+    }
+    paintDashboardChart(list);
+    if (chartPanel) {
+      var chartable = L.chartableStrategies(list);
+      chartPanel.hidden = !chartable.length;
+    }
+    var select = document.getElementById("dash-strat-select");
+    if (select && select.dataset.bound !== "1") {
+      select.dataset.bound = "1";
+      select.addEventListener("change", function () {
+        home.chartKey = select.value || null;
+        paintDashboardChart(home.list || list);
+      });
+    }
+  }
+
   function mountHome(root, list) {
     if (!root) return;
-    home.list = list.filter(function (st) { return st.source !== "copy"; });
+    home.list = list;
+    mountDashboard(list);
     var feedHost = root.querySelector("#lab-feed");
     var cardsHost = root.querySelector("#lab-cards");
     var frHost = root.querySelector("#lab-forward");
-    if (feedHost) feedHost.innerHTML = feedHtml(L.activityFeed(home.list, { n: home.feedN }));
-    if (frHost) frHost.innerHTML = forwardResultsHtml(L.forwardResults(home.list));
-    if (cardsHost) renderCards(cardsHost);
+    var noticeHost = root.querySelector("#lab-notice");
+    if (noticeHost) noticeHost.textContent = earlyNotice(list);
+    if (feedHost && !document.getElementById("dash-chart-host")) {
+      feedHost.innerHTML = feedHtml(L.activityFeed(list, { n: home.feedN }));
+    }
+    if (frHost) frHost.innerHTML = forwardResultsHtml(L.forwardResults(list));
+    loadReplayNames().then(function (names) { if (cardsHost) renderCards(cardsHost, names); });
     if (root.dataset.labBound === "1") return;
     root.dataset.labBound = "1";
 
@@ -442,17 +687,30 @@
       btn.addEventListener("click", function () {
         home.filter = btn.getAttribute("data-lab-filter");
         root.querySelectorAll("[data-lab-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
-        if (cardsHost) renderCards(cardsHost);
+        paintForwardPreview(home.list || list);
+        loadReplayNames().then(function (names) { if (cardsHost) renderCards(cardsHost, names); });
       });
     });
     function fromHash() {
       var h = String(global.location.hash || "").replace(/^#/, "");
-      if (h === "leaderboard" || h === "lab-strategies" || h === "paper-bots") selectTab(root, "strategies", false);
-      else if (h === "lab-activity") selectTab(root, "activity", false);
-      else if (h === "lab-backtests") selectTab(root, "backtests", false);
+      if (h === "leaderboard" || h === "lab-strategies" || h === "forward-tests") {
+        var preview = document.getElementById("forward-tests") || document.getElementById("lab-strategies") || document.getElementById("leaderboard") || root;
+        if (preview && preview.scrollIntoView) {
+          setTimeout(function () { preview.scrollIntoView({ block: "start" }); }, 30);
+        }
+        selectTab(root, "strategies", false);
+      } else if (h === "paper-bots" || h === "lab-activity") {
+        selectTab(root, "activity", false);
+        if (root.scrollIntoView) setTimeout(function () { root.scrollIntoView({ block: "start" }); }, 30);
+      } else if (h === "winners" || h === "copy-bots") {
+        var win = document.getElementById(h);
+        if (win && win.scrollIntoView) setTimeout(function () { win.scrollIntoView({ block: "start" }); }, 30);
+      }
     }
     fromHash();
     global.addEventListener("hashchange", fromHash);
+    /* After neo data finishes stretching the page, re-honor the hash once. */
+    global.setTimeout(fromHash, 120);
   }
 
   /* ---------- factsheet panels ---------- */
@@ -610,13 +868,27 @@
     if (controls && !controls.dataset.bound) {
       controls.dataset.bound = "1";
       controls.innerHTML =
-        '<label>Search<input type="search" id="dir-q" placeholder="Name, id, symbol or rule" value="' + esc(state.q) + '"></label>' +
-        '<label>Market<select id="dir-family">' + option("all", "Stocks, ETFs and crypto", state.family) + option("stocks", "Stocks & ETFs", state.family) + option("crypto", "Crypto", state.family) + "</select></label>" +
+        '<label class="dir-search">Search by name<input type="search" id="dir-q" placeholder="Name, id, symbol or rule" value="' + esc(state.q) + '" autocomplete="off"></label>' +
+        '<div class="dir-quick" role="group" aria-label="Quick filters">' +
+        '<button type="button" data-dir-quick="all" aria-pressed="' + (state.family === "all" && state.kind === "all" ? "true" : "false") + '">All</button>' +
+        '<button type="button" data-dir-quick="stocks" aria-pressed="' + (state.family === "stocks" ? "true" : "false") + '">Stocks / ETFs</button>' +
+        '<button type="button" data-dir-quick="crypto" aria-pressed="' + (state.family === "crypto" ? "true" : "false") + '">Crypto</button>' +
+        '<button type="button" data-dir-quick="copy" aria-pressed="' + (state.kind === "copy" ? "true" : "false") + '">Copy Bots</button>' +
+        "</div>" +
         '<label>Kind<select id="dir-kind">' + option("all", "All kinds", state.kind) + option("desk", KIND_LABEL.desk, state.kind) + option("new", KIND_LABEL["new"], state.kind) + option("copy", KIND_LABEL.copy, state.kind) + "</select></label>" +
+        '<label class="dir-family-hidden">Market<select id="dir-family">' + option("all", "Stocks, ETFs and crypto", state.family) + option("stocks", "Stocks & ETFs", state.family) + option("crypto", "Crypto", state.family) + "</select></label>" +
         '<label>Evidence<select id="dir-stage">' + option("all", "Any stage", state.stage) + option("early", "Early results (under 90 days)", state.stage) + option("building", "Building evidence (90 to 364 days)", state.stage) + option("mature", "12+ months tracked", state.stage) + option("notstarted", "Not started", state.stage) + "</select></label>" +
         '<label>Sort<select id="dir-sort">' + Object.keys(DIR_SORTS).map(function (k) { return option(k, DIR_SORTS[k].label, state.sort); }).join("") + "</select></label>";
       var apply = function () {
         state = { q: controls.querySelector("#dir-q").value.trim(), family: controls.querySelector("#dir-family").value, kind: controls.querySelector("#dir-kind").value, stage: controls.querySelector("#dir-stage").value, sort: controls.querySelector("#dir-sort").value };
+        controls.querySelectorAll("[data-dir-quick]").forEach(function (btn) {
+          var qv = btn.getAttribute("data-dir-quick");
+          var on = (qv === "all" && state.family === "all" && state.kind === "all") ||
+            (qv === "stocks" && state.family === "stocks") ||
+            (qv === "crypto" && state.family === "crypto") ||
+            (qv === "copy" && state.kind === "copy");
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        });
         var qs = new URLSearchParams(global.location.search);
         ["q", "family", "kind", "stage", "sort"].forEach(function (k) {
           var def = k === "sort" ? "activity" : (k === "q" ? "" : "all");
@@ -628,6 +900,16 @@
       };
       controls.addEventListener("input", function (e) { if (e.target.id === "dir-q") apply(); });
       controls.addEventListener("change", apply);
+      controls.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-dir-quick]");
+        if (!btn) return;
+        var qv = btn.getAttribute("data-dir-quick");
+        if (qv === "all") { controls.querySelector("#dir-family").value = "all"; controls.querySelector("#dir-kind").value = "all"; }
+        else if (qv === "stocks") { controls.querySelector("#dir-family").value = "stocks"; controls.querySelector("#dir-kind").value = "all"; }
+        else if (qv === "crypto") { controls.querySelector("#dir-family").value = "crypto"; controls.querySelector("#dir-kind").value = "all"; }
+        else if (qv === "copy") { controls.querySelector("#dir-family").value = "all"; controls.querySelector("#dir-kind").value = "copy"; }
+        apply();
+      });
     }
     function paint() {
       var s = state;
@@ -638,12 +920,17 @@
         var showReplay = g[0] === "crypto" && (s.kind === "all") && (s.family === "all" || s.family === "crypto") && s.stage === "all" && !s.q && replayNamesCache;
         if (!rows.length && !showReplay) return;
         html += '<h2 class="lab-dir-group">' + esc(g[1]) + "<small>" + rows.length + " " + (rows.length === 1 ? "strategy" : "strategies") + "</small></h2>" +
-          '<div class="lab-directory-grid">' + (showReplay ? replayCardHtml(replayNamesCache) : "") + rows.map(function (st) { return cardHtml(st, { compact: true }); }).join("") + "</div>";
+          '<div class="dash-row-head" aria-hidden="true"><span>Strategy</span><span>Forward</span><span>Benchmark</span><span>Max DD</span><span>Days</span><span>Status</span></div>' +
+          '<div class="dash-row-list lab-directory-rows">' + rows.map(strategyRowHtml).join("") + "</div>" +
+          (showReplay ? '<div class="lab-directory-grid">' + replayCardHtml(replayNamesCache) + "</div>" : "");
       });
       root.innerHTML = html || '<p class="meta lab-empty">No strategy matches these filters. Clear the search or pick “Any stage”.</p>';
       if (summaryHost) {
         var early = live.filter(function (st) { return st.stage.key === "early"; }).length;
-        summaryHost.textContent = "Showing " + shown.length + " of " + live.length + " strategies. " + early + " are still in early results (under 90 days of forward marks). Sorting by return is not a ranking of evidence.";
+        var deskN = live.filter(function (st) { return st.source === "desk"; }).length;
+        var neoN = live.filter(function (st) { return st.source === "new"; }).length;
+        var copyN = live.filter(function (st) { return st.source === "copy"; }).length;
+        summaryHost.textContent = "Showing " + shown.length + " of " + live.length + " paper bots (" + deskN + " desk, " + neoN + " new experiments, " + copyN + " copy bots). " + early + " are still early (under 90 days). Compact forward comparison — open a row for the chart and trade log.";
       }
     }
     loadReplayNames().then(paint);
@@ -654,12 +941,13 @@
     esc: esc, pct: pct, pctPlain: pctPlain, pts: pts, money: money, signedMoney: signedMoney, price: price, qty: qty,
     shortDay: shortDay, longDay: longDay, daysText: daysText,
     valueHtml: valueHtml, chip: chip, familyChip: familyChip, breachChips: breachChips, stageChip: stageChip,
-    chartSvg: chartSvg, chartBlock: chartBlock, contextLine: contextLine,
+    chartSvg: chartSvg, chartBlock: chartBlock, bindChartInteractions: bindChartInteractions, contextLine: contextLine,
     positionHtml: positionHtml, metricsHtml: metricsHtml, factsHtml: factsHtml, markHtml: markHtml, histLine: histLine, closedText: closedText,
-    cardHtml: cardHtml, replayCardHtml: replayCardHtml,
+    cardHtml: cardHtml, replayCardHtml: replayCardHtml, strategyRowHtml: strategyRowHtml, strategyPreviewHtml: strategyPreviewHtml,
+    activityCompactHtml: activityCompactHtml, dashMetricsHtml: dashMetricsHtml,
     fillsTable: fillsTable, pnlExplain: pnlExplain, eventHtml: eventHtml, feedHtml: feedHtml,
     forwardResultsHtml: forwardResultsHtml, watchTileHtml: watchTileHtml,
     forwardPanelHtml: forwardPanelHtml, tradeLogHtml: tradeLogHtml, entryHtml: entryHtml, holdingsHtml: holdingsHtml, exposureText: exposureText,
-    mountHome: mountHome, mountDirectory: mountDirectory, loadReplayNames: loadReplayNames
+    earlyNotice: earlyNotice, mountHome: mountHome, mountDashboard: mountDashboard, mountDirectory: mountDirectory, loadReplayNames: loadReplayNames
   };
 })(typeof window !== "undefined" ? window : globalThis);
