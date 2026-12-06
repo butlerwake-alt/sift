@@ -234,9 +234,11 @@
       article.append(el("p", "story-lag", "Disclosure lag: " + story.disclosure_lag_days + " day" + (story.disclosure_lag_days === 1 ? "" : "s")));
     }
     var actions = el("div", "story-actions");
-    var follow = el("a", "btn-cta story-follow", "Follow " + (story.who_short || "trader") + "’s trades");
-    follow.href = "#trader=" + encodeURIComponent(story.trader_id);
-    actions.append(follow);
+    if (story.trader_id) {
+      var disclosures = el("a", "text-btn story-disclosures-btn", "View disclosures");
+      disclosures.href = "#trader=" + encodeURIComponent(story.trader_id);
+      actions.append(disclosures);
+    }
     if (story.source_url) {
       var src = el("a", "text-btn", "Filing");
       src.href = story.source_url;
@@ -385,8 +387,9 @@
     box.append(el("p", "perf-main tone-" + tone(ret),
       pct(ret) + " since trade" + (perf.days_since_trade != null ? " · " + perf.days_since_trade + "d" : "")));
     box.append(el("p", "perf-copy",
-      "If you copied on disclosure: " + pct(copyRet) +
-      (perf.days_since_disclosure != null ? " · " + perf.days_since_disclosure + "d held" : "")));
+      "Filing-date hypothetical: " + pct(copyRet) +
+      (perf.days_since_disclosure != null ? " · " + perf.days_since_disclosure + "d held" : "") +
+      " (not the trader’s realized return)"));
     if (perf.disclosure_lag_days != null) {
       box.append(el("p", "perf-lag", "Disclosure lag: " + perf.disclosure_lag_days + " days"));
     }
@@ -472,16 +475,10 @@
     return article;
   }
 
-  function followButton(section, entity, rows) {
-    var id = followId(section.id, entity);
-    var btn = el("button", "follow-btn" + (isFollowed(rows, id) ? " is-on" : ""));
-    btn.type = "button";
-    btn.setAttribute("data-follow-id", id);
-    btn.setAttribute("data-follow-label", entity);
-    btn.setAttribute("data-follow-section", section.id);
-    btn.textContent = isFollowed(rows, id) ? "Following" : "Follow";
-    btn.setAttribute("aria-pressed", isFollowed(rows, id) ? "true" : "false");
-    return btn;
+  function disclosuresButton(section, entity, card) {
+    var a = el("a", "text-btn story-disclosures-btn", "View disclosures");
+    a.href = "#trader=" + encodeURIComponent(personSlug(section.id, card || { entity: entity, who: entity }));
+    return a;
   }
 
   function listText(section, cards, title) {
@@ -492,25 +489,20 @@
     return lines.join("\n");
   }
 
-  function renderList(mount) {
-    var rows = loadFollow();
-    clear(mount);
-    if (!rows.length) {
-      mount.append(el("p", "fm-empty", "Nothing followed yet. Follow is saved in this browser only."));
-      return;
+  function disclosureRow(section, card) {
+    var row = el("a", "fm-disc-row");
+    row.href = "#" + encodeURIComponent(card.id);
+    var who = el("span", "fm-disc-who", card.who || card.entity || "—");
+    var ticker = el("span", "fm-disc-ticker", card.what || "—");
+    var action = el("span", "fm-disc-action", card.action || "—");
+    var filed = el("span", "fm-disc-date", card.public_date && card.public_date !== "sample" ? card.public_date : "—");
+    row.append(who, ticker, action, filed);
+    if (card.source_url && !card.sample) {
+      row.addEventListener("click", function (ev) {
+        if (ev.metaKey || ev.ctrlKey) return;
+      });
     }
-    var ul = el("ul", "follow-items");
-    rows.forEach(function (row) {
-      var li = el("li");
-      li.append(el("span", "", row.label + " · " + row.section));
-      var remove = el("button", "follow-btn is-on", "Remove");
-      remove.type = "button";
-      remove.setAttribute("data-follow-id", row.id);
-      remove.setAttribute("data-follow-remove", "1");
-      li.append(remove);
-      ul.append(li);
-    });
-    mount.append(ul);
+    return row;
   }
 
   function foldHeading(title, summary, controls) {
@@ -621,7 +613,7 @@
       else {
         row.append(el("p", "perf-main tone-" + tone(t.return_from_trade),
           pct(t.return_from_trade) + " since trade" + (t.days_since_trade != null ? " · " + t.days_since_trade + "d" : "")));
-        row.append(el("p", "perf-copy", "If you copied on disclosure: " + pct(t.return_from_disclosure)));
+        row.append(el("p", "perf-copy", "Filing-date hypothetical: " + pct(t.return_from_disclosure) + " (not the trader’s realized return)"));
       }
       if (t.source_url) {
         var a = el("a", "", "Open filing");
@@ -648,7 +640,6 @@
       return;
     }
     clear(root);
-    var rows = loadFollow();
 
     var freshHost = document.getElementById("fm-fresh");
     if (freshHost && window.SiftFresh) {
@@ -728,6 +719,18 @@
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(card);
       });
+      var discList = el("div", "fm-disc-list");
+      var headRow = el("div", "fm-disc-head");
+      headRow.setAttribute("aria-hidden", "true");
+      ["Trader", "Ticker", "Buy / Sell", "Filed"].forEach(function (label) {
+        headRow.append(el("span", "", label));
+      });
+      discList.append(headRow);
+      (section.cards || []).slice(0, 12).forEach(function (card) {
+        discList.append(disclosureRow(section, card));
+      });
+      inner.append(discList);
+
       groups.forEach(function (cards, entity) {
         var group = el("div", "entity");
         var head = el("div", "entity-head");
@@ -738,7 +741,14 @@
         head.append(h3);
         var tools = el("div", "entity-tools");
         if (linesFor(cards).length) tools.append(copyButton(listText(section, cards, entity + " (" + section.title + ")"), section.id === "funds" ? "Copy all + weights" : "Copy all"));
-        tools.append(followButton(section, entity, rows));
+        tools.append(disclosuresButton(section, entity, cards[0]));
+        if (cards[0] && cards[0].source_url && !cards[0].sample) {
+          var filing = el("a", "text-btn", "Filing");
+          filing.href = cards[0].source_url;
+          filing.target = "_blank";
+          filing.rel = "noopener noreferrer";
+          tools.append(filing);
+        }
         head.append(tools);
         group.append(head);
         cards.forEach(function (card) {
@@ -766,45 +776,12 @@
       root.append(block);
     });
 
-    var follow = el("section", "fold");
-    follow.id = "follow-list";
-    follow.setAttribute("data-fold-group", "follow");
-    follow.append(foldHeading("Follow list", "Saved in this browser only", "follow-list-panel"));
-    var followBody = el("div", "fold-body");
-    followBody.id = "follow-list-panel";
-    var followInner = el("div", "fold-inner");
-    followInner.append(el("p", "", "Bookmarks for entities on this page. Nothing is uploaded."));
-    var listMount = el("div");
-    listMount.id = "follow-list-items";
-    followInner.append(listMount);
-    followBody.append(followInner);
-    follow.append(followBody);
-    root.append(follow);
-    renderList(listMount);
     if (window.siftChrome) window.siftChrome.refresh();
   }
 
   function renderFollowMoney() {
     var root = document.getElementById("fm-root");
     if (!root) return;
-    root.addEventListener("click", function (event) {
-      var btn = event.target.closest(".follow-btn");
-      if (!btn || !currentDoc) return;
-      var id = btn.getAttribute("data-follow-id");
-      if (!id) return;
-      var saved = loadFollow();
-      if (btn.getAttribute("data-follow-remove") === "1" || isFollowed(saved, id)) {
-        saved = saved.filter(function (row) { return row.id !== id; });
-      } else {
-        saved.push({
-          id: id,
-          label: btn.getAttribute("data-follow-label") || id,
-          section: btn.getAttribute("data-follow-section") || ""
-        });
-      }
-      saveFollow(saved);
-      paint(currentDoc, currentStories);
-    });
     window.addEventListener("hashchange", function () {
       if (currentDoc) paint(currentDoc, currentStories);
     });

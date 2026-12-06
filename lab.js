@@ -785,16 +785,33 @@
     return String(a.id).localeCompare(String(b.id));
   }
 
+  function returnOrder(a, b) {
+    var av = isNum(a.ret) ? a.ret : null;
+    var bv = isNum(b.ret) ? b.ret : null;
+    if (av == null && bv == null) return activityOrder(a, b);
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (bv !== av) return bv - av;
+    return activityOrder(a, b);
+  }
+
+  /* Forward-test scan: gains and losses, ordered by forward return high→low.
+     Stocks filter keeps copy bots visible; the All scan stays desk + neo only. */
   function homeSelection(list, filter, n) {
     n = n || 6;
-    var live = list.filter(function (st) { return !st.planned && !st.notStarted && !st.viral; }).sort(activityOrder);
-    var copies = live.filter(function (st) { return st.source === "copy"; });
-    var rest = live.filter(function (st) { return st.source !== "copy"; });
-    function take(fam, count) { return rest.filter(function (st) { return st.family === fam; }).slice(0, count); }
-    if (filter === "stocks") return take("stocks", Math.max(0, n - copies.length)).concat(copies);
-    if (filter === "crypto") return take("crypto", n);
-    var half = Math.floor(n / 2);
-    return take("stocks", half).concat(take("crypto", n - half)).sort(activityOrder);
+    var live = list.filter(function (st) {
+      return !st.planned && !st.notStarted && !st.viral && !st.excluded;
+    });
+    if (filter === "stocks") {
+      var copies = live.filter(function (st) { return st.source === "copy"; }).sort(returnOrder);
+      var stocks = live.filter(function (st) { return st.family === "stocks" && st.source !== "copy"; }).sort(returnOrder);
+      var stockSlots = Math.max(0, n - copies.length);
+      return stocks.slice(0, stockSlots).concat(copies).sort(returnOrder);
+    }
+    if (filter === "crypto") {
+      return live.filter(function (st) { return st.family === "crypto"; }).sort(returnOrder).slice(0, n);
+    }
+    return live.filter(function (st) { return st.source !== "copy"; }).sort(returnOrder).slice(0, n);
   }
 
   /* Strategies with a recorded equity path and a matching benchmark on the same dates. */
@@ -839,6 +856,8 @@
     forwardResults: forwardResults,
     forwardResultsChecks: forwardResultsChecks,
     homeSelection: homeSelection,
+    returnOrder: returnOrder,
+    activityOrder: activityOrder,
     chartableStrategies: chartableStrategies,
     pickDefaultChart: pickDefaultChart,
     latestMarkDay: latestMarkDay,

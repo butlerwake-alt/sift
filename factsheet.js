@@ -661,6 +661,7 @@
     if (!model.noTradeLog) tabs.push({ key: "trades", label: "Trade log" });
     tabs.push({ key: "backtest", label: "Historical backtest" });
     tabs.push({ key: "rules", label: "Rules" });
+    tabs.push({ key: "methodology", label: "Methodology" });
     return tabs;
   }
 
@@ -700,14 +701,22 @@
         "<h3>Backtest stats</h3>" + statsRows(model) +
         "<h3>Backtest assumptions</h3>" + backtestAssumptions(model);
     }
+    if (key === "methodology") {
+      return '<details class="fs-method-panel" open>' +
+        "<summary>Why we picked this / research notes</summary>" +
+        "<p>" + esc(model.why || "Not reported.") + "</p>" +
+        (model.plain ? '<p class="fs-what"><strong>What it does.</strong> ' + esc(model.plain) + "</p>" : "") +
+        (model.whyFail ? "<h3>Why this could fail</h3><p>" + esc(model.whyFail) + "</p>" : "") +
+        "</details>" +
+        "<h3>Data source, costs, last updated</h3>" +
+        '<dl class="fs-meta-grid">' +
+        "<div><dt>Data source</dt><dd>" + esc(model.dataSource || "—") + "</dd></div>" +
+        "<div><dt>Costs</dt><dd>" + esc(model.costs || "—") + "</dd></div>" +
+        "<div><dt>Last updated</dt><dd>" + esc((global.prettyEtStamp ? global.prettyEtStamp(model.lastUpdated) : model.lastUpdated) || "—") + "</dd></div>" +
+        "</dl><p class=\"meta\">Forward paper results and historical backtests stay on their own tabs. This panel is research notes only.</p>";
+    }
     return '<h3>Exact frozen rules</h3><ul class="fs-rules">' + (model.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
-      "<h3>Why this could fail</h3><p>" + esc(model.whyFail) + "</p>" +
-      "<h3>Data source, costs, last updated</h3>" +
-      '<dl class="fs-meta-grid">' +
-      "<div><dt>Data source</dt><dd>" + esc(model.dataSource || "—") + "</dd></div>" +
-      "<div><dt>Costs</dt><dd>" + esc(model.costs || "—") + "</dd></div>" +
-      "<div><dt>Last updated</dt><dd>" + esc((global.prettyEtStamp ? global.prettyEtStamp(model.lastUpdated) : model.lastUpdated) || "—") + "</dd></div>" +
-      "</dl><p class=\"meta\">Backtest assumptions are listed on the Historical backtest tab.</p>";
+      "<p class=\"meta\">Research notes and “Why we picked this” live under the Methodology tab.</p>";
   }
 
   function renderShell(model) {
@@ -723,18 +732,20 @@
     var hasLead = !!(UI && lab && !model.replayHtml);
     var leadChart = "";
     if (hasLead) {
+      var win = lab.notStarted ? "Not started" : ((lab.start ? UI.longDay(lab.start) : "Not reported") + " to " + UI.longDay(lab.lastMarkDay));
       leadChart = '<section class="fs-section fs-lead" data-fs="lead">' +
-        '<h2 class="fs-panel-title">Forward paper vs benchmark</h2>' +
-        UI.chartBlock(lab, { width: 720, height: 200, interactive: true }) +
+        '<p class="fs-result-kicker"><strong>Forward paper result</strong> — not a historical backtest.</p>' +
         '<dl class="fs-statgrid fs-lead-metrics">' +
-        '<div class="fs-stat"><dt>Paper return</dt><dd>' + UI.valueHtml(lab.ret, UI.pct, { notStarted: lab.notStarted, stale: lab.stale }) + '<span class="lab-unit">since own start</span></dd></div>' +
-        '<div class="fs-stat"><dt>' + esc(lab.benchName) + '</dt><dd>' + UI.valueHtml(lab.benchRet, UI.pct, { notStarted: lab.notStarted, stale: lab.stale }) + '<span class="lab-unit">same dates</span></dd></div>' +
-        '<div class="fs-stat"><dt>Max drawdown</dt><dd>' + UI.valueHtml(lab.maxDd, UI.pctPlain, { notStarted: lab.notStarted, tone: (typeof lab.maxDd === "number" && isFinite(lab.maxDd) && lab.maxDd < -0.00005) ? "down" : "zero" }) + " " + (UI.breachChips(lab, "forward") || "") + '</dd></div>' +
-        '<div class="fs-stat"><dt>Days tracked</dt><dd>' + esc(UI.daysText(lab.days)) + (lab.early ? ' <span class="early-flag">Too early to tell</span>' : "") + "</dd></div>" +
+        '<div class="fs-stat"><dt>Forward return</dt><dd>' + UI.valueHtml(lab.ret, UI.pct, { notStarted: lab.notStarted, stale: lab.stale }) + '<span class="lab-unit">% of the $10,000 book</span></dd></div>' +
+        '<div class="fs-stat"><dt>Date range</dt><dd>' + esc(win) + '<span class="lab-unit">' + esc(UI.daysText(lab.days)) + (lab.closed && lab.closed.count != null ? " · " + esc(UI.closedText(lab)) : "") + "</span></dd></div>" +
+        '<div class="fs-stat"><dt>' + esc(lab.benchName) + '</dt><dd>' + UI.valueHtml(lab.benchRet, UI.pct, { notStarted: lab.notStarted, stale: lab.stale }) + '<span class="lab-unit">same-period benchmark</span></dd></div>' +
+        '<div class="fs-stat"><dt>Max drawdown</dt><dd>' + UI.valueHtml(lab.maxDd, UI.pctPlain, { notStarted: lab.notStarted, tone: (typeof lab.maxDd === "number" && isFinite(lab.maxDd) && lab.maxDd < -0.00005) ? "down" : "zero" }) + " " + (UI.breachChips(lab, "forward") || "") + '<span class="lab-unit">10% desk limit</span></dd></div>' +
         "</dl>" +
+        '<h2 class="fs-panel-title">Equity chart</h2>' +
+        UI.chartBlock(lab, { width: 720, height: 200, interactive: true }) +
+        "<h3>Trade log</h3>" + UI.tradeLogHtml(lab, { title: "", open: model.openTrade }) +
         "<h3>Current positions or cash</h3>" + UI.holdingsHtml(lab) +
         (lab.position && lab.position.pending ? '<p><span class="lab-k lab-k-pending">Pending order</span> ' + esc(lab.position.pending) + "</p>" : "") +
-        "<h3>Recent fills</h3>" + UI.tradeLogHtml(lab, { title: "", open: model.openTrade }) +
         "</section>";
     }
     return (
@@ -750,8 +761,6 @@
       "</div></header>" +
 
       leadChart +
-
-      '<section class="fs-section fs-why" data-fs="why"><h2>Why we picked this</h2><p>' + esc(model.why) + '</p><p class="fs-what"><strong>What it does.</strong> ' + esc(model.plain) + "</p></section>" +
 
       '<div class="fs-tabs" role="tablist" aria-label="Factsheet views">' +
       tabs.map(function (tb) {

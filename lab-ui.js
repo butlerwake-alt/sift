@@ -433,30 +433,43 @@
   function statusText(st) {
     if (st.notStarted || st.planned) return "Not started";
     if (st.breach && st.breach.halted) return "Halted · in cash";
-    if (st.breach && st.breach.forward) return "Forward breach · tracking";
-    if (st.stale) return "Stale mark";
-    if (st.early) return "Too early to tell";
+    if (st.breach && st.breach.forward) return "Drawdown breach";
+    if (st.stale) return "Stale";
+    if (st.early) return "Early";
     if (st.stage && st.stage.label) return st.stage.label;
     return st.status || "Forward paper";
   }
 
+  function rowFlags(st) {
+    var bits = [];
+    if (st.stale) bits.push(chip("Stale", "is-stale"));
+    if (st.early) bits.push(chip("Early", "is-stage-early"));
+    if (st.breach && st.breach.halted) bits.push(chip("Halted", "is-halt"));
+    else if (st.breach && st.breach.forward) bits.push(chip("DD breach", "is-breach"));
+    return bits.length ? '<span class="dash-row-flags">' + bits.join(" ") + "</span>" : "";
+  }
+
   function strategyRowHtml(st) {
     var ns = st.notStarted || st.planned;
+    var benchLabel = st.benchName ? esc(st.benchName) : "Benchmark";
     return '<a class="dash-row" href="' + esc(st.href) + '" data-key="' + esc(st.key) + '" data-family="' + esc(st.family) + '" data-source="' + esc(st.source) + '">' +
       '<span class="dash-row-name"><strong>' + esc(st.name) + '</strong> <span class="strat-id">' + esc(st.id) + "</span>" +
-      '<span class="dash-row-meta">' + familyChip(st) + " " + chip(statusText(st), st.early ? "is-stage-early" : "") + "</span></span>" +
-      '<span class="dash-row-ret" title="Forward paper return since this strategy’s own start">' + valueHtml(st.ret, pct, { notStarted: ns, stale: st.stale }) + "</span>" +
-      '<span class="dash-row-diff" title="Percentage points versus matching benchmark">' + valueHtml(st.diffPts, pts, { notStarted: ns, stale: st.stale }) + "</span>" +
-      '<span class="dash-row-dd" title="Max forward drawdown">' + valueHtml(st.maxDd, pctPlain, { notStarted: ns, tone: isNum(st.maxDd) ? (st.maxDd < -0.00005 ? "down" : "zero") : null }) + "</span>" +
-      '<span class="dash-row-days">' + (ns ? "—" : esc(daysText(st.days))) + "</span>" +
+      '<span class="dash-row-meta">' + familyChip(st) + " " + rowFlags(st) + "</span></span>" +
+      '<span class="dash-row-ret" title="Forward paper return since this strategy’s own start">' +
+        '<span class="dash-col-label">Forward</span>' + valueHtml(st.ret, pct, { notStarted: ns, stale: st.stale }) + "</span>" +
+      '<span class="dash-row-bench" title="Same-period benchmark return">' +
+        '<span class="dash-col-label">' + benchLabel + '</span>' + valueHtml(st.benchRet, pct, { notStarted: ns, stale: st.stale }) + "</span>" +
+      '<span class="dash-row-dd" title="Max forward drawdown">' +
+        '<span class="dash-col-label">Max DD</span>' + valueHtml(st.maxDd, pctPlain, { notStarted: ns, tone: isNum(st.maxDd) ? (st.maxDd < -0.00005 ? "down" : "zero") : null }) + "</span>" +
+      '<span class="dash-row-days"><span class="dash-col-label">Days</span>' + (ns ? "—" : esc(daysText(st.days))) + "</span>" +
       '<span class="dash-row-status">' + esc(statusText(st)) + "</span></a>";
   }
 
-  function strategyPreviewHtml(list, n) {
-    var picks = L.homeSelection(list, "all", n || 6);
-    if (!picks.length) return '<p class="meta lab-empty">No strategies to preview yet.</p>';
-    return '<div class="dash-row-head" aria-hidden="true"><span>Strategy</span><span>Return</span><span>vs bench</span><span>Max DD</span><span>Days</span><span>Status</span></div>' +
-      '<div class="dash-row-list">' + picks.map(strategyRowHtml).join("") + "</div>";
+  function strategyPreviewHtml(list, filter, n) {
+    var picks = L.homeSelection(list, filter || "all", n || 5);
+    if (!picks.length) return '<p class="meta lab-empty">No forward tests match this filter yet.</p>';
+    return '<div class="dash-row-head" aria-hidden="true"><span>Strategy</span><span>Forward</span><span>Benchmark</span><span>Max DD</span><span>Days</span><span>Status</span></div>' +
+      '<div class="dash-row-list" aria-label="Forward tests ordered by return">' + picks.map(strategyRowHtml).join("") + "</div>";
   }
 
   function dashMetricsHtml(st) {
@@ -602,16 +615,21 @@
     if (metrics) metrics.innerHTML = dashMetricsHtml(st);
   }
 
+  function paintForwardPreview(list) {
+    var preview = document.getElementById("dash-strat-preview");
+    if (preview) preview.innerHTML = strategyPreviewHtml(list, home.filter, 5);
+  }
+
   function mountDashboard(list) {
     home.list = list;
     var feedHost = document.getElementById("lab-feed");
-    var preview = document.getElementById("dash-strat-preview");
     var noticeHost = document.getElementById("lab-notice");
     var markWhen = document.getElementById("dash-mark-when");
     var markLine = document.getElementById("dash-mark-line");
+    var chartPanel = document.getElementById("dash-chart-panel");
     if (noticeHost) noticeHost.textContent = earlyNotice(list);
     if (feedHost) feedHost.innerHTML = activityCompactHtml(L.activityFeed(list, { n: home.feedN }));
-    if (preview) preview.innerHTML = strategyPreviewHtml(list, 6);
+    paintForwardPreview(list);
     var latest = L.latestMarkDay(list);
     if (markWhen) {
       markWhen.textContent = latest ? longDay(latest) : "unavailable";
@@ -622,6 +640,10 @@
       home.chartKey = def ? def.key : null;
     }
     paintDashboardChart(list);
+    if (chartPanel) {
+      var chartable = L.chartableStrategies(list);
+      chartPanel.hidden = !chartable.length;
+    }
     var select = document.getElementById("dash-strat-select");
     if (select && select.dataset.bound !== "1") {
       select.dataset.bound = "1";
@@ -665,13 +687,14 @@
       btn.addEventListener("click", function () {
         home.filter = btn.getAttribute("data-lab-filter");
         root.querySelectorAll("[data-lab-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
-        loadReplayNames().then(function (names) { renderCards(cardsHost, names); });
+        paintForwardPreview(home.list || list);
+        loadReplayNames().then(function (names) { if (cardsHost) renderCards(cardsHost, names); });
       });
     });
     function fromHash() {
       var h = String(global.location.hash || "").replace(/^#/, "");
-      if (h === "leaderboard" || h === "lab-strategies") {
-        var preview = document.getElementById("lab-strategies") || document.getElementById("leaderboard") || root;
+      if (h === "leaderboard" || h === "lab-strategies" || h === "forward-tests") {
+        var preview = document.getElementById("forward-tests") || document.getElementById("lab-strategies") || document.getElementById("leaderboard") || root;
         if (preview && preview.scrollIntoView) {
           setTimeout(function () { preview.scrollIntoView({ block: "start" }); }, 30);
         }
@@ -897,7 +920,7 @@
         var showReplay = g[0] === "crypto" && (s.kind === "all") && (s.family === "all" || s.family === "crypto") && s.stage === "all" && !s.q && replayNamesCache;
         if (!rows.length && !showReplay) return;
         html += '<h2 class="lab-dir-group">' + esc(g[1]) + "<small>" + rows.length + " " + (rows.length === 1 ? "strategy" : "strategies") + "</small></h2>" +
-          '<div class="dash-row-head" aria-hidden="true"><span>Strategy</span><span>Return</span><span>vs bench</span><span>Max DD</span><span>Days</span><span>Status</span></div>' +
+          '<div class="dash-row-head" aria-hidden="true"><span>Strategy</span><span>Forward</span><span>Benchmark</span><span>Max DD</span><span>Days</span><span>Status</span></div>' +
           '<div class="dash-row-list lab-directory-rows">' + rows.map(strategyRowHtml).join("") + "</div>" +
           (showReplay ? '<div class="lab-directory-grid">' + replayCardHtml(replayNamesCache) + "</div>" : "");
       });
@@ -907,7 +930,7 @@
         var deskN = live.filter(function (st) { return st.source === "desk"; }).length;
         var neoN = live.filter(function (st) { return st.source === "new"; }).length;
         var copyN = live.filter(function (st) { return st.source === "copy"; }).length;
-        summaryHost.textContent = "Showing " + shown.length + " of " + live.length + " strategies (" + deskN + " desk, " + neoN + " paper bots, " + copyN + " copy bots). " + early + " are still in early results (under 90 days of forward marks). Sorting by return is not a ranking of evidence.";
+        summaryHost.textContent = "Showing " + shown.length + " of " + live.length + " paper bots (" + deskN + " desk, " + neoN + " new experiments, " + copyN + " copy bots). " + early + " are still early (under 90 days). Compact forward comparison — open a row for the chart and trade log.";
       }
     }
     loadReplayNames().then(paint);

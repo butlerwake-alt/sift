@@ -353,25 +353,26 @@
     if (!panel || panel.dataset.siftNav === "1") return;
     var page = pageKind();
     var hash = location.hash || "";
-    var onHome = page === "index.html" && (hash === "" || hash === "#top" || hash === "#home-hero" || hash === "#paper-bots");
-    var onStrategies = page === "bots.html" || page === "strategy.html" || (page === "index.html" && (hash === "#leaderboard" || hash === "#lab-strategies" || hash === "#board"));
-    var onScore = page === "scoreboard.html";
+    var onDash = page === "index.html" && (hash === "" || hash === "#top" || hash === "#home-hero" || hash === "#paper-bots" || hash === "#forward-tests");
+    var onBots = page === "bots.html" || page === "strategy.html" || (page === "index.html" && (hash === "#leaderboard" || hash === "#lab-strategies" || hash === "#board"));
+    var onBacktests = page === "research.html";
     var onFollow = page === "follow_money.html" || (page === "index.html" && hash === "#winners");
     var primary = [
-      { href: "index.html", label: "Home", on: onHome },
-      { href: "bots.html", label: "Strategies", on: onStrategies },
-      { href: "scoreboard.html", label: "Scoreboard", on: onScore },
+      { href: "index.html", label: "Dashboard", on: onDash },
+      { href: "bots.html", label: "Paper Bots", on: onBots },
+      { href: "research.html", label: "Backtests", on: onBacktests },
       { href: "follow_money.html", label: "Follow the Money", on: onFollow }
     ];
     var more = [
       { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html" },
       { href: "news.html", label: "XRP News", on: page === "news.html" },
-      { href: "index.html#markets", label: "Market Watch", on: page === "index.html" && hash === "#markets" },
       { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html", cta: true },
-      { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
-      { href: "research.html", label: "Research", on: page === "research.html" },
-      { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
       { href: "updates.html", label: "Updates", on: page === "updates.html" },
+      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
+      { href: "index.html#leaderboard", label: "Forward tests", on: page === "index.html" && (hash === "#leaderboard" || hash === "#forward-tests" || hash === "#board") },
+      { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
+      { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
+      { href: "index.html#markets", label: "Markets", on: page === "index.html" && hash === "#markets" },
       { href: "videos.html", label: "Videos", videos: true },
       { href: "methodology.html", label: "Methodology", on: page === "methodology.html" },
       { href: "disclaimer.html", label: "Disclaimer", on: page === "disclaimer.html" }
@@ -395,18 +396,18 @@
     if (!bar) return;
     var page = pageKind();
     var hash = location.hash || "";
-    var onHome = page === "index.html" && (hash === "" || hash === "#top" || hash === "#home-hero" || hash === "#paper-bots");
-    var onStrategies = page === "bots.html" || page === "strategy.html" || (page === "index.html" && (hash === "#leaderboard" || hash === "#lab-strategies" || hash === "#board"));
-    var onScore = page === "scoreboard.html";
+    var onDash = page === "index.html" && (hash === "" || hash === "#top" || hash === "#home-hero" || hash === "#paper-bots" || hash === "#forward-tests");
+    var onBots = page === "bots.html" || page === "strategy.html" || (page === "index.html" && (hash === "#leaderboard" || hash === "#lab-strategies" || hash === "#board"));
+    var onBacktests = page === "research.html";
     var onFollow = page === "follow_money.html" || (page === "index.html" && hash === "#winners");
     function tab(href, label, on) {
       return '<a href="' + href + '"' + (on ? ' aria-current="page"' : "") + "><span>" + label + "</span></a>";
     }
     bar.innerHTML =
-      tab("index.html", "Home", onHome) +
-      tab("bots.html", "Strategies", onStrategies) +
-      tab("scoreboard.html", "Scoreboard", onScore) +
-      tab("follow_money.html", "Follow", onFollow) +
+      tab("index.html", "Dashboard", onDash) +
+      tab("bots.html", "Bots", onBots) +
+      tab("research.html", "Backtests", onBacktests) +
+      tab("follow_money.html", "Money", onFollow) +
       '<a href="#site-menu" class="tab-more"><span>More</span></a>';
     var more = bar.querySelector(".tab-more");
     if (more) {
@@ -429,20 +430,19 @@
     var foot = document.querySelector(".footer-nav");
     if (!foot || foot.dataset.siftFoot === "1") return;
     foot.innerHTML =
-      '<a href="index.html">Home</a>' +
-      '<a href="bots.html">Strategies</a>' +
-      '<a href="scoreboard.html">Scoreboard</a>' +
+      '<a href="index.html">Dashboard</a>' +
+      '<a href="bots.html">Paper Bots</a>' +
+      '<a href="research.html">Backtests</a>' +
       '<a href="follow_money.html">Follow the Money</a>' +
+      '<a href="scoreboard.html">Scoreboard</a>' +
       '<a href="index.html#winners">Trade stories</a>' +
-      '<a href="prompts.html">Prompt Library</a>' +
-      '<a href="memescan.html">Meme Coins</a>' +
-      '<a href="news.html">XRP News</a>' +
       '<a href="small-cap-alerts.html">Small-Cap Alerts</a>' +
-      '<a href="index.html#leaderboard">Strategy preview</a>' +
-      '<a href="research.html">Research</a>' +
-      '<a href="qqqi.html">QQQ vs QQQI</a>' +
-      '<a href="index.html#markets">Market Watch</a>' +
+      '<a href="news.html">XRP News</a>' +
+      '<a href="memescan.html">Meme Coins</a>' +
       '<a href="updates.html">Updates</a>' +
+      '<a href="prompts.html">Prompt Library</a>' +
+      '<a href="qqqi.html">QQQ vs QQQI</a>' +
+      '<a href="index.html#markets">Markets</a>' +
       '<a href="methodology.html">Methodology</a>' +
       '<a href="disclaimer.html">Disclaimer</a>' +
       '<a href="videos.html" data-videos-nav hidden>Videos</a>';

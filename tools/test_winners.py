@@ -85,7 +85,8 @@ for (const s of top) {
 for (const s of C.topStories(stories, 0)) {
   const card = C.storyCard(s, {});
   if (!card.includes(s.headline)) fail('headline');
-  if (!/data-follow-id="trader:/.test(card) || !/>Follow</.test(card)) fail('follow button');
+  if (!/View disclosures/.test(card) || !/#trader=/.test(card)) fail('view disclosures link');
+  if (/>Follow</.test(card) || /Following/.test(card)) fail('follow button must be gone');
   if (!/Paper trading, not financial advice/.test(card)) fail('disclaimer');
   if (!card.includes('data-lazy-chart')) fail('lazy chart host');
   const svg = C.storyChartSvg(s.chart, s, false);
@@ -137,7 +138,8 @@ def test_homepage_structure_and_lazy_loading():
     html = read("index.html")
     for needle in ('id="winners"', 'id="winners-mount"', 'id="copy-bots"', 'id="copy-bots-mount"', 'id="streams"',
                    'id="winners-fresh"', 'id="paper-bots-fresh"', 'id="leaderboard-fresh"', 'id="markets-fresh"',
-                   "Strategy Dashboard", 'id="dash-chart-host"', "Biggest disclosed-trade gains"):
+                   "Strategy Dashboard", 'id="dash-chart-host"', "Noteworthy disclosed trades",
+                   "Forward tests", "View all forward tests"):
         assert needle in html, needle
     assert html.index('id="home-hero"') < html.index('id="paper-bots"') < html.index('id="winners"')
     assert html.index('id="winners"') < html.index('id="copy-bots"')
@@ -151,13 +153,12 @@ def test_homepage_structure_and_lazy_loading():
 
 def test_nav_labels_everywhere():
     chrome = read("site-chrome.js")
-    for label in ("Home", "Strategies", "Scoreboard", "Follow the Money", "Meme Coins", "XRP News"):
+    for label in ("Dashboard", "Paper Bots", "Backtests", "Follow the Money", "Meme Coins", "XRP News"):
         assert label in chrome, label
-    # Primary desktop route order: Home → Strategies → Scoreboard → Follow the Money.
-    order = [chrome.index(f'label: "{l}"') for l in ("Home", "Strategies", "Scoreboard", "Follow the Money")]
+    # Primary desktop route order: Dashboard → Paper Bots → Backtests → Follow the Money.
+    order = [chrome.index(f'label: "{l}"') for l in ("Dashboard", "Paper Bots", "Backtests", "Follow the Money")]
     assert order == sorted(order)
-    # Mobile tab bar uses the short Follow label.
-    assert 'tab("follow_money.html", "Follow"' in chrome or ',"Follow"' in chrome
+    assert 'tab("follow_money.html", "Money"' in chrome or ',"Money"' in chrome
     for page in PAGES:
         text = read(page)
         assert 'id="site-menu"' in text, page

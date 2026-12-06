@@ -191,7 +191,7 @@
     });
 
     var root = document.querySelector("main");
-    if (root) C.follows.bind(root);
+    /* Follow / Following controls removed; View disclosures links go to trader history. */
     onVisible($("streams") || $("research-feed"), renderStreams, "300px 0px");
     var mk = $("markets");
     onVisible(mk, function () { addScript(assetUrl("markets.js")); }, "500px 0px");

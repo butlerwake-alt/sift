@@ -2,28 +2,29 @@
 
 :root, html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #060a11;
-  --bg-elev: #0c131d;
-  --panel: #111925;
-  --panel-2: #172131;
-  --line: #2a384c;
-  --cream: #e8eef7;
-  --muted: #93a4ba;
-  --teal: #5eb0ff;
-  --blue: #8eb6ff;
+  /* Restrained charcoal desk: green/red reserved for financial outcomes. */
+  --bg: #121417;
+  --bg-elev: #1a1d22;
+  --panel: #1e2228;
+  --panel-2: #262b33;
+  --line: #343a44;
+  --cream: #eceff3;
+  --muted: #9aa3af;
+  --teal: #7eb6d9;
+  --blue: #7eb6d9;
   --green: #3dce86;
   --red: #ff6b7a;
-  --yellow: #e6b325;
-  --black: #060a11;
-  --nav: #060a11;
-  --nav-ink: #e8eef7;
-  --nav-line: #243044;
-  --chart-grid: #2a384c;
-  --chart-zero: #8ea2bb;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  --yellow: #d4a84b;
+  --black: #121417;
+  --nav: #121417;
+  --nav-ink: #eceff3;
+  --nav-line: #2c323c;
+  --chart-grid: #343a44;
+  --chart-zero: #8b95a3;
+  --shadow: none;
   --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --page: 1240px;
   --nav-h: 56px;
   --radius: 12px;
@@ -58,7 +59,7 @@ html[data-theme="light"] {
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; overflow-x: clip; }
 html { scroll-behavior: smooth; scroll-padding-top: 8.5rem; }
 [hidden] { display: none !important; }
 body {
@@ -181,6 +182,7 @@ img { max-width: 100%; }
 .rates-slot b { color: #f4f7fb; letter-spacing: 0.04em; }
 
 .mast {
+  padding-top: env(safe-area-inset-top);
   position: sticky;
   top: 0;
   z-index: 30;
@@ -1247,6 +1249,77 @@ html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
 .chip-sector { color: #06263a; background: #9fd8ff; }
 .chip-stale { color: #2a0a05; background: #f0a23a; margin-right: 0.4rem; }
 .entity-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+.fm-disc-list {
+  display: grid;
+  gap: 0;
+  margin: 0.55rem 0 1rem;
+  border-top: 1px solid var(--line);
+}
+.fm-disc-head, .fm-disc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 4.5rem minmax(4.5rem, 1fr) 5.5rem;
+  gap: 0.35rem 0.55rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.15rem;
+  border-bottom: 1px solid var(--line);
+}
+.fm-disc-head {
+  color: var(--muted);
+  font: 700 0.68rem/1.2 var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fm-disc-row {
+  color: inherit;
+  text-decoration: none;
+  font: 600 0.88rem/1.3 var(--sans);
+}
+.fm-disc-row:hover, .fm-disc-row:focus-visible {
+  background: color-mix(in srgb, var(--teal) 8%, transparent);
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+.fm-disc-ticker, .fm-disc-date {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.fm-disc-action { color: var(--muted); }
+@media (max-width: 768px) {
+  .fm-disc-head { display: none; }
+  .fm-disc-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who action"
+      "ticker date";
+    gap: 0.2rem 0.6rem;
+  }
+  .fm-disc-who { grid-area: who; }
+  .fm-disc-ticker { grid-area: ticker; }
+  .fm-disc-action { grid-area: action; justify-self: end; }
+  .fm-disc-date { grid-area: date; justify-self: end; color: var(--muted); font-size: 0.78rem; }
+}
+.fs-method-panel {
+  margin: 0.4rem 0 0.9rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.fs-method-panel summary {
+  cursor: pointer;
+  font: 700 0.95rem/1.3 var(--sans);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.fs-result-kicker { margin: 0 0 0.55rem; color: var(--muted); font: 650 0.86rem/1.4 var(--sans); }
+.stat-note {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font: 500 0.72rem/1.3 var(--sans);
+}
 .stream-asof { color: var(--muted); font: 0.85rem/1.4 var(--sans); }
 .fm-nfa { color: var(--yellow); font: 600 0.82rem/1.4 var(--sans); margin: 0.3rem 0 0.6rem; }
 .copy-line {

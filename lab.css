@@ -344,9 +344,22 @@
 .dash-act-link { grid-area: link; justify-self: end; font-weight: 650; min-height: 44px; display: inline-flex; align-items: center; }
 
 .dash-strategies { margin: 1.4rem 0 1.2rem; }
+.dash-fwd-filters { margin: 0.35rem 0 0.45rem; }
+.dash-sort-note { margin: 0 0 0.45rem; }
+.dash-fwd-links { margin: 0.7rem 0 1.1rem; }
+.dash-below-scan { margin-top: 0.4rem; }
+.dash-col-label {
+  display: none;
+  color: var(--muted);
+  font: 700 0.62rem/1.1 var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.12rem;
+}
+.dash-row-flags { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
 .dash-row-head, .dash-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) 5.5rem 5.5rem 5.2rem 4.4rem minmax(6.5rem, 0.9fr);
+  grid-template-columns: minmax(0, 1.7fr) 5.6rem 5.6rem 5.2rem 4.4rem minmax(5.5rem, 0.8fr);
   gap: 0.45rem 0.7rem;
   align-items: center;
 }
@@ -358,27 +371,34 @@
   text-transform: uppercase;
   border-bottom: 1px solid var(--line);
 }
-.dash-row-list { display: grid; gap: 0.35rem; margin-top: 0.45rem; }
+.dash-row-list { display: grid; gap: 0; margin-top: 0.25rem; border-top: 1px solid var(--line); }
 .dash-row {
   min-height: 52px;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  padding: 0.65rem 0.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   color: inherit;
   text-decoration: none;
 }
 .dash-row:hover, .dash-row:focus-visible {
-  border-color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 8%, var(--panel));
+  border-color: transparent;
+  border-bottom-color: var(--line);
+  background: color-mix(in srgb, var(--teal) 8%, transparent);
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
 }
 .dash-row-name { min-width: 0; display: grid; gap: 0.2rem; }
 .dash-row-name strong { color: var(--cream); font: 700 0.95rem/1.25 var(--sans); }
 .dash-row-meta { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.dash-row-ret, .dash-row-diff, .dash-row-dd, .dash-row-days {
+.dash-row-ret, .dash-row-bench, .dash-row-diff, .dash-row-dd, .dash-row-days {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  display: grid;
+  justify-items: end;
+  gap: 0.05rem;
 }
 .dash-row-status { color: var(--muted); font: 600 0.78rem/1.3 var(--sans); }
 .dir-quick { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
@@ -426,21 +446,28 @@
   .dash-research-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
-  .dash-hero h1 { font-size: 1.55rem; }
+  .dash-hero { padding-top: 0.35rem; margin-bottom: 0.55rem; }
+  .dash-hero h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
+  .dash-mark-line { font-size: 0.84rem; }
   .dash-row-head { display: none; }
+  .dash-col-label { display: block; }
   .dash-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-areas:
-      "name ret"
-      "meta meta"
-      "days status";
-    gap: 0.25rem 0.6rem;
+      "name name name"
+      "ret bench dd"
+      "days status status";
+    gap: 0.35rem 0.55rem;
+    padding: 0.7rem 0.15rem;
+    min-height: 72px;
   }
   .dash-row-name { grid-area: name; }
-  .dash-row-ret { grid-area: ret; font-size: 1.05rem; }
-  .dash-row-diff, .dash-row-dd { display: none; }
-  .dash-row-days { grid-area: days; text-align: left; color: var(--muted); }
-  .dash-row-status { grid-area: status; justify-self: end; text-align: right; }
+  .dash-row-ret { grid-area: ret; font-size: 1.02rem; justify-items: start; text-align: left; }
+  .dash-row-bench { grid-area: bench; justify-items: start; text-align: left; }
+  .dash-row-dd { grid-area: dd; justify-items: start; text-align: left; }
+  .dash-row-diff { display: none; }
+  .dash-row-days { grid-area: days; text-align: left; color: var(--muted); justify-items: start; }
+  .dash-row-status { grid-area: status; justify-self: end; text-align: right; align-self: end; }
   .dash-act {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -448,4 +475,6 @@
       "sym date"
       "strat pnl";
   }
+  .dash-chart-panel { order: 2; }
+  .dash-activity-panel { order: 1; }
 }
