@@ -321,7 +321,7 @@
   }
 
   function feedHtml(events) {
-    if (!events.length) return '<p class="meta lab-empty">No recorded paper activity yet. Each strategy shows its current state in “Strategies we’re testing”.</p>';
+    if (!events.length) return '<p class="meta lab-empty">No paper trades recorded yet.</p>';
     return '<ol class="lab-feed">' + events.map(eventHtml).join("") + "</ol>";
   }
 
@@ -335,15 +335,15 @@
           '<span class="meta"> · ' + esc(daysText(st.days)) + ", " + esc(closedText(st)) + ", max drawdown " + esc(pctPlain(st.maxDd)) + "</span></li>";
       }).join("");
       return '<section class="lab-fr has-results" aria-labelledby="lab-fr-title">' + head +
-        '<p class="meta">These strategies met every bar below. This is a record of past paper results, not a recommendation, and an overall result says nothing about any single trade.</p><ul class="lab-fr-list">' + cards + "</ul>" + criteriaList(fr) + "</section>";
+        '<ul class="lab-fr-list">' + cards + "</ul>" + criteriaList(fr) + "</section>";
     }
-    var longest = fr.longestDays == null ? "" : " The longest forward test so far has " + fr.longestDays + " of " + fr.minDays + " days.";
+    var longest = fr.longestDays == null ? "" : "Longest forward test · " + fr.longestDays + " days";
     return '<section class="lab-fr" aria-labelledby="lab-fr-title"><details><summary><span id="lab-fr-title" class="lab-fr-sum">Forward results: none yet</span></summary>' +
-      "<p>No strategy has met the evidence bar yet, so nothing is labeled here." + esc(longest) + "</p>" + criteriaList(fr) + "</details></section>";
+      (longest ? "<p>" + esc(longest) + "</p>" : "") + criteriaList(fr) + "</details></section>";
   }
   function criteriaList(fr) {
     return '<ul class="lab-criteria"><li>At least ' + fr.minDays + " days (12 months) of forward paper marks.</li>" +
-      "<li>At least " + fr.minClosed + ' closed trades. This is a display setting (<code>FORWARD_RESULTS_MIN_CLOSED_TRADES</code>); methodology sets no closed-trade minimum.</li>' +
+      "<li>At least " + fr.minClosed + ' closed trades. Dashboard threshold.</li>' +
       "<li>Positive forward return that also beats its matching benchmark.</li>" +
       "<li>No forward drawdown breach of the 10% desk limit and no recorded halt.</li>" +
       "<li>Not a viral-prompt check and not on the ranking-exclusion list.</li></ul>";
@@ -365,28 +365,30 @@
   }
 
   /* ---------- homepage mount ---------- */
-  var home = { list: null, filter: "all", tab: "activity", feedN: 7 };
+  var home = { list: [], filter: "all", tab: "strategies", feedN: 7 };
 
-  function wide() { return global.matchMedia ? global.matchMedia("(min-width: 840px)").matches : true; }
-
-  function earlyNotice(list) {
-    var running = list.filter(function (st) { return !st.notStarted && st.days != null && !st.viral; });
-    var early = running.filter(function (st) { return st.days < L.EARLY_DAYS; }).length;
-    if (!running.length) return "";
-    if (early === running.length) return "Early results · still collecting data. Every running strategy has fewer than 90 days of forward marks, so read this as a diary, not a verdict.";
-    return "Early results · " + early + " of " + running.length + " running strategies have fewer than 90 days of forward marks: too early to tell.";
+  function dashboardCard(st) {
+    var state = { stale: st.stale };
+    var label = st.stale ? chip("Stale", "is-stale") : stageChip(st);
+    var benchmark = st.benchMatches ? st.benchRet : null;
+    return '<article class="lab-card result-card" data-key="' + esc(st.key) + '">' +
+      '<header class="lab-card-head"><div class="lab-chips">' + familyChip(st) + ' ' + label + '</div>' +
+      '<h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a></h3></header>' +
+      '<dl class="result-metrics">' +
+      '<div><dt>Forward return</dt><dd>' + valueHtml(st.ret, pct, state) + '</dd></div>' +
+      '<div><dt>' + esc(st.benchName) + ' · same dates</dt><dd>' + valueHtml(benchmark, pct, state) + '</dd></div>' +
+      '<div><dt>Max drawdown</dt><dd>' + valueHtml(st.maxDd, pctPlain, state) + '</dd></div>' +
+      '</dl>' + breachChips(st, "forward") +
+      (st.curve.length > 1 && st.benchCurve.length > 1 ? chartBlock(st) : '') +
+      '<p class="meta result-mark">' + esc(st.days == null ? 'Test age unavailable' : daysText(st.days) + ' tracked') + ' · ' + esc(closedText(st)) + ' · ' + markHtml(st) + '</p>' +
+      '</article>';
   }
 
-  function renderCards(cardsHost, replayNames) {
+  function renderCards(cardsHost) {
     var picks = L.homeSelection(home.list, home.filter, 6);
-    var html = picks.map(function (st) { return cardHtml(st, { open: wide() }); }).join("");
-    if (home.filter !== "stocks") html += replayCardHtml(replayNames);
-    cardsHost.innerHTML = html || '<p class="meta lab-empty">No strategies match this filter yet.</p>';
+    cardsHost.innerHTML = picks.map(dashboardCard).join("") || '<p class="meta lab-empty">No forward tests in this category.</p>';
     var count = document.getElementById("lab-count");
-    if (count) {
-      var total = home.list.filter(function (st) { return home.filter === "all" || st.family === home.filter; }).length;
-      count.textContent = "Showing " + picks.length + " of " + total + " " + (home.filter === "stocks" ? "stock and ETF" : home.filter === "crypto" ? "crypto" : "stock, ETF and crypto") + " strategies, newest recorded activity first. Open the Scoreboard for every result and sorting.";
-    }
+    if (count) count.textContent = picks.length ? "Ordered by latest activity" : "";
   }
 
   function selectTab(root, name, focus) {
@@ -400,6 +402,7 @@
     root.querySelectorAll('[role="tabpanel"]').forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-lab-panel") !== name;
     });
+    if (name === "backtests" && typeof global.renderBacktestBoard === "function") global.renderBacktestBoard();
   }
 
   var replayNamesCache = null;
@@ -413,15 +416,13 @@
 
   function mountHome(root, list) {
     if (!root) return;
-    home.list = list;
+    home.list = list.filter(function (st) { return st.source !== "copy"; });
     var feedHost = root.querySelector("#lab-feed");
     var cardsHost = root.querySelector("#lab-cards");
     var frHost = root.querySelector("#lab-forward");
-    var noticeHost = root.querySelector("#lab-notice");
-    if (noticeHost) noticeHost.textContent = earlyNotice(list);
-    if (feedHost) feedHost.innerHTML = feedHtml(L.activityFeed(list, { n: home.feedN }));
-    if (frHost) frHost.innerHTML = forwardResultsHtml(L.forwardResults(list));
-    loadReplayNames().then(function (names) { if (cardsHost) renderCards(cardsHost, names); });
+    if (feedHost) feedHost.innerHTML = feedHtml(L.activityFeed(home.list, { n: home.feedN }));
+    if (frHost) frHost.innerHTML = forwardResultsHtml(L.forwardResults(home.list));
+    if (cardsHost) renderCards(cardsHost);
     if (root.dataset.labBound === "1") return;
     root.dataset.labBound = "1";
 
@@ -441,13 +442,14 @@
       btn.addEventListener("click", function () {
         home.filter = btn.getAttribute("data-lab-filter");
         root.querySelectorAll("[data-lab-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
-        loadReplayNames().then(function (names) { renderCards(cardsHost, names); });
+        if (cardsHost) renderCards(cardsHost);
       });
     });
     function fromHash() {
       var h = String(global.location.hash || "").replace(/^#/, "");
-      if (h === "leaderboard" || h === "lab-strategies") selectTab(root, "strategies", false);
-      else if (h === "paper-bots" || h === "lab-activity") selectTab(root, "activity", false);
+      if (h === "leaderboard" || h === "lab-strategies" || h === "paper-bots") selectTab(root, "strategies", false);
+      else if (h === "lab-activity") selectTab(root, "activity", false);
+      else if (h === "lab-backtests") selectTab(root, "backtests", false);
     }
     fromHash();
     global.addEventListener("hashchange", fromHash);
@@ -658,6 +660,6 @@
     fillsTable: fillsTable, pnlExplain: pnlExplain, eventHtml: eventHtml, feedHtml: feedHtml,
     forwardResultsHtml: forwardResultsHtml, watchTileHtml: watchTileHtml,
     forwardPanelHtml: forwardPanelHtml, tradeLogHtml: tradeLogHtml, entryHtml: entryHtml, holdingsHtml: holdingsHtml, exposureText: exposureText,
-    earlyNotice: earlyNotice, mountHome: mountHome, mountDirectory: mountDirectory, loadReplayNames: loadReplayNames
+    mountHome: mountHome, mountDirectory: mountDirectory, loadReplayNames: loadReplayNames
   };
 })(typeof window !== "undefined" ? window : globalThis);

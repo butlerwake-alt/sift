@@ -739,13 +739,11 @@ def read(name):
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def test_homepage_section_sits_between_trade_stories_and_copy_bots():
+def test_homepage_links_to_alert_archive_below_results():
     html = read("index.html")
-    assert html.index('id="winners"') < html.index('id="small-cap-alerts"') < html.index('id="copy-bots"')
-    block = html[html.index('id="small-cap-alerts"'):html.index('id="copy-bots"')]
-    assert "Small-Cap Stock Alerts" in block and 'href="small-cap-alerts.html"' in block and "View all alerts" in block
-    assert 'id="small-cap-status"' in block and 'id="small-cap-mount"' in block
-    assert "small_cap_alerts.js" in html and "small_cap_alerts.css" in html
+    assert html.index('id="paper-bots"') < html.index('id="small-cap-alerts"')
+    assert 'id="small-cap-alerts" href="small-cap-alerts.html"' in html
+    assert 'id="small-cap-mount"' not in html
 
 
 def test_archive_page_nav_footer_and_share_meta():
@@ -757,7 +755,7 @@ def test_archive_page_nav_footer_and_share_meta():
         html = read(name)
         assert html.count(">Small-Cap Alerts</a>") >= 2, name  # shared nav and footer
     chrome = read("site-chrome.js")
-    assert chrome.count('small-cap-alerts.html') >= 3
+    assert chrome.count('small-cap-alerts.html') >= 2
 
 
 def test_front_end_never_parses_feed_text_as_html():

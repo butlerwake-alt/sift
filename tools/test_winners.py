@@ -135,11 +135,11 @@ console.log('OK traced');
 
 def test_homepage_structure_and_lazy_loading():
     html = read("index.html")
-    for needle in ('id="winners-row"', 'id="winners"', 'id="winners-mount"', 'id="copy-bots"', 'id="copy-bots-mount"', 'id="streams"',
-                   'id="winners-fresh"', 'id="paper-bots-fresh"', 'id="leaderboard-fresh"', 'id="markets-fresh"', "Today’s biggest wins"):
-        assert needle in html, needle
-    assert html.index('id="home-hero"') < html.index('id="winners"') < html.index('id="copy-bots"') < html.index('id="paper-bots"')
-    # The 6 MB paper-bot data file and markets.js must not block first paint.
+    assert html.index('id="paper-bots"') < html.index('id="winners"')
+    assert 'id="copy-bots-mount"' not in html and 'id="winners-mount"' not in html
+    assert 'id="winners" href="follow_money.html"' in html
+    assert 'id="markets-fresh"' in html
+    # The paper-bot data file and markets.js load asynchronously.
     assert not re.search(r'<script[^>]+src="new_experiments_data\.js', html)
     assert not re.search(r'<script[^>]+src="markets\.js', html)
     assert "paper trading, not financial advice" in html.lower()
@@ -149,13 +149,13 @@ def test_homepage_structure_and_lazy_loading():
 
 def test_nav_labels_everywhere():
     chrome = read("site-chrome.js")
-    for label in ("Winners", "Follow the Money", "Paper Bots", "Meme Coins", "XRP News"):
-        assert label in chrome, label
+    primary = ("Dashboard", "Paper Bots", "Scoreboard", "Backtests", "Follow the Money")
+    order = [chrome.index(f'label: "{label}"') for label in primary]
+    assert order == sorted(order)
+    for label in ("Follow the Money", "Paper Bots", "Meme Coins", "XRP News"):
+        assert label in chrome
         for page in PAGES:
             assert f">{label}</a>" in read(page), (page, label)
-    # The five primary links come first and in this order.
-    order = [chrome.index(f'label: "{l}"') for l in ("Winners", "Follow the Money", "Paper Bots", "Meme Coins", "XRP News")]
-    assert order == sorted(order)
 
 
 def test_every_page_has_share_meta():
