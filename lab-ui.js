@@ -600,6 +600,27 @@
   }
   function option(value, label, current) { return '<option value="' + esc(value) + '"' + (value === current ? " selected" : "") + ">" + esc(label) + "</option>"; }
 
+  function directoryRow(st) {
+    var flags = [];
+    if (st.stale) flags.push("Stale mark");
+    if (st.breach.halted) flags.push("Halted");
+    else if (st.breach.forward) flags.push("Drawdown limit breached");
+    var status = flags.length ? '<small>' + esc(flags.join(" · ")) + '</small>' : "";
+    return '<li><a class="lab-dir-row" href="' + esc(st.href) + '">' +
+      '<span class="lab-dir-name">' + esc(st.name) + status + '</span>' +
+      '<span class="lab-dir-return"><span class="sr-only">Forward return </span>' +
+      valueHtml(st.ret, pct, { notStarted: st.notStarted, stale: st.stale }) + '</span></a></li>';
+  }
+
+  function replayDirectoryRows(names) {
+    return names.map(function (strategy) {
+      var href = "bots.html?lab=" + encodeURIComponent(strategy.name) + "&amp;pair=BTC-USD";
+      return '<li><a class="lab-dir-row" href="' + href + '">' +
+        '<span class="lab-dir-name">' + esc(strategy.display) + '</span>' +
+        '<span class="lab-dir-return"><span class="lab-v is-notstarted">Candle replay</span></span></a></li>';
+    }).join("");
+  }
+
   function mountDirectory(root, list, opts) {
     if (!root) return;
     opts = opts || {};
@@ -637,8 +658,9 @@
         var rows = shown.filter(function (st) { return st.family === g[0]; });
         var showReplay = g[0] === "crypto" && (s.kind === "all") && (s.family === "all" || s.family === "crypto") && s.stage === "all" && !s.q && replayNamesCache;
         if (!rows.length && !showReplay) return;
-        html += '<h2 class="lab-dir-group">' + esc(g[1]) + "<small>" + rows.length + " " + (rows.length === 1 ? "strategy" : "strategies") + "</small></h2>" +
-          '<div class="lab-directory-grid">' + (showReplay ? replayCardHtml(replayNamesCache) : "") + rows.map(function (st) { return cardHtml(st, { compact: true }); }).join("") + "</div>";
+        html += '<div class="lab-dir-heading"><h2>' + esc(g[1]) + '</h2><span>Forward return</span></div>' +
+          '<ul class="lab-dir-list" role="list" aria-label="' + esc(g[1]) + '">' + rows.map(directoryRow).join("") +
+          (showReplay ? replayDirectoryRows(replayNamesCache) : "") + '</ul>';
       });
       root.innerHTML = html || '<p class="meta lab-empty">No strategy matches these filters. Clear the search or pick “Any stage”.</p>';
       if (summaryHost) {
