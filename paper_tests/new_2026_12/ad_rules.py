@@ -1,4 +1,4 @@
-"""AD-1 / AD-2 Alpha Doctrine-inspired BTC paper experiments. PAPER ONLY. No keys, no orders.
+"""AD-1 / AD-2 BTC paper experiments inspired by public market commentary. PAPER ONLY. No keys, no orders.
 
 Rules are frozen in AD-PREREG/PREREGISTRATION.md (sha256 9bcfd72a...aea8). No tuning.
   AD-1  : enter at the next open after a daily close >= 30% below the trailing 90-close high; exit on
@@ -47,9 +47,8 @@ DATA_START = date(2015, 7, 20)
 BACKTEST_END = date(2026, 12, 4)
 FORWARD_START = date(2026, 12, 5)
 EXPERIMENT_LABEL = "New experiment, started December 5, 2026"
-SRC_1 = "https://x.com/AlphaDoctrine_x/status/2125550953457746195"
-SRC_2 = "https://x.com/AlphaDoctrine_x/status/2125896033615954426"
-INSPIRED = "Inspired by public commentary from Alpha Doctrine on X; not endorsed by them. Their posts give no exit, size or stop, so those are SIFT's own frozen rules."
+SOURCE = "Public market commentary on X"
+INSPIRED = "Inspired by public market commentary on X. Those posts give no exit, size or stop, so those are SIFT's own frozen rules."
 
 VARIANTS = {
     "AD-1": dict(kind="ad1", hold_days=365, name="30% Off the 3-Month High (BTC)", display="30% Off the 3-Month High"),
@@ -354,11 +353,11 @@ def meta_for(sid: str, st: dict) -> dict:
         rules = [
             "Data: BTC-USD daily candles (Coinbase Exchange public API, UTC days). Long-only spot, 100% of a $10,000 paper book, cash earns 0. Paper only.",
             "Entry: when a daily close is at least 30% below the highest close of the last 90 days (including today), buy at the next day's open. One entry per drop episode: after an exit, wait for a close above the -30% line before re-arming.",
-            "Exit (SIFT's own, frozen before results; Alpha Doctrine states none), first to happen on a close, fill at the next open: close at or above the 50-day SMA; or a fixed 15% stop (close at or below 85% of entry); or a 365-day maximum hold.",
+            "Exit (SIFT's own, frozen before results; the source posts state none), first to happen on a close, fill at the next open: close at or above the 50-day SMA; or a fixed 15% stop (close at or below 85% of entry); or a 365-day maximum hold.",
             f"Costs: {FEE*100:.3f}% fee+slippage per side (SIFT's new-test standard). No leverage, no volatility sizing.",
             "Forward start 2026-12-05, book starts in cash; no backfilled history.",
         ]
-        why = ("Alpha Doctrine's public X study of Bitcoin 30% below its 3-month high (" + SRC_1 + ") shows it has happened about two dozen times, "
+        why = ("A public study of Bitcoin 30% below its 3-month high shows it has happened about two dozen times, "
                "a year later only about half were higher, the median return was negative, and price often fell much further first. "
                "We picked it to test the dip-buy idea with exact rules, fixed sizing, costs and the 10% drawdown limit instead of taking the chart on trust. " + INSPIRED)
     else:
@@ -373,7 +372,7 @@ def meta_for(sid: str, st: dict) -> dict:
             f"Costs: {FEE*100:.3f}% fee+slippage per side (SIFT's new-test standard). No leverage, no volatility sizing.",
             "This is one of five pre-registered hold variants of the same entry (4, 13, 26, 52 weeks and exit-on-reclaim); the cards are not ranked against each other. Forward start 2026-12-05, book starts in cash.",
         ]
-        why = ("Alpha Doctrine's public X comparison of long losing streaks in Bitcoin (" + SRC_2 + ") shows seven red weekly candles in a row is not a bottom by itself. "
+        why = ("A public comparison of long losing streaks in Bitcoin shows seven red weekly candles in a row is not a bottom by itself. "
                "We picked it to put exact, pre-registered hold rules around the 'buy after 7 red weeks' idea and see how often it works after costs and a stop. " + INSPIRED)
     why_fail = (
         f"Historical backtest {st['start']} to {st['end']}: {st['trades']} closed trade{'s' if st['trades'] != 1 else ''}, win rate {('n/a' if st['win_rate'] is None else format(st['win_rate']*100,'.0f')+'%')}, "
@@ -390,8 +389,8 @@ def meta_for(sid: str, st: dict) -> dict:
             "Historical numbers are a new experiment, not original evidence. " + INSPIRED)
     return {
         "id": sid, "name": v["name"], "display_name": v["display"], "category": "Bot Strategy",
-        "source": SRC_1 if v["kind"] == "ad1" else SRC_2,
-        "sources": [SRC_1, SRC_2],
+        "source": SOURCE,
+        "sources": [SOURCE],
         "why": why, "why_fail": why_fail, "rules": rules,
         "benchmarks": ["BTC buy-and-hold"], "fee_per_side": FEE, "comparisons_note": "comparison only, not a pick",
         "family": "Bot Strategy", "experiment_label": EXPERIMENT_LABEL, "forward_start": FORWARD_START.isoformat(),

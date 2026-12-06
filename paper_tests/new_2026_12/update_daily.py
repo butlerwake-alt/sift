@@ -354,7 +354,7 @@ def main() -> int:
         ("B-NEW-6", run_b_new_6),
         ("B-NEW-7", run_b_new_7),
     ]
-    # AD-1 / AD-2A-E: Alpha Doctrine-inspired BTC experiments (forward replay only; frozen backtest panels).
+    # AD-1 / AD-2A-E: BTC experiments inspired by public market commentary (forward replay only; frozen backtest panels).
     runners += [(sid, (lambda sid=sid: run_ad(sid))) for sid in AD_VARIANTS]
     # MS-X1 / MS-R1: memescan exit variant + red-market overlay (reads memescan/data/variants_*.json; never writes memescan/data).
     runners += [(sid, (lambda sid=sid: run_ms(sid))) for sid in MS_IDS]
