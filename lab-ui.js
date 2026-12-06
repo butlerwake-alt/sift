@@ -540,8 +540,8 @@
     var running = list.filter(function (st) { return !st.notStarted && st.days != null && !st.viral; });
     var early = running.filter(function (st) { return st.days < L.EARLY_DAYS; }).length;
     if (!running.length) return "";
-    if (early === running.length) return "Early results · still collecting data. Every running strategy has fewer than 90 days of forward marks, so read this as a diary, not a verdict.";
-    return "Early results · " + early + " of " + running.length + " running strategies have fewer than 90 days of forward marks: too early to tell.";
+    if (early === running.length) return "Early results · every running strategy is under 90 days — diary, not verdict.";
+    return "Early results · " + early + " of " + running.length + " running strategies are under 90 days.";
   }
 
   function renderCards(cardsHost, replayNames) {

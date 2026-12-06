@@ -353,7 +353,7 @@ const feed = hosts['lab-feed'].innerHTML;
 if (!/lab-feed|dash-act-list/.test(feed)) fail('feed html');
 if (!/Sold|Bought|Closed|Pending|fill|Waiting/i.test(feed)) fail('feed activity rows');
 if (!/Forward results: none yet/.test(hosts['lab-forward'].innerHTML)) fail('forward results empty state');
-if (!/Early results/.test(hosts['lab-notice'].textContent) || !/fewer than 90 days/.test(hosts['lab-notice'].textContent)) fail('under-90-day notice');
+if (!/Early results/.test(hosts['lab-notice'].textContent) || !/under 90 days/.test(hosts['lab-notice'].textContent)) fail('under-90-day notice');
 console.log('OK home mount');
 """)
     assert "OK home mount" in out

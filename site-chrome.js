@@ -411,17 +411,32 @@
       '<a href="#site-menu" class="tab-more"><span>More</span></a>';
     var more = bar.querySelector(".tab-more");
     if (more) {
-      more.addEventListener("click", function (event) {
-        event.preventDefault();
+      more.setAttribute("aria-expanded", "false");
+      more.setAttribute("aria-controls", "site-menu");
+      function setMoreOpen(open) {
         var nav = document.querySelector(".site-nav");
         var btn = nav && nav.querySelector(".nav-toggle");
         var details = document.querySelector(".nav-more");
-        if (nav && btn) {
-          nav.classList.add("is-open");
-          btn.setAttribute("aria-expanded", "true");
-        }
+        if (!nav) return;
+        nav.classList.toggle("is-open", open);
+        if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
         if (details) details.open = true;
-        if (nav) nav.scrollIntoView({ block: "start" });
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      more.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var nav = document.querySelector(".site-nav");
+        setMoreOpen(!(nav && nav.classList.contains("is-open")));
+      });
+      document.addEventListener("click", function (event) {
+        var nav = document.querySelector(".site-nav");
+        if (!nav || !nav.classList.contains("is-open")) return;
+        if (event.target.closest("#site-menu") || event.target.closest(".tab-more")) return;
+        setMoreOpen(false);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") setMoreOpen(false);
       });
     }
   }

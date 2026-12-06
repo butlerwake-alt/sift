@@ -50,6 +50,7 @@ def test_homepage_structure():
     assert 'id="home-risk-mount"' in html
     assert 'id="home-updates-mount"' in html
     assert html.index('id="home-hero"') < html.index('id="paper-bots"')
+    assert html.index('id="paper-bots"') < html.index('id="hero-facts"') or html.index('forward-tests-title') < html.index('hero-facts')
     assert "scoreboard.html" in html
     assert "methodology.html" in html
     assert "disclaimer.html" in html
