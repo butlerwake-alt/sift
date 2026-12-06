@@ -797,6 +797,33 @@
     return take("stocks", half).concat(take("crypto", n - half)).sort(activityOrder);
   }
 
+  /* Strategies with a recorded equity path and a matching benchmark on the same dates. */
+  function chartableStrategies(list) {
+    return (list || []).filter(function (st) {
+      return !st.excluded && !st.planned && !st.notStarted &&
+        st.benchMatches && st.curve && st.curve.length >= 2 && st.benchCurve && st.benchCurve.length >= 2;
+    }).slice().sort(function (a, b) {
+      if ((b.days || 0) !== (a.days || 0)) return (b.days || 0) - (a.days || 0);
+      if (isNum(a.ret) && isNum(b.ret) && a.ret !== b.ret) return b.ret - a.ret;
+      return String(a.id).localeCompare(String(b.id));
+    });
+  }
+
+  function pickDefaultChart(list) {
+    var chartable = chartableStrategies(list);
+    if (!chartable.length) return null;
+    var preferred = chartable.filter(function (st) { return !st.viral && isNum(st.ret) && st.ret >= 0; });
+    return (preferred[0] || chartable[0]) || null;
+  }
+
+  function latestMarkDay(list) {
+    var newest = null;
+    (list || []).forEach(function (st) {
+      if (st.lastMarkDay && (!newest || st.lastMarkDay > newest)) newest = st.lastMarkDay;
+    });
+    return newest;
+  }
+
   var api = {
     CAPITAL: CAPITAL, STALE_DAYS: STALE_DAYS, DD_LIMIT: DD_LIMIT, EARLY_DAYS: EARLY_DAYS, EVIDENCE_DAYS: EVIDENCE_DAYS, DEFAULT_MIN_CLOSED: DEFAULT_MIN_CLOSED,
     build: build,
@@ -812,6 +839,9 @@
     forwardResults: forwardResults,
     forwardResultsChecks: forwardResultsChecks,
     homeSelection: homeSelection,
+    chartableStrategies: chartableStrategies,
+    pickDefaultChart: pickDefaultChart,
+    latestMarkDay: latestMarkDay,
     activityOrder: activityOrder,
     evidenceStage: evidenceStage,
     benchNames: benchNames,

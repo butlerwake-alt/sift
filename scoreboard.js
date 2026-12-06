@@ -249,19 +249,22 @@
         "<td class=\"num-col\">" + (r.days == null ? "—" : r.days) + "</td>" +
         "<td class=\"num-col\">" + money(r.equity) + "</td>" +
         "<td class=\"num-col " + tone(r.ret) + "\">" + pct(r.ret) +
-        (r.days != null && r.days < 90 ? ' <span class="early-flag">Too early</span>' : "") + "</td>" +
+        (r.days != null && r.days < 90 ? ' <span class="early-flag">Too early to tell</span>' : "") +
+        '<span class="lb-sub">Since own start</span></td>' +
         "<td class=\"num-col " + tone(r.benchRet) + "\">" + pct(r.benchRet) +
-        (r.gapPts == null ? "" : ' <span class="lb-sub">' + (r.gapPts > 0 ? "+" : r.gapPts < 0 ? "−" : "") + Math.abs(r.gapPts).toFixed(2) + " pts</span>") + "</td>" +
+        (r.gapPts == null ? "" : ' <span class="lb-sub">' + (r.gapPts > 0 ? "+" : r.gapPts < 0 ? "−" : "") + Math.abs(r.gapPts).toFixed(2) + " pts</span>") +
+        '<span class="lb-sub">Same window</span></td>' +
         "<td>" + (r.beat == null ? "—" : r.beat ? "Yes" : "No") +
         (r.cashBeat ? ' <span class="lb-sub">In cash · falling bench</span>' : "") + "</td>" +
         "<td class=\"num-col\">" + pct(r.maxDd) +
-        (r.histDd != null ? '<span class="lb-sub">Hist ' + pct(r.histDd) + "</span>" : "") + "</td>" +
+        (r.histDd != null ? '<span class="lb-sub">Hist ' + pct(r.histDd) + "</span>" : "") +
+        '<span class="lb-sub">10% limit</span></td>' +
         "<td class=\"num-col\">" + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</td>" +
         "<td class=\"num-col\">" + (r.trades == null ? "—" : r.trades) + "</td>" +
         "</tr>";
     }).join("");
     host.innerHTML = '<table><thead><tr>' +
-      "<th>#</th><th>Name</th><th>Family</th><th>Start</th><th>Days</th><th>Value</th><th>Return</th><th>Benchmark</th><th>Beat?</th><th>Max DD</th><th>Sharpe</th><th>Trades</th>" +
+      '<th>#</th><th>Name</th><th>Family</th><th>Start</th><th>Days</th><th>Value</th><th title="Forward return since each strategy’s own start">Return (own start)</th><th title="Benchmark over the same private window">Benchmark (same window)</th><th>Beat?</th><th title="Forward max drawdown vs 10% desk limit">Max DD (10% limit)</th><th>Sharpe</th><th>Trades</th>' +
       "</tr></thead><tbody>" + (body || '<tr><td colspan="12">No rows match the filters.</td></tr>') + "</tbody></table>";
   }
 
