@@ -62,7 +62,6 @@
       "<div><dt>" + esc(s.idle_cash_label || "Idle cash (BIL)") + "</dt><dd>" + money(s.idle_cash_income) + "</dd></div>" +
       "</dl>" +
       '<p class="meta"><a href="' + esc(s.source) + '" rel="noopener">Source</a> · <a href="bots.html?id=' + encodeURIComponent(s.id) + '">Factsheet →</a></p>' +
-      '<details class="lb-help"><summary>Why we picked this</summary><p>' + esc(s.why) + "</p></details>" +
       '<details class="lb-help"><summary>Why this could fail</summary><p>' + esc(s.why_fail) + "</p></details>" +
       '<details class="lb-help"><summary>Historical backtest (not forward)</summary><p>Label: Historical backtest, not forward results. CAGR ' +
       pct(bt.cagr) + " · Sharpe " + (bt.sharpe != null ? Number(bt.sharpe).toFixed(2) : "—") +

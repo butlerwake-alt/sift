@@ -289,7 +289,7 @@ function render(model, label, expect) {
   const h = host.innerHTML;
   for (const tab of expect) if (!h.includes('>' + tab + '</button>')) fail(label + ' missing tab ' + tab);
   if (h.includes('>Live<') || /\bLive\b/.test(h.replace(/<[^>]+>/g, ' '))) fail(label + ' must say Forward paper, not Live');
-  if (!h.includes('Why we picked this')) fail(label + ' why');
+  if (h.includes('Why we picked this')) fail(label + ' still shows strategy rationale');
   return h;
 }
 const std = ['Forward paper', 'Trade log', 'Historical backtest', 'Rules'];
@@ -299,9 +299,8 @@ for (const s of SIFT.strategies) {
 }
 for (const s of NEO.strategies) render(FS.fromNewExperiment(s), s.id, std);
 for (const b of COPY.bots) render(FS.fromNewExperiment(b), b.id, std);
-// Order: why-we-picked-this sits above the tabs; tab order is fixed.
+// Tab order is fixed.
 const h = render(FS.fromNewExperiment(NEO.strategies.find((s) => s.id === 'S-NEW-3')), 'order', std);
-if (!(h.indexOf('Why we picked this') < h.indexOf('role="tablist"'))) fail('why above tabs');
 const order = std.map((t) => h.indexOf('>' + t + '</button>'));
 if (order.some((v, i) => i && v < order[i - 1])) fail('tab order');
 // The forward view carries return, benchmark, difference, drawdown, exposure, closed trades, holdings and the test window.
