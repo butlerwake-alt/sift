@@ -223,6 +223,16 @@
   }
 
   /* ---------- strategy card ---------- */
+  function strategyActions(st) {
+    var links = '<a href="' + esc(L.withParams(st.href, { view: "forward" })) + '">Forward test</a>';
+    if (st.source === "desk" || st.source === "new") {
+      links += '<a href="' + esc(L.withParams(st.href, { view: "backtest" })) + '">Historical backtest</a>';
+    } else {
+      links += '<span class="meta">Historical backtest not recorded</span>';
+    }
+    return '<div class="strategy-actions">' + links + '</div>';
+  }
+
   function cardHtml(st, o) {
     o = o || {};
     var cls = "lab-card" + (st.stale ? " is-stale" : "") + (st.notStarted ? " is-notstarted" : "") + (o.compact ? " is-compact" : "");
@@ -247,7 +257,7 @@
       '<p class="lab-stage meta"><strong>' + esc(st.stage.label) + ".</strong> " + esc(st.stage.note) + "</p>" +
       histLine(st) +
       '<p class="lab-links">' + links + "</p>" +
-      "</div></details></article>";
+      "</div></details>" + strategyActions(st) + "</article>";
   }
 
   function replayCardHtml(names) {
@@ -368,19 +378,21 @@
   var home = { list: [], filter: "all", tab: "strategies", feedN: 7 };
 
   function dashboardCard(st) {
-    var state = { stale: st.stale };
+    var state = { stale: st.stale, notStarted: st.notStarted };
     var label = st.stale ? chip("Stale", "is-stale") : stageChip(st);
     var benchmark = st.benchMatches ? st.benchRet : null;
     return '<article class="lab-card result-card" data-key="' + esc(st.key) + '">' +
       '<header class="lab-card-head"><div class="lab-chips">' + familyChip(st) + ' ' + label + '</div>' +
       '<h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a></h3></header>' +
+      '<p class="lab-rule result-rule">' + esc(st.rule || "Rules are available on the strategy factsheet.") + '</p>' +
       '<dl class="result-metrics">' +
-      '<div><dt>Forward return</dt><dd>' + valueHtml(st.ret, pct, state) + '</dd></div>' +
+      '<div class="result-primary"><dt>Forward return</dt><dd>' + valueHtml(st.ret, pct, state) + '</dd></div>' +
       '<div><dt>' + esc(st.benchName) + ' · same dates</dt><dd>' + valueHtml(benchmark, pct, state) + '</dd></div>' +
       '<div><dt>Max drawdown</dt><dd>' + valueHtml(st.maxDd, pctPlain, state) + '</dd></div>' +
       '</dl>' + breachChips(st, "forward") +
       (st.curve.length > 1 && st.benchCurve.length > 1 ? chartBlock(st) : '') +
       '<p class="meta result-mark">' + esc(st.days == null ? 'Test age unavailable' : daysText(st.days) + ' tracked') + ' · ' + esc(closedText(st)) + ' · ' + markHtml(st) + '</p>' +
+      strategyActions(st) +
       '</article>';
   }
 
@@ -607,9 +619,9 @@
     else if (st.breach.forward) flags.push("Drawdown limit breached");
     var status = flags.length ? '<small>' + esc(flags.join(" · ")) + '</small>' : "";
     return '<li><a class="lab-dir-row" href="' + esc(st.href) + '">' +
-      '<span class="lab-dir-name">' + esc(st.name) + status + '</span>' +
+      '<span class="lab-dir-name">' + esc(st.name) + '<small>' + esc(st.rule) + '</small>' + status + '</span>' +
       '<span class="lab-dir-return"><span class="sr-only">Forward return </span>' +
-      valueHtml(st.ret, pct, { notStarted: st.notStarted, stale: st.stale }) + '</span></a></li>';
+      valueHtml(st.ret, pct, { notStarted: st.notStarted, stale: st.stale }) + '</span></a>' + strategyActions(st) + '</li>';
   }
 
   function replayDirectoryRows(names) {
@@ -678,7 +690,7 @@
     valueHtml: valueHtml, chip: chip, familyChip: familyChip, breachChips: breachChips, stageChip: stageChip,
     chartSvg: chartSvg, chartBlock: chartBlock, contextLine: contextLine,
     positionHtml: positionHtml, metricsHtml: metricsHtml, factsHtml: factsHtml, markHtml: markHtml, histLine: histLine, closedText: closedText,
-    cardHtml: cardHtml, replayCardHtml: replayCardHtml,
+    cardHtml: cardHtml, replayCardHtml: replayCardHtml, dashboardCard: dashboardCard,
     fillsTable: fillsTable, pnlExplain: pnlExplain, eventHtml: eventHtml, feedHtml: feedHtml,
     forwardResultsHtml: forwardResultsHtml, watchTileHtml: watchTileHtml,
     forwardPanelHtml: forwardPanelHtml, tradeLogHtml: tradeLogHtml, entryHtml: entryHtml, holdingsHtml: holdingsHtml, exposureText: exposureText,

@@ -47,6 +47,7 @@
       : "Experiment update unavailable";
 
     if (board) renderResults(board);
+    if (typeof window.renderHero === "function") window.renderHero();
   }
 
   function openDeskForHash() {
@@ -59,7 +60,20 @@
     openDeskForHash();
     window.addEventListener("hashchange", openDeskForHash);
     renderResults();
-    addScript(assetUrl("new_experiments_data.js"), finishLoading, finishLoading);
+    onVisible(byId("paper-bots"), function () {
+      fetch(assetUrl("data/home_experiments.json")).then(function (response) {
+        if (!response.ok) throw new Error("Summary unavailable");
+        return response.json();
+      }).then(function (summary) {
+        if (summary.schema !== 1 || !Array.isArray(summary.strategies)) throw new Error("Invalid summary");
+        window.NEW_EXPERIMENTS = summary;
+        finishLoading();
+      }).catch(function () {
+        window.__siftNeoPending = false;
+        var stamp = byId("paper-bots-stamp");
+        if (stamp) stamp.textContent = "Experiment data unavailable. Showing recorded desk results; reload to retry.";
+      });
+    }, "200px 0px");
     onVisible(byId("markets"), function () { addScript(assetUrl("markets.js")); }, "500px 0px");
   }
 

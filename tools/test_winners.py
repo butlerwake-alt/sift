@@ -137,7 +137,7 @@ def test_homepage_structure_and_lazy_loading():
     html = read("index.html")
     assert html.index('id="home-hero"') < html.index('id="home-changes-title"') < html.index('id="winners"')
     assert 'id="winners-row"' not in html and "is-skeleton" not in html
-    assert "Forward return since each test began" in html and "Since disclosure" in html
+    assert "Forward return since each test began" in html and "Share-price change since disclosure" in html
     assert 'id="copy-bots-mount"' not in html and 'id="winners-mount"' not in html
     assert 'id="winners" href="follow_money.html"' in html
     assert 'id="markets-fresh"' in html

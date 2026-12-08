@@ -48,7 +48,7 @@ function list(rows) {
 
 function status(strategy) {
   if (strategy.breach.halted) return "Halted · in cash";
-  if (strategy.breach.forward) return "Drawdown limit breached";
+  if (strategy.breach.forward) return "Forward limit breached · still tracking";
   if (strategy.position.kind === "holding") return "Position open";
   return strategy.position.text;
 }
@@ -62,13 +62,18 @@ if (!featured.length) throw new Error("No dated forward results. Keeping the pre
 
 const latest = featured.map((st) => st.lastMarkDay).sort().at(-1);
 const desk = '<p class="home-desk-meta">Forward return since each test began · latest mark ' + time(latest) + "</p>\n      " +
-  list(featured.map((st) => {
+  '<ul class="home-strategy-grid">' + featured.map((st) => {
     const mark = st.lastMarkDay === latest ? "" : " · " + time(st.lastMarkDay);
     const benchmark = st.benchMatches && Number.isFinite(st.benchRet)
       ? escape(st.benchName || "Benchmark") + " " + percent(st.benchRet) : "No matched benchmark";
-    return row(st.href, st.name, escape(status(st)) + mark,
-      '<span class="home-desk-number">' + signed(st.ret) + "<small>" + benchmark + "</small></span>");
-  }));
+    return '<li class="home-strategy-card"><a class="home-strategy-name" href="' + escape(st.href) + '">' + escape(st.name) + '</a>' +
+      '<p class="home-strategy-rule">' + escape(st.rule) + '</p>' +
+      '<p class="home-strategy-return"><span>Forward return</span>' + signed(st.ret) + '</p>' +
+      '<p class="home-strategy-benchmark">' + benchmark + ' · same test window</p>' +
+      '<p class="home-strategy-status">' + escape(status(st)) + mark + '</p>' +
+      '<div class="strategy-actions"><a href="' + escape(lab.withParams(st.href, {view: "forward"})) + '">Forward test</a>' +
+      '<a href="' + escape(lab.withParams(st.href, {view: "backtest"})) + '">Historical backtest</a></div></li>';
+  }).join("") + '</ul>';
 
 const tradeKinds = new Set(["bought", "sold", "closed", "fill"]);
 const latestMark = latest;
@@ -87,7 +92,7 @@ for (const story of [...stories].sort((a, b) => String(b.public_date).localeComp
   seen.add(story.ticker);
   disclosureRows.push(row("follow_money.html#" + encodeURIComponent(story.id), story.ticker + " · " + (story.who_short || story.who),
     escape(story.action_kind === "sell" ? "Sale disclosed " : "Filed ") + time(story.public_date),
-    '<span class="home-desk-number">' + signed(story.return_from_disclosure) + "<small>Since disclosure</small></span>"));
+    '<span class="home-desk-number">' + signed(story.return_from_disclosure) + "<small>Share-price change since disclosure</small></span>"));
   if (disclosureRows.length === 3) break;
 }
 
@@ -107,5 +112,19 @@ for (const [section, fragment] of Object.entries({
   html = html.replace(marker, (_, start, end) => start + "\n      " + fragment + "\n      " + end);
 }
 const output = path.join(root, "index.html");
+// Retain every forward field. Detailed historical paths/fills belong on the
+// requested strategy's backtest page, which still loads the original bundle.
+const summary = {...ctx.NEW_EXPERIMENTS, schema: 1, strategies: ctx.NEW_EXPERIMENTS.strategies.map((st) => {
+  if (!st.backtest) return st;
+  const backtest = {...st.backtest};
+  for (const key of ["equity_curve", "benchmark_curve", "fills"]) delete backtest[key];
+  return {...st, backtest};
+})};
+if (JSON.stringify(lab.build({sift: vm.runInContext("SIFT", ctx), neo: summary})) !== JSON.stringify(strategies)) {
+  throw new Error("Homepage summary changed forward results; refusing to write.");
+}
+const summaryPath = path.join(root, "data/home_experiments.json");
+fs.writeFileSync(summaryPath + ".tmp", JSON.stringify(summary) + "\n");
+fs.renameSync(summaryPath + ".tmp", summaryPath);
 fs.writeFileSync(output + ".tmp", html);
 fs.renameSync(output + ".tmp", output);

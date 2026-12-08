@@ -13,7 +13,39 @@ Educational paper-trading research board. Simulated $10,000 accounts only — no
 - Homepage hero ("Today's biggest wins") = the top trade stories in `data/trade_stories.json` (ranked by each story's own `win_score`, a ticker already shown is skipped while other tickers remain) plus the best forward paper return from the same rows the Leaderboard uses (`leaderboardRows()`, b1/b2 excluded) and the Follow the Money copy bots. Nothing is typed in: `sift-cards.js` formats `return_from_trade`, `return_from_disclosure`, `chart.points`, and the copy-bot `return`, `benchmark_return`, `latest_decision`, `fills`, `equity_curve` fields. `tools/test_winners.py` fails if a percentage on a story card is not one of the story's own fields.
 - Files: `home.js` (homepage wiring), `sift-cards.js` (story cards, tiles, copy-bot cards, SVG charts, browser-only Follow list), `cards.css`. `follow_money.html` and `bots.html` reuse the same cards. Follow and "new since your last visit" use `localStorage` only (`sift.followMoney.v1`, `sift.seenStories.v1`); nothing is sent anywhere.
 - Freshness badges: `window.SiftFresh` (in `site-config.js`) reads each data file's own timestamp (`trade_stories.json` / `follow_money_bots.json` `as_of`, `follow_money.json` `coverage.retrieved_at`, `xrp_news.json` `generated_at`, `new_experiments_data.js` `generated_at`, `data.js` `lastUpdatedISO`, `memescan/data/latest_run.json` `fetched_at`, newest close in `markets.json`). Same Eastern-time day = "Updated today"; older than 2 days = "Stale". The nightly job only needs to keep writing those timestamps.
-- Load order: the 6 MB `new_experiments_data.js` and `markets.js` are no longer in the homepage's blocking script list. `home.js` loads the first after the trade stories render, and the second when the Markets section is near the viewport. `app.js` fetches the large memescan board only when the Leaderboard is near the viewport. Fonts are the system stack (no Google Fonts request).
+- Load order: the homepage requests `data/home_experiments.json` only as the Strategy Dashboard approaches the viewport. `tools/build_home_desk.js` generates this compact summary during the existing publish build, removing only detailed historical backtest paths/fills. It refuses to write if the normalized forward model differs from the full bundle. Full history stays in `new_experiments_data.js` on strategy detail pages. `markets.js` and the memescan board remain visibility-loaded. Fonts use the system stack.
+
+## Forward-first desk and daily research intake
+
+The homepage leads with forward returns, rules and risk status. Positive returns
+are signed and green; negative returns are signed and red; genuine zero and
+missing results remain distinct. Each desk/experiment card links separately to
+its forward view and historical backtest. A threshold breach means still tracking
+unless a halt is explicitly recorded; it never implies a guaranteed stop-loss.
+Disclosure cards show share-price changes, not verified profit for the filer.
+
+Run `node tools/build_home_desk.js` after updating source data. This offline build
+updates both the dated homepage and `data/home_experiments.json`; do not hand-edit
+the generated summary. It does not refresh prices or execute strategies.
+
+Use `docs/strategy-candidate.template.json` to hand daily research from another
+chat into this project. This is a research handoff, not an automatic importer or
+scheduled strategy creator. A social-media idea remains a candidate until its
+sources, adaptations, rules, costs and owner review are recorded. Backtest numbers
+never count as forward performance. Never rewrite an existing forward ledger or
+retune an active strategy in place; create a new version and dated start.
+
+Suggested prompt for the daily research chat:
+
+> Find one testable stock, ETF or crypto strategy idea from accessible public
+> sources. Preserve links, dates and author attribution; explain our proposed
+> adaptation without claiming authorship of the original. Check the existing
+> strategy catalog for duplicates. Fill the candidate template with falsifiable
+> entry/exit rules, signal/fill timing, universe, fees, slippage and failure
+> conditions. Leave unknown metrics null. Propose a chronological holdout and
+> realistic historical test; label backtest results separately. Do not start a
+> forward book, rewrite history, change active rules, place orders or publish.
+> Return the candidate and evidence for review before a new version is registered.
 - Share images (`og-*.png`, 1200x630) carry no numbers, so they never go stale. X cannot run JavaScript, so link previews use the static page titles and descriptions only.
 
 ## New experiments (November 27, 2026)

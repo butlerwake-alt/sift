@@ -261,14 +261,12 @@
   }
 
   function stats(story) {
-    var sell = isSell(story);
-    var tradeLabel = (sell ? "Stock move since their " : "Since their ") + shortDate(story.trade_date) + " " + nounOf(story);
-    var copyLabel = "If copied on filing date (" + shortDate(story.public_date) + ")";
-    var avoided = sell && num(story.win_score) && story.win_score > 0.0005;
+    var tradeLabel = "Share-price change since trade (" + shortDate(story.trade_date) + ")";
+    var copyLabel = "Share-price change since disclosure (" + shortDate(story.public_date) + ")";
     return '<dl class="story-stats">' +
-      '<div class="stat stat-' + tone(sell ? -story.return_from_trade : story.return_from_trade) + '"><dt>' + esc(tradeLabel) + "</dt><dd>" + esc(pct(story.return_from_trade)) + "</dd></div>" +
-      '<div class="stat stat-' + tone(sell ? -story.return_from_disclosure : story.return_from_disclosure) + '"><dt>' + esc(copyLabel) + "</dt><dd>" + esc(pct(story.return_from_disclosure)) + "</dd></div>" +
-      "</dl>" + (avoided ? '<p class="story-avoided">Price fell after the sale: a loss avoided.</p>' : "");
+      '<div class="stat stat-' + tone(story.return_from_trade) + '"><dt>' + esc(tradeLabel) + "</dt><dd>" + esc(pct(story.return_from_trade)) + "</dd></div>" +
+      '<div class="stat stat-' + tone(story.return_from_disclosure) + '"><dt>' + esc(copyLabel) + "</dt><dd>" + esc(pct(story.return_from_disclosure)) + "</dd></div>" +
+      "</dl><p class=\"meta\">Share-price changes are not the disclosed person's verified trading profit.</p>";
   }
 
   function storyCard(story, opts) {
@@ -298,8 +296,8 @@
     opts = opts || {};
     var sell = isSell(story);
     var big = story.return_from_disclosure;
-    var bigTone = tone(sell ? -big : big);
-    var line = sell ? "Stock move since filing (" + shortDate(story.public_date) + ")" : "If copied on filing day (" + shortDate(story.public_date) + ")";
+    var bigTone = tone(big);
+    var line = "Share-price change since disclosure (" + shortDate(story.public_date) + ")";
     var sub = (sell ? "Stock " : "") + pct(story.return_from_trade) + " since their " + shortDate(story.trade_date) + " " + nounOf(story);
     return '<a class="win-tile tone-' + bigTone + '" href="#' + esc(story.id) + '" aria-label="' + esc(story.headline + ". " + line + " " + pct(big)) + '">' +
       '<span class="win-tile-top"><span class="fm-avatar fm-avatar-sm" aria-hidden="true">' + esc(story.initials || "?") + '</span><span class="win-tile-who">' + esc(story.who_short || story.who) +
