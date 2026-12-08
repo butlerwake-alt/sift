@@ -83,6 +83,7 @@ if [[ -f tools/follow_money.py ]]; then
 fi
 if ! python3 build_data.py; then $PS step build_data FAILED "build_data.py failed; nothing published" || true; exit 1; fi
 $PS step build_data ok || true
+step home_desk node tools/build_home_desk.js
 # Print any card still behind the latest expected date (read-only; never blocks the publish).
 python3 tools/check_freshness.py || true
 # Box engines must match their version-controlled copies in engines/ (read-only; never blocks).

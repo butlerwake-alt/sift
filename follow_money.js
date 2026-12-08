@@ -220,6 +220,7 @@
 
   function storyCard(story) {
     var article = el("article", "trade-story tone-" + tone(story.return_from_trade));
+    article.id = story.id;
     var head = el("div", "story-head");
     head.append(avatar(story.initials));
     var titles = el("div", "story-titles");
@@ -784,6 +785,13 @@
     if (window.siftChrome) window.siftChrome.refresh();
   }
 
+  function scrollToStory() {
+    var hash = location.hash.slice(1);
+    if (!/^story-[a-z0-9_-]+$/i.test(hash)) return;
+    var target = document.getElementById(hash);
+    if (target) target.scrollIntoView();
+  }
+
   function renderFollowMoney() {
     var root = document.getElementById("fm-root");
     if (!root) return;
@@ -806,7 +814,10 @@
       paint(currentDoc, currentStories);
     });
     window.addEventListener("hashchange", function () {
-      if (currentDoc) paint(currentDoc, currentStories);
+      if (currentDoc) {
+        paint(currentDoc, currentStories);
+        scrollToStory();
+      }
     });
 
     Promise.all([
@@ -820,6 +831,7 @@
       }).catch(function () { return { stories: [], disclaimer: NFA }; })
     ]).then(function (pair) {
       paint(pair[0], pair[1]);
+      scrollToStory();
     }).catch(function () {
       clear(root);
       root.append(el("p", "fm-error", "The feed could not be loaded. Try again in a minute."));
