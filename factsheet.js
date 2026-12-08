@@ -732,7 +732,6 @@
       forwardBadges(model) +
       "</div></header>" +
 
-      '<section class="fs-section fs-why" data-fs="why"><h2>Why we picked this</h2><p>' + esc(model.why) + '</p><p class="fs-what"><strong>What it does.</strong> ' + esc(model.plain) + "</p></section>" +
 
       '<div class="fs-tabs" role="tablist" aria-label="Factsheet views">' +
       tabs.map(function (tb) {
