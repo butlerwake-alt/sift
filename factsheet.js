@@ -1196,7 +1196,7 @@
     return "<h3>" + esc(title) + '</h3><p class="meta">' + esc(window) + "</p>" +
       '<dl class="fs-statgrid">' +
       '<div class="fs-stat"><dt>Replay return</dt><dd>' + vh(r.return, pctF, {}) + '<span class="lab-unit">% of the $10,000 book</span></dd></div>' +
-      '<div class="fs-stat"><dt>Buy-and-hold, same entry cost</dt><dd>' + vh(r.benchmark, pctF, {}) + '<span class="lab-unit">% over the same window</span></dd></div>' +
+      '<div class="fs-stat"><dt>Buy-and-hold (25% invested)</dt><dd>' + vh(r.benchmark, pctF, {}) + '<span class="lab-unit">% over the same window</span></dd></div>' +
       '<div class="fs-stat"><dt>Difference</dt><dd>' + vh(gap, ptsF, {}) + '<span class="lab-unit">percentage points</span></dd></div>' +
       '<div class="fs-stat"><dt>Max drawdown (replay)</dt><dd>' + vh(r.maxDrawdown, function (v) { return (v < 0 ? "−" : "") + (Math.abs(v) * 100).toFixed(2) + "%"; }, { tone: r.maxDrawdown < -0.00005 ? "down" : "zero" }) + '<span class="lab-unit">peak to trough</span></dd></div>' +
       '<div class="fs-stat"><dt>Position at the end</dt><dd>' + esc(r.position || "Not reported") + "</dd></div>" +
