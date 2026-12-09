@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261208-01",
+  "status": "rejected_for_forward",
+  "name": "BTC 65-day trend band",
+  "market": "BTC-USD spot",
+  "hypothesis": "A volatility-normalized trend band can capture sustained uptrends without exhausting the drawdown budget.",
+  "sources": [
+    {
+      "url": "https://www.reddit.com/r/algotrading/comments/1qgcq2h/sharing_my_bitcoin_systematic_strategy_6592_cagr/",
+      "author": "r/algotrading original poster",
+      "published_at": "2026-01-18",
+      "accessed_at": "2026-12-08"
+    }
+  ],
+  "original_idea": "65-day EMA and price standard deviation with separate entry and exit thresholds.",
+  "proposed_adaptation": "Fix thresholds at +1 and -1 and use the allocation, costs and stop from the SIFT crypto replay.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "2",
+      "60-day momentum"
+    ],
+    "difference": "Strategy 2 buys weakness. The 60-day momentum lab uses a fixed close-to-close return and no volatility band."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "UTC daily",
+    "entry": [
+      "z > +1, where z is (close − EMA65) / population standard deviation of the last 65 closes."
+    ],
+    "exit": [
+      "z < -1 or account closing-equity drawdown reaches 10%. After a drawdown halt, permanently stay in cash after liquidation at the next open."
+    ],
+    "position_sizing": "25% of available cash at each entry, with $10,000 starting equity. Long-only spot.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC daily open",
+    "fees": 0.00375,
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "Fee and slippage are modeled together as 37.5 bps per fill.",
+      "Closing drawdown can overshoot 10% before the next open."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "25% BTC buy-and-hold, 75% cash, with the same first-open entry cost.",
+    "metrics": {
+      "early": {
+        "total_return": 0.161986,
+        "benchmark_return": 0.552045,
+        "max_drawdown": -0.103622,
+        "closed_trades": 2,
+        "halted": true
+      },
+      "holdout": {
+        "total_return": -0.063159,
+        "benchmark_return": -0.090288,
+        "max_drawdown": -0.106471,
+        "closed_trades": 6,
+        "halted": true
+      },
+      "post_publication": {
+        "start": "2026-01-19",
+        "end": "2026-11-27",
+        "total_return": 0.009428,
+        "benchmark_return": -0.09077,
+        "max_drawdown": -0.036951,
+        "closed_trades": 2,
+        "halted": false
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-08-btc-z.mjs"
+    ],
+    "bias_and_limitations": [
+      "Chronological evaluation is retrospective. The public post covers historical observations through January 2026, so the post-publication window is reported separately.",
+      "The post-publication window had only two closed trades.",
+      "Thresholds, sizing and stop are SIFT adaptations."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
