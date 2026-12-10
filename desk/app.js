@@ -251,3 +251,6 @@ $('import').onchange=async e=>{
  }catch{$('notice').textContent='This file is not a valid SIFT backup.';}
 };
 render();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../sw.js').catch(function () {});
+}

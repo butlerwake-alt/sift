@@ -91,7 +91,7 @@ def main(argv=None) -> int:
             ctx_args.update(record_video_dir=args.video_dir, record_video_size=vp)
         ctx = browser.new_context(**ctx_args)
         ctx.add_init_script(CURSOR_JS)
-        ctx.add_init_script("if (!localStorage.getItem('sift.theme')) localStorage.setItem('sift.theme','dark')")
+        ctx.add_init_script("if (!localStorage.getItem('sift.theme')) localStorage.removeItem('sift.theme')")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -266,14 +266,14 @@ def main(argv=None) -> int:
         page.set_viewport_size(vp)
 
         # 10. light theme
-        page.evaluate("localStorage.setItem('sift.theme','light')")
+        page.evaluate("localStorage.removeItem('sift.theme')")
         page.reload()
         page.wait_for_selector("#sc-list .sc-card")
         chk.ok("light theme applied", page.evaluate("document.documentElement.getAttribute('data-theme')") == "light")
         bg = page.evaluate("getComputedStyle(document.querySelector('.sc-card')).backgroundColor")
         chk.ok("card uses the light panel color", bg.startswith("rgb(255, 255, 255)") or bg.startswith("rgb(246"), bg)
         shot("05-light")
-        page.evaluate("localStorage.setItem('sift.theme','dark')")
+        page.evaluate("localStorage.removeItem('sift.theme')")
 
         chk.ok("no page errors", not [e for e in errors if "404" not in e], str(errors))
         chk.ok("no missing files requested", not missing, str(sorted(set(missing))))
@@ -282,7 +282,7 @@ def main(argv=None) -> int:
 
         # 11. mobile
         mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        mctx.add_init_script("if (!localStorage.getItem('sift.theme')) localStorage.setItem('sift.theme','dark')")
+        mctx.add_init_script("if (!localStorage.getItem('sift.theme')) localStorage.removeItem('sift.theme')")
         m = mctx.new_page()
         for url, mount in ((base + "index.html", "#small-cap-mount"), (base + "small-cap-alerts.html", "#sc-list")):
             m.goto(url)
