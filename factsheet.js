@@ -400,16 +400,15 @@
   }
 
   function themeColors() {
-    var dark = document.documentElement.getAttribute("data-theme") !== "light";
     return {
-      bg: dark ? "#0c131d" : "#ffffff",
-      text: dark ? "#93a4ba" : "#52647a",
-      grid: dark ? "#2a384c" : "#d5deea",
-      line: dark ? "#5eb0ff" : "#1d4e9e",
-      bench: dark ? "#8a9bb0" : "#6a7d94",
-      up: dark ? "#3dce86" : "#067647",
-      down: dark ? "#ff6b7a" : "#c0162c",
-      dash: dark ? "#e6b325" : "#8a5a00"
+      bg: "#ffffff",
+      text: "#5a6b7d",
+      grid: "#dde3eb",
+      line: "#1a4f8c",
+      bench: "#6a7d94",
+      up: "#067647",
+      down: "#c0162c",
+      dash: "#c9a24a"
     };
   }
 

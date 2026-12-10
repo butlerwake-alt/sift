@@ -293,11 +293,163 @@
 
   function mountTheme() {
     document.documentElement.setAttribute("data-theme", "light");
-    try { localStorage.setItem("sift.theme", "light"); } catch (err) {}
-    document.querySelectorAll(".theme-toggle").forEach(function(node){node.remove();});
+    try {
+      localStorage.removeItem("sift.theme");
+      localStorage.removeItem("theme");
+      localStorage.removeItem("color-scheme");
+    } catch (err) {}
+    document.querySelectorAll(".theme-toggle").forEach(function (node) { node.remove(); });
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = "#eef2f6";
+    if (meta) meta.setAttribute("content", "#f7f8fa");
   }
+
+  function isStandalone() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+
+  function sharePayload() {
+    var title = document.title || "SIFT";
+    var text = "SIFT — paper-trading research desk. Simulated money only.";
+    var url = location.href.split("#")[0];
+    return { title: title, text: text, url: url };
+  }
+
+  function shareSift() {
+    var payload = sharePayload();
+    if (navigator.share) {
+      return navigator.share(payload).catch(function () {});
+    }
+    return copyText(payload.url).then(function () {
+      var btn = document.querySelector(".nav-share");
+      if (!btn) return;
+      var prev = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = prev; }, 1400);
+    });
+  }
+
+  function mountShare() {
+    var bar = document.querySelector(".nav-bar");
+    if (!bar || bar.querySelector(".nav-share")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nav-share";
+    btn.textContent = "Share";
+    btn.setAttribute("aria-label", "Share SIFT");
+    btn.addEventListener("click", function () { shareSift(); });
+    var toggle = bar.querySelector(".nav-toggle");
+    bar.insertBefore(btn, toggle || null);
+  }
+
+  function iosLike() {
+    var ua = navigator.userAgent || "";
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function mountInstallPrompt() {
+    if (isStandalone() || document.getElementById("sift-install")) return;
+    var dismissed = false;
+    try { dismissed = localStorage.getItem("sift.installDismissed") === "1"; } catch (err) {}
+    if (dismissed) return;
+
+    var deferred = null;
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      deferred = event;
+      showInstall(true);
+    });
+
+    function showInstall(androidReady) {
+      if (document.getElementById("sift-install")) return;
+      var card = document.createElement("aside");
+      card.id = "sift-install";
+      card.className = "sift-install";
+      card.setAttribute("role", "dialog");
+      card.setAttribute("aria-label", "Install SIFT");
+      var how = androidReady
+        ? "Add SIFT to your home screen for a full-screen research desk."
+        : iosLike()
+          ? "On iPhone: tap Share, then Add to Home Screen."
+          : "Install SIFT from your browser menu for a standalone app.";
+      card.innerHTML =
+        '<div class="sift-install-row">' +
+        '<img src="icon-192.png" width="44" height="44" alt="">' +
+        "<div><strong>Install SIFT</strong><p>" + how + "</p></div>" +
+        '<button type="button" class="sift-install-close" aria-label="Dismiss">✕</button>' +
+        "</div>" +
+        '<div class="sift-install-actions"></div>';
+      var actions = card.querySelector(".sift-install-actions");
+      if (androidReady) {
+        var installBtn = document.createElement("button");
+        installBtn.type = "button";
+        installBtn.className = "sift-install-primary";
+        installBtn.textContent = "Install";
+        installBtn.addEventListener("click", function () {
+          if (!deferred) return;
+          deferred.prompt();
+          deferred.userChoice.finally(function () {
+            deferred = null;
+            dismiss(true);
+          });
+        });
+        actions.appendChild(installBtn);
+      }
+      var shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.textContent = "Share SIFT";
+      shareBtn.addEventListener("click", function () { shareSift(); });
+      actions.appendChild(shareBtn);
+      card.querySelector(".sift-install-close").addEventListener("click", function () { dismiss(true); });
+      document.body.appendChild(card);
+    }
+
+    function dismiss(persist) {
+      var card = document.getElementById("sift-install");
+      if (card) card.remove();
+      if (persist) {
+        try { localStorage.setItem("sift.installDismissed", "1"); } catch (err) {}
+      }
+    }
+
+    // iOS / browsers without beforeinstallprompt: show a discreet tip once.
+    if (iosLike() && !dismissed) {
+      setTimeout(function () { showInstall(false); }, 1800);
+    }
+  }
+
+  function mountFreshness() {
+    if (document.getElementById("sift-freshness")) return;
+    var main = document.getElementById("main") || document.querySelector("main");
+    if (!main) return;
+    var note = document.createElement("p");
+    note.id = "sift-freshness";
+    note.className = "sift-freshness";
+    note.setAttribute("role", "status");
+    note.hidden = true;
+    function paint() {
+      var online = navigator.onLine;
+      if (!online) {
+        note.hidden = false;
+        note.dataset.state = "offline";
+        note.innerHTML = "<strong>Offline</strong><span>Cached pages may load, but market and paper marks are not current until you reconnect.</span>";
+        return;
+      }
+      note.hidden = true;
+      note.removeAttribute("data-state");
+      note.textContent = "";
+    }
+    paint();
+    window.addEventListener("online", paint);
+    window.addEventListener("offline", paint);
+    main.insertBefore(note, main.firstChild);
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    var swUrl = "sw.js";
+    navigator.serviceWorker.register(swUrl).catch(function () {});
+  }
+
   mountTheme();
 
   function gateVideos() {
@@ -337,6 +489,7 @@
       { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" }
     ];
     var more = [
+      { href: "desk/", label: "Research Desk", on: page === "desk" || page.indexOf("desk") === 0 },
       { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html" },
       { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html" },
       { href: "news.html", label: "XRP News", on: page === "news.html" },
@@ -423,6 +576,10 @@
     normalizeFooter();
     wrapFoldTitles();
     mountTheme();
+    mountShare();
+    mountInstallPrompt();
+    mountFreshness();
+    registerServiceWorker();
     gateVideos();
     if (!bound) {
       bind();
@@ -438,7 +595,8 @@
       refresh();
     },
     copyText: copyText,
-    normalizeSiteNav: normalizeSiteNav
+    normalizeSiteNav: normalizeSiteNav,
+    shareSift: shareSift
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

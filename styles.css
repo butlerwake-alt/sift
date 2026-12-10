@@ -1,26 +1,29 @@
-/* SIFT design system. Light-only design system. */
+/* SIFT design system. Permanent light presentation with gold accents. */
 
-:root, html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #060a11;
-  --bg-elev: #0c131d;
-  --panel: #111925;
-  --panel-2: #172131;
-  --line: #2a384c;
-  --cream: #e8eef7;
-  --muted: #93a4ba;
-  --teal: #5eb0ff;
-  --blue: #8eb6ff;
-  --green: #3dce86;
-  --red: #ff6b7a;
-  --yellow: #e6b325;
-  --black: #060a11;
-  --nav: #060a11;
-  --nav-ink: #e8eef7;
-  --nav-line: #243044;
-  --chart-grid: #2a384c;
-  --chart-zero: #8ea2bb;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+:root, html[data-theme="light"], html[data-theme="dark"] {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --bg-elev: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f1f3f6;
+  --line: #dde3eb;
+  --cream: #121820;
+  --muted: #5a6b7d;
+  --teal: #1a4f8c;
+  --blue: #1a4f8c;
+  --green: #067647;
+  --red: #c0162c;
+  --yellow: #8a5a00;
+  --gold: #c9a24a;
+  --gold-soft: #f4e8c8;
+  --black: #f7f8fa;
+  --nav: #0c1016;
+  --nav-ink: #f7f8fa;
+  --nav-line: #1c2430;
+  --chart-grid: #dde3eb;
+  --chart-zero: #5c6f88;
+  --shadow: 0 8px 24px rgba(16, 24, 32, 0.07);
+  --glow: rgba(201, 162, 74, 0.08);
   --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
@@ -30,31 +33,6 @@
   --up: var(--green);
   --down: var(--red);
   --flat: var(--yellow);
-  --glow: rgba(94, 176, 255, 0.08);
-}
-
-:root, html[data-theme="dark"], html[data-theme="light"] {
-  color-scheme: light;
-  --bg: #eef2f6;
-  --bg-elev: #ffffff;
-  --panel: #ffffff;
-  --panel-2: #f6f8fb;
-  --line: #d5deea;
-  --cream: #122033;
-  --muted: #52647a;
-  --teal: #1d4e9e;
-  --blue: #1d4e9e;
-  --green: #067647;
-  --red: #c0162c;
-  --yellow: #8a5a00;
-  --black: #eef2f6;
-  --nav: #0c1422;
-  --nav-ink: #f4f7fb;
-  --nav-line: #1e2a3d;
-  --chart-grid: #d5deea;
-  --chart-zero: #5c6f88;
-  --shadow: 0 8px 24px rgba(16, 32, 51, 0.08);
-  --glow: rgba(29, 78, 158, 0.06);
 }
 
 * { box-sizing: border-box; }
@@ -63,15 +41,19 @@ html { scroll-behavior: smooth; scroll-padding-top: 8.5rem; }
 [hidden] { display: none !important; }
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--cream);
   background:
-    radial-gradient(1200px 520px at 12% -10%, var(--glow), transparent 55%),
-    radial-gradient(900px 420px at 88% 0%, rgba(61, 206, 134, 0.05), transparent 50%),
+    radial-gradient(1100px 480px at 8% -12%, var(--glow), transparent 55%),
+    radial-gradient(900px 420px at 92% 0%, rgba(26, 79, 140, 0.04), transparent 52%),
     var(--bg);
   background-attachment: fixed;
   font: 16px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 a { color: var(--teal); }
 button, a.card { font: inherit; color: inherit; }
@@ -242,10 +224,10 @@ img { max-width: 100%; }
 }
 .nav-panel a:hover { background: rgba(255, 255, 255, 0.06); }
 .nav-panel a[aria-current="page"], .tabbar a[aria-current="page"] {
-  color: #f6d56a;
-  background: rgba(230, 179, 37, 0.12);
+  color: var(--gold);
+  background: rgba(201, 162, 74, 0.14);
 }
-.nav-toggle, .theme-toggle {
+.nav-toggle, .nav-share {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -253,7 +235,7 @@ img { max-width: 100%; }
   min-height: 44px;
   min-width: 44px;
   padding: 0.35rem 0.7rem;
-  border: 1px solid rgba(232, 238, 247, 0.28);
+  border: 1px solid rgba(247, 248, 250, 0.28);
   border-radius: 8px;
   background: transparent;
   color: var(--nav-ink);
@@ -262,8 +244,8 @@ img { max-width: 100%; }
   text-transform: uppercase;
   cursor: pointer;
 }
-.nav-toggle { display: none; }
-.theme-toggle { margin-left: auto; }
+.nav-toggle { display: none; margin-left: auto; }
+.nav-share { margin-left: 0.35rem; color: var(--gold); border-color: rgba(201, 162, 74, 0.45); }
 .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after {
   display: block;
   width: 1rem;
@@ -609,7 +591,6 @@ tr.is-stale { opacity: 0.62; }
   font: 800 0.68rem/1.2 var(--sans);
   letter-spacing: 0.12em;
 }
-html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
 .bt-list { display: grid; gap: 0.5rem; margin-top: 0.55rem; }
 .bt-mini {
   display: grid;
@@ -1050,7 +1031,8 @@ html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
   .nav-panel { display: none; flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 0.4rem; }
   .site-nav.is-open .nav-panel { display: flex; }
   .nav-panel a { border-radius: 0; border-bottom: 1px solid rgba(232, 238, 247, 0.1); }
-  .theme-toggle { margin-left: auto; }
+  .nav-share { margin-left: 0; order: 2; }
+  .nav-toggle { order: 3; }
   .hero { padding: 0.7rem 0 0.2rem; }
   .brand-lockup { font-size: 1.7rem; }
   .brand-mark { width: 36px; height: 36px; }
@@ -1282,9 +1264,10 @@ html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
   cursor: pointer;
 }
 .btn-cta {
-  background: linear-gradient(135deg, #2f7fd6, #3dce86);
-  color: #061018;
-  box-shadow: 0 8px 20px rgba(47, 127, 214, 0.28);
+  background: linear-gradient(135deg, #1a1f28, #0c1016);
+  color: var(--gold);
+  border-color: rgba(201, 162, 74, 0.55);
+  box-shadow: 0 8px 20px rgba(12, 16, 22, 0.18);
 }
 .btn-cta:hover { filter: brightness(1.06); }
 .btn-cta-ghost {
@@ -1995,3 +1978,95 @@ html[data-theme="light"] .bt-banner { background: #123056; color: #d6e6ff; }
 @media (max-width: 600px) { .pipeline-steps { grid-template-columns: minmax(0, 1fr); } }
 
 .theme-toggle { display: none !important; }
+
+/* Install / share / freshness chrome */
+.sift-install {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(4.85rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--cream);
+}
+.sift-install[hidden] { display: none !important; }
+.sift-install-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.sift-install-row img {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.sift-install strong { display: block; font: 700 0.95rem/1.25 var(--sans); }
+.sift-install p { margin: 0.2rem 0 0; color: var(--muted); font: 0.82rem/1.4 var(--sans); }
+.sift-install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.sift-install-actions button,
+.sift-install-actions .sift-install-primary {
+  min-height: 40px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--cream);
+  font: 650 0.82rem/1 var(--sans);
+  cursor: pointer;
+}
+.sift-install-primary {
+  background: var(--nav);
+  color: var(--gold);
+  border-color: var(--nav);
+}
+.sift-install-close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 700 0.9rem/1 var(--sans);
+  cursor: pointer;
+  min-width: 36px;
+  min-height: 36px;
+}
+.sift-freshness {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+  margin: 0.35rem 0 0.7rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: 0.78rem/1.35 var(--sans);
+}
+.sift-freshness[data-state="offline"] {
+  border-color: #e2c48a;
+  background: #fff8e8;
+  color: #6a4b10;
+}
+.sift-freshness[data-state="stale"] {
+  border-color: #e2b4ba;
+  background: #fff1f2;
+  color: #8a1f2d;
+}
+.sift-freshness strong { color: var(--cream); font-weight: 700; }
+@media (min-width: 769px) {
+  .sift-install { bottom: 1rem; left: auto; right: 1rem; width: min(360px, calc(100vw - 2rem)); }
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .sift-install { display: none !important; }
+}
