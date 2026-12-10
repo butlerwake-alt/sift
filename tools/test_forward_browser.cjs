@@ -29,8 +29,11 @@ const server = http.createServer((req,res) => {
       page.on("pageerror",e=>errors.push(e.message));
       page.on("request",r=>requests.push(r.url()));
       await page.goto(origin+"/sift/",{waitUntil:"networkidle"});
-      assert.equal(await page.locator(".home-strategy-card").count(),4);
+      assert.equal(await page.locator(".home-forward-results li a").count(),4);
+      assert(!(await page.locator("#paper-bots").isVisible()), "Dashboard tools should start collapsed");
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Horizontal overflow on compact homepage");
       await page.screenshot({path:path.join(output,"homepage-"+device+".png")});
+      await page.locator("#more-strategies > summary").click();
       await page.locator("#paper-bots").scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>document.querySelector("#paper-bots-stamp").textContent.startsWith("Tracker updated"));
       assert.equal(await page.locator(".result-card").count(),6);
@@ -50,12 +53,11 @@ const server = http.createServer((req,res) => {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await page.locator("#paper-bots").screenshot({path:path.join(output,"forward-cards-"+device+"-light.png")});
       if(device==="desktop") {
-        const first=page.locator(".home-strategy-card .strategy-actions a:text-is('Historical backtest')").first();
+        const first=page.locator(".home-forward-results li a").first();
         await first.click(); await page.waitForLoadState('networkidle');
-        assert(new URL(page.url()).searchParams.get("view")==="backtest");
-        await page.locator('#fs-panel-backtest').waitFor({state:'visible'});
-        assert.equal(await page.locator('#fs-tab-backtest').getAttribute('aria-selected'),'true');
-        await page.goto(origin+"/sift/");
+        assert(new URL(page.url()).searchParams.get("view")==="forward");
+        await page.locator('#fs-panel-forward').waitFor({state:'visible'});
+        await page.goto(origin+"/sift/#leaderboard");
         await page.locator("#paper-bots").scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>window.NEW_EXPERIMENTS);
         await page.locator('.result-card .strategy-actions a[href*="bots.html"][href*="view=backtest"]').first().click();

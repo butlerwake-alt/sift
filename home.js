@@ -54,6 +54,13 @@
     var desk = byId("more-desk");
     var target = byId(location.hash.slice(1));
     if (target && desk.contains(target)) desk.open = true;
+
+    var tools = byId("more-strategies");
+    var hash = location.hash.slice(1);
+    if (tools && ((target && tools.contains(target)) || /^lab-(strategies|activity|backtests)$/.test(hash))) {
+      tools.open = true;
+      (target || tools).scrollIntoView();
+    }
   }
 
   function init() {
