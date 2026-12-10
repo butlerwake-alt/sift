@@ -1,5 +1,5 @@
 /* SIFT service worker: shell cache + network-first market/paper data. */
-const VERSION = "sift-pwa-20261210launch";
+const VERSION = "sift-pwa-20261210logo3";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 
@@ -21,6 +21,7 @@ const PRECACHE = [
   BASE + "icon-192-maskable.png",
   BASE + "icon-512-maskable.png",
   BASE + "brand-mark.svg",
+  BASE + "sift-share-logo.jpg",
   BASE + "bots.html",
   BASE + "scoreboard.html",
   BASE + "research.html",

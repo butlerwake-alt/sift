@@ -309,9 +309,9 @@
 
   function shareUrl() {
     try {
-      return new URL("launch.html", location.href).href;
+      return new URL("launch/", location.href).href;
     } catch (err) {
-      return "https://butlerwake-alt.github.io/sift/launch.html";
+      return "https://butlerwake-alt.github.io/sift/launch/";
     }
   }
 
