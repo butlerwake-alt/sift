@@ -102,7 +102,7 @@ def test_page_wiring():
     assert "Possible direction" in js and "A guide, not a forecast." in js and "data/btc_conditions.json" in js
     idx = read("index.html")
     assert 'id="conditions-home"' in idx and "conditions.js" in idx
-    assert idx.index('id="conditions-home"') < idx.index('id="more-desk"')
+    assert idx.index('id="more-desk"') < idx.index('id="conditions-home"') < idx.index('id="markets"')
     chrome = read("site-chrome.js")
     assert chrome.count("conditions.html") >= 2
     pub = read("publish.sh")

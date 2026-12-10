@@ -42,8 +42,8 @@ function row(href, name, details, result = "") {
     details + "</small></span>" + result + "</a></li>";
 }
 
-function list(rows) {
-  return '<ul class="home-desk-list">\n        ' + rows.join("\n        ") + "\n      </ul>";
+function list(rows, extraClass = "") {
+  return '<ul class="home-desk-list' + extraClass + '">\n        ' + rows.join("\n        ") + "\n      </ul>";
 }
 
 function status(strategy) {
@@ -62,27 +62,38 @@ if (!featured.length) throw new Error("No dated forward results. Keeping the pre
 
 const latest = featured.map((st) => st.lastMarkDay).sort().at(-1);
 const desk = '<p class="home-desk-meta">Forward return since each test began · latest mark ' + time(latest) + "</p>\n      " +
-  '<ul class="home-strategy-grid">' + featured.map((st) => {
+  list(featured.map((st) => {
     const mark = st.lastMarkDay === latest ? "" : " · " + time(st.lastMarkDay);
     const benchmark = st.benchMatches && Number.isFinite(st.benchRet)
       ? escape(st.benchName || "Benchmark") + " " + percent(st.benchRet) : "No matched benchmark";
-    return '<li class="home-strategy-card"><a class="home-strategy-name" href="' + escape(st.href) + '">' + escape(st.name) + '</a>' +
-      '<p class="home-strategy-rule">' + escape(st.rule) + '</p>' +
-      '<p class="home-strategy-return"><span>Forward return</span>' + signed(st.ret) + '</p>' +
-      '<p class="home-strategy-benchmark">' + benchmark + ' · same test window</p>' +
-      '<p class="home-strategy-status">' + escape(status(st)) + mark + '</p>' +
-      '<div class="strategy-actions"><a href="' + escape(lab.withParams(st.href, {view: "forward"})) + '">Forward test</a>' +
-      '<a href="' + escape(lab.withParams(st.href, {view: "backtest"})) + '">Historical backtest</a></div></li>';
-  }).join("") + '</ul>';
+    const details = escape(status(st)) + mark;
+    return row(lab.withParams(st.href, {view: "forward"}), st.name, details,
+      '<span class="home-desk-number">' + signed(st.ret) + '<small>' + benchmark + '</small></span>');
+  }), " home-forward-results");
 
 const tradeKinds = new Set(["bought", "sold", "closed", "fill"]);
 const latestMark = latest;
 const tradeEvents = strategies.filter((st) => !st.stale).flatMap((st) => st.events).filter((event) => event.day === latestMark && tradeKinds.has(event.kind));
 tradeEvents.sort((a, b) => (b.ms || 0) - (a.ms || 0));
+const researchDecisions = {
+  rejected_for_forward: "Did not advance to forward testing",
+  pending: "Pending valid results",
+};
+const dailyPath = path.join(root, "research/daily");
+const dailyFiles = fs.readdirSync(dailyPath).filter((name) => /^\d{4}-\d{2}-\d{2}-[\w-]+\.json$/.test(name)).sort().reverse();
+const latestDecision = dailyFiles.map((name) => ({
+  name,
+  record: JSON.parse(read("research/daily/" + name)),
+})).find(({ record }) => record.name && researchDecisions[record.status]);
+
 const changes = '<p class="home-desk-meta">Recorded paper activity for ' + time(latestMark) + "</p>\n      " +
   (tradeEvents.length ? list(tradeEvents.slice(0, 3).map((event) =>
     row(event.href, event.stratName, escape([event.label, event.symbols.join(", ")].filter(Boolean).join(" · ")))))
-    : "<p>No paper trades recorded for this date.</p>");
+    : "<p>No paper trades recorded for this date.</p>") +
+  (latestDecision ? '<p class="home-desk-meta">Research decision · ' + time(latestDecision.name.slice(0, 10)) +
+    ' · <a href="research/daily/' + encodeURIComponent(latestDecision.name) + '">' +
+    escape(latestDecision.record.name) + '</a> · ' + escape(researchDecisions[latestDecision.record.status]) + '</p>' : "");
+
 
 const stories = JSON.parse(read("data/trade_stories.json")).stories;
 const seen = new Set();
@@ -91,7 +102,7 @@ for (const story of [...stories].sort((a, b) => String(b.public_date).localeComp
   if (!story.source_url || !story.public_date || !Number.isFinite(story.return_from_disclosure) || seen.has(story.ticker)) continue;
   seen.add(story.ticker);
   disclosureRows.push(row("follow_money.html#" + encodeURIComponent(story.id), story.ticker + " · " + (story.who_short || story.who),
-    escape(story.action_kind === "sell" ? "Sale disclosed " : "Filed ") + time(story.public_date),
+    escape(({buy: "Buy disclosed ", sell: "Sale disclosed "})[story.action_kind] || "Filed ") + time(story.public_date),
     '<span class="home-desk-number">' + signed(story.return_from_disclosure) + "<small>Share-price change since disclosure</small></span>"));
   if (disclosureRows.length === 3) break;
 }
@@ -108,7 +119,9 @@ for (const [section, fragment] of Object.entries({
   desk, changes, research, disclosures: disclosureRows.length ? list(disclosureRows) : "<p>No priced disclosures available.</p>"
 })) {
   const marker = new RegExp("(<!-- home-" + section + ":start -->)[\\s\\S]*?(<!-- home-" + section + ":end -->)");
-  if (!marker.test(html)) throw new Error("Missing homepage markers for " + section);
+  if ([...html.matchAll(new RegExp(marker.source, "g"))].length !== 1) {
+    throw new Error("Expected exactly one homepage marker pair for " + section);
+  }
   html = html.replace(marker, (_, start, end) => start + "\n      " + fragment + "\n      " + end);
 }
 const output = path.join(root, "index.html");

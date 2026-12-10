@@ -17,6 +17,14 @@ def read(name: str) -> str:
 def test_homepage_structure():
     html = read("index.html")
     assert "Strategy Dashboard" in html and "$10,000" in html
+    ids = re.findall(r'\bid="([^"]+)"', html)
+    assert len(ids) == len(set(ids)), "Homepage IDs must be unique"
+    for section in ("desk", "changes", "disclosures", "research"):
+        assert html.count(f"<!-- home-{section}:start -->") == 1
+        assert html.count(f"<!-- home-{section}:end -->") == 1
+    assert 'class="home-desk-list home-forward-results"' in html
+    assert html.index('id="home-changes-title"') < html.index('id="home-disclosures-title"') < html.index('id="research-watch-title"')
+    assert '<details class="results-more" id="more-strategies">' in html
     assert html.index('id="paper-bots"') < html.index('id="leaderboard"') < html.index('id="markets"')
     for needle in ('id="lab-feed"', 'id="lab-cards"', 'id="lab-forward"', 'id="backtest-board-mount"',
                    'data-lab-tab="activity"', 'data-lab-tab="strategies" aria-selected="true"',
