@@ -1,5 +1,5 @@
 /* SIFT service worker: shell cache + network-first market/paper data. */
-const VERSION = "sift-pwa-20261210a";
+const VERSION = "sift-pwa-20261210launch";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 
@@ -26,7 +26,9 @@ const PRECACHE = [
   BASE + "research.html",
   BASE + "follow_money.html",
   BASE + "methodology.html",
-  BASE + "disclaimer.html"
+  BASE + "disclaimer.html",
+  BASE + "launch.html",
+  BASE + "launch/index.html"
 ];
 
 const DATA_HINT = /(?:^|\/)(data\.js|research_data\.js|new_experiments_data\.js|history\.json|ranks\.json|updates\.json|template\.json|data\/|paper_tests\/|memescan\/data\/|research\/)/i;

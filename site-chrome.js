@@ -307,11 +307,20 @@
     return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   }
 
+  function shareUrl() {
+    try {
+      return new URL("launch.html", location.href).href;
+    } catch (err) {
+      return "https://butlerwake-alt.github.io/sift/launch.html";
+    }
+  }
+
   function sharePayload() {
-    var title = document.title || "SIFT";
-    var text = "SIFT — paper-trading research desk. Simulated money only.";
-    var url = location.href.split("#")[0];
-    return { title: title, text: text, url: url };
+    return {
+      title: "SIFT",
+      text: "SIFT — stocks and crypto paper-trading research. Simulated money only.",
+      url: shareUrl()
+    };
   }
 
   function shareSift() {
