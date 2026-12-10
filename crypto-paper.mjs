@@ -166,7 +166,7 @@ const pct = value => new Intl.NumberFormat("en-US", {style: "percent", maximumFr
 
 function renderResults(mount, runs, pair) {
   const table = document.createElement("table");
-  table.innerHTML = "<thead><tr><th scope='col'>Strategy</th><th scope='col'>Return</th><th scope='col'>Buy &amp; hold</th><th scope='col'>Max drawdown</th><th scope='col'>Fills</th><th scope='col'>Position</th></tr></thead>";
+  table.innerHTML = "<thead><tr><th scope='col'>Strategy</th><th scope='col'>Return</th><th scope='col'>Buy &amp; hold (25% invested)</th><th scope='col'>Max drawdown</th><th scope='col'>Fills</th><th scope='col'>Position</th></tr></thead>";
   const body = table.createTBody();
   runs.forEach(({name, display_name, result}) => {
     const row = body.insertRow();

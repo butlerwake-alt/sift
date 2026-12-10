@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261209-01",
+  "status": "rejected_for_forward",
+  "name": "BTC Donchian 20/10 with 200-day EMA entry filter",
+  "market": "BTC-USD spot",
+  "hypothesis": "Requiring a 200-day uptrend at entry reduces whipsaws in a fixed 20/10 close-confirmed breakout.",
+  "sources": [
+    {
+      "url": "https://www.reddit.com/r/algotrading/comments/1ygwqla/10k_637k_537_i_built_and_backtested_a_bitcoin/",
+      "author": "r/algotrading original poster",
+      "published_at": "2026-12-09",
+      "accessed_at": "2026-12-09"
+    }
+  ],
+  "original_idea": "A 20/10 Donchian breakout with a 200-day EMA, alternative sizing, a trailing stop and an equity circuit breaker.",
+  "proposed_adaptation": "Compare a 20/10 baseline against the same rules with the 200-day EMA entry gate. Use fixed SIFT sizing and halt. Omit the source trailing stop and ATR sizing to isolate the entry gate.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "5",
+      "11"
+    ],
+    "difference": "Existing 30-day crypto breakout and 55/20 large-cap breakout use different channel lengths. This test is BTC-only with a paired 20/10 control and changes entry only."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Daily UTC",
+    "entry": [
+      "Completed close strictly above the highest high of the preceding 20 bars.",
+      "Filtered variant only: the signal close must also be above its 200-day EMA, seeded with the first snapshot close."
+    ],
+    "exit": [
+      "Completed close strictly below the lowest low of the preceding 10 bars.",
+      "At a closing-equity drawdown of at least 10%, permanently halt and liquidate at the next open."
+    ],
+    "position_sizing": "Long-only paper spot, $10,000 initial equity, 25% of available cash per entry.",
+    "signal_time": "Completed UTC close. The channel excludes the signal bar.",
+    "fill_time": "Next UTC open",
+    "fees": 0.00375,
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "37.5 bps all-in fee and slippage per fill.",
+      "Losses can exceed 10% because the drawdown is measured at the close and exits fill at the next open."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-07-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "25% BTC buy-and-hold, 75% cash, same entry cost.",
+    "metrics": {
+      "early": {
+        "start": "2021-07-01",
+        "end": "2024-12-31",
+        "baseline": {
+          "totalReturn": -0.00040604095481411306,
+          "benchmark": 0.4131877464641649,
+          "maxDrawdown": -0.11075145048698543,
+          "halted": true,
+          "closedTrades": 6
+        },
+        "ema_filter": {
+          "totalReturn": -0.03830974546359034,
+          "benchmark": 0.4131877464641649,
+          "maxDrawdown": -0.10305693951020778,
+          "halted": true,
+          "closedTrades": 6
+        }
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "baseline": {
+          "totalReturn": -0.036418502797256225,
+          "benchmark": -0.09028816577453003,
+          "maxDrawdown": -0.09883066692245379,
+          "halted": false,
+          "closedTrades": 10
+        },
+        "ema_filter": {
+          "totalReturn": -0.048079584239305806,
+          "benchmark": -0.09028816577453003,
+          "maxDrawdown": -0.07547884025914675,
+          "halted": false,
+          "closedTrades": 7
+        }
+      },
+      "after_source_cutoff": {
+        "start": "2026-06-16",
+        "end": "2026-11-27",
+        "baseline": {
+          "totalReturn": 0.022057696384969017,
+          "benchmark": -0.02505375834546064,
+          "maxDrawdown": -0.03710315932994468,
+          "halted": false,
+          "closedTrades": 2
+        },
+        "ema_filter": {
+          "totalReturn": -0.00914667156050053,
+          "benchmark": -0.02505375834546064,
+          "maxDrawdown": -0.035403343023760026,
+          "halted": false,
+          "closedTrades": 2
+        }
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-09-btc-donchian.mjs"
+    ],
+    "bias_and_limitations": [
+      "The date windows reset to cash and use preceding candles only for indicator warmup.",
+      "Retrospective holdout overlaps the source sample. The June 16 slice starts after the source data cutoff but before publication, and has only two closed trades per arm.",
+      "Both arms halted in the early period. The filter lowered drawdown but reduced return in every tested window."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
