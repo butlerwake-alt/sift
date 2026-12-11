@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261210-01",
+  "status": "rejected_for_forward",
+  "name": "BTC weekly support band (20-week SMA / 21-week EMA)",
+  "market": "BTC-USD spot",
+  "hypothesis": "The band between two weekly averages may reduce churn compared with the weekly SMA alone.",
+  "sources": [
+    {
+      "url": "https://www.tradingview.com/script/uSBR7cFa-Bull-Market-Support-Band-20w-SMA-21w-EMA/",
+      "author": "zkdev",
+      "published_at": "2021-03-13",
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "original_idea": "The published indicator uses a 20-week simple moving average and 21-week exponential moving average as a Bitcoin support zone.",
+  "proposed_adaptation": "Turn the indicator into a long-or-cash system and compare it with a 20-week SMA control using identical execution and risk rules.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "4",
+      "13"
+    ],
+    "difference": "SIFT’s EMA 13/80 and Bitcoin 200-Day strategies use daily signals. This test uses completed weekly closes and keeps its existing position when price is between the two averages."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Sunday UTC candle close for signals; daily equity marks for risk.",
+    "entry": [
+      "Buy if the latest completed weekly close is above both averages. The 21-week EMA is seeded from the first complete Sunday close. Require at least 21 complete weeks.",
+      "Control: buy if the completed weekly close is above the 20-week SMA."
+    ],
+    "exit": [
+      "Exit if the completed weekly close is below both averages. Between or exactly on the band boundaries, retain the current position.",
+      "Control: exit at or below the 20-week SMA.",
+      "A 10% peak-to-trough closing drawdown permanently halts entries and forces any open position out at the next daily open."
+    ],
+    "position_sizing": "Long-only spot. Allocate 25% of available cash per buy, starting from $10,000 simulated per window.",
+    "signal_time": "Based on completed Sunday UTC bars only, carried into the following week. Each window resets to cash and uses the latest completed signal.",
+    "fill_time": "Next daily UTC open after the signal is available, or after the drawdown halt.",
+    "fees": 0.00375,
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "37.5 bps per fill combines fees and slippage.",
+      "Next-open exits can overshoot the 10% threshold. No leverage or real orders."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-07-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "25% BTC buy-and-hold from the first open and 75% idle cash, including the same initial execution cost.",
+    "metrics": {
+      "early": {
+        "start": "2021-07-01",
+        "end": "2024-12-31",
+        "sma_control": {
+          "totalReturn": -0.010447341890142181,
+          "benchmark": 0.4131877464641649,
+          "maxDrawdown": -0.10680704294600252,
+          "halted": true,
+          "closedTrades": 2
+        },
+        "support_band": {
+          "totalReturn": -0.010447341890142181,
+          "benchmark": 0.4131877464641649,
+          "maxDrawdown": -0.10680704294600252,
+          "halted": true,
+          "closedTrades": 2
+        }
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "sma_control": {
+          "totalReturn": -0.07168775385797121,
+          "benchmark": -0.09028816577453003,
+          "maxDrawdown": -0.10986556127754898,
+          "halted": true,
+          "closedTrades": 5
+        },
+        "support_band": {
+          "totalReturn": -0.07168775385797121,
+          "benchmark": -0.09028816577453003,
+          "maxDrawdown": -0.10986556127754898,
+          "halted": true,
+          "closedTrades": 5
+        }
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-10-btc-weekly-band.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective chronological holdout, no parameter fitting.",
+      "Both versions returned identical metrics and halted in both windows. Only two and five positions closed, respectively.",
+      "The snapshot ends November 27, 2026; it cannot establish subsequent performance."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
