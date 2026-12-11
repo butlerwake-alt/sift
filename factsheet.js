@@ -1195,7 +1195,7 @@
     return "<h3>" + esc(title) + '</h3><p class="meta">' + esc(window) + "</p>" +
       '<dl class="fs-statgrid">' +
       '<div class="fs-stat"><dt>Replay return</dt><dd>' + vh(r.return, pctF, {}) + '<span class="lab-unit">% of the $10,000 book</span></dd></div>' +
-      '<div class="fs-stat"><dt>Buy-and-hold (25% invested)</dt><dd>' + vh(r.benchmark, pctF, {}) + '<span class="lab-unit">% over the same window</span></dd></div>' +
+      '<div class="fs-stat"><dt>Buy-and-hold (' + esc(pct(r.allocation ?? 0.25)) + ' invested)</dt><dd>' + vh(r.benchmark, pctF, {}) + '<span class="lab-unit">% over the same window</span></dd></div>' +
       '<div class="fs-stat"><dt>Difference</dt><dd>' + vh(gap, ptsF, {}) + '<span class="lab-unit">percentage points</span></dd></div>' +
       '<div class="fs-stat"><dt>Max drawdown (replay)</dt><dd>' + vh(r.maxDrawdown, function (v) { return (v < 0 ? "−" : "") + (Math.abs(v) * 100).toFixed(2) + "%"; }, { tone: r.maxDrawdown < -0.00005 ? "down" : "zero" }) + '<span class="lab-unit">peak to trough</span></dd></div>' +
       '<div class="fs-stat"><dt>Position at the end</dt><dd>' + esc(r.position || "Not reported") + "</dd></div>" +
@@ -1213,7 +1213,7 @@
     return LAB.buildLedger(fills, { complete: true });
   }
 
-  function labTradeHtml(pair, fwd, hist) {
+  function labTradeHtml(pair, fwd, hist, forwardStart) {
     var UI = labUI();
     if (!UI) return "<p class=\"meta\">Fill log unavailable.</p>";
     var out = '<p class="fs-hist-label"><strong>Simulated fills from a candle replay.</strong> These are not recorded paper trades. Costs are 0.375% of notional per fill.</p>';
@@ -1222,7 +1222,7 @@
       var st = { ledger: led, notStarted: false, position: { kind: "replay" }, fillsRecorded: led.fills.length, events: [], source: "lab" };
       return '<details class="lab-more"' + (open ? " open" : "") + "><summary>" + esc(title) + " · " + led.fills.length + " fills</summary>" + UI.tradeLogHtml(st, { prefix: prefix, noun: "simulated fill" }) + "</details>";
     }
-    out += section("Forward candle replay (since Nov 29, 2026)", fwd, "fwd-", true);
+    out += section("Forward candle replay (since " + forwardStart + " UTC)", fwd, "fwd-", true);
     out += section("Historical candle replay (Jan 1, 2021 to Nov 27, 2026)", hist, "hist-", false);
     return out;
   }
@@ -1233,11 +1233,12 @@
     var pairLinks = ["BTC-USD", "ETH-USD"].map(function (p) {
       return p === pair ? "<strong>" + esc(p) + "</strong>" : '<a href="bots.html?lab=' + encodeURIComponent(s.name) + "&amp;pair=" + encodeURIComponent(p) + '">' + esc(p) + "</a>";
     }).join(" · ");
+    var forwardStart = s.forwardStart || "2026-11-29";
     var fwdStatus = forward && forward.status ? '<p class="meta" role="status">' + esc(forward.status) + "</p>" : "";
     var replayHtml =
       '<p class="fs-hist-label"><strong>Candle replay.</strong> Computed in your browser from Coinbase daily candles: a snapshot through Nov 27, 2026 plus completed candles fetched when this page opens. It is not a recorded paper ledger, so it has no recorded test age or closed-trade record.</p>' +
       "<p>Pair: " + pairLinks + ' · <a href="data/crypto-paper/' + esc(pair) + '.csv" download>Download daily candles</a></p>' +
-      labSummaryHtml("Forward candle replay", fwd, "Starts Nov 29, 2026 UTC with a fresh $10,000 book.") + fwdStatus +
+      labSummaryHtml("Forward candle replay", fwd, "Starts " + forwardStart + " UTC with a fresh $10,000 book.") + fwdStatus +
       labSummaryHtml("Historical candle replay", result, "Jan 1, 2021 to Nov 27, 2026 UTC. Historical, not forward.");
     var fillsHist = (result && result.fills) || [];
     var labHalted = !!(fwd && fwd.halted);
@@ -1246,10 +1247,10 @@
       lab: null,
       replayHtml: replayHtml,
       defaultView: "replay",
-      tradeHtml: labTradeHtml(pair, labLedger(fwd, pair), labLedger(result, pair)),
+      tradeHtml: labTradeHtml(pair, labLedger(fwd, pair), labLedger(result, pair), forwardStart),
       displayName: displayName(s),
       family: familyOf(s),
-      status: "Candle replay",
+      status: s.forwardStart ? "New experiment · candle replay" : "Candle replay",
       stale: isStale(s),
       halted: labHalted,
       over_10pct_dd: !!(result && result.maxDrawdown <= -0.10),
@@ -1274,7 +1275,7 @@
       },
       forwardHtml: "",
       dataSource: "data/crypto-paper/" + pair + ".csv (Coinbase Exchange daily candles)",
-      costs: "0.375% per fill; 25% of cash per entry",
+      costs: "0.375% per fill; " + pct(s.allocation ?? 0.25) + " of cash per entry",
       lastUpdated: (fwd && fwd.end) || (result && result.end),
       forwardCharts: { placeholderTitle: "Chart coming", placeholder: "Forward lab equity path is not published as a stored series." },
       backtestCharts: { placeholderTitle: "Chart coming", placeholder: "Historical lab equity path is not published as a stored series; the replay summary and simulated fills are the record." }

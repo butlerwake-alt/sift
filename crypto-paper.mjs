@@ -54,6 +54,17 @@ export const strategies = [
   },
 ];
 
+const dip = strategies.find((strategy) => strategy.name === "Trend-filtered pullback");
+strategies.push({
+  ...dip,
+  name: "Dip Guard",
+  display_name: "Dip Guard · 10% sizing experiment",
+  allocation: 0.10,
+  forwardStart: "2026-12-12",
+  why: "Tests whether a smaller position keeps the original Uptrend Coin Dip rules within the drawdown limit.",
+  rules: dip.rules.map((rule) => rule.replace("Allocate 25%", "Allocate 10%")),
+});
+
 const displayName = (s) => s.display_name || s.name;
 
 const isoDay = timestamp => new Date(timestamp).toISOString().slice(0, 10);
@@ -100,13 +111,14 @@ async function fetchRecent(pair) {
   return validate(rows, isoDay(first), isoDay(end - DAY));
 }
 
-export function simulate(rows, start, target) {
+export function simulate(rows, start, target, allocation = ALLOCATION) {
+  if (!(allocation > 0 && allocation <= 1)) throw new Error("Allocation must be above 0% and at most 100%");
   const first = rows.findIndex(row => row.date >= start);
   if (first < 0) return null;
   if (first < 100) throw new Error("Insufficient signal history");
 
   const closes = rows.map(row => row.close);
-  const passiveBudget = CAPITAL * ALLOCATION;
+  const passiveBudget = CAPITAL * allocation;
   const passiveUnits = passiveBudget / (rows[first].open * (1 + COST));
   let cash = CAPITAL;
   let units = 0;
@@ -126,7 +138,7 @@ export function simulate(rows, start, target) {
       fills.push({date, side: "Sell", price: open, units, fee});
       units = 0;
     } else if (!holding && enterOrHold) {
-      const budget = cash * ALLOCATION;
+      const budget = cash * allocation;
       units = budget / (open * (1 + COST));
       const fee = units * open * COST;
       cash -= budget;
@@ -140,6 +152,7 @@ export function simulate(rows, start, target) {
   const last = rows.at(-1);
   return {
     end: last.date,
+    allocation,
     return: equity / CAPITAL - 1,
     benchmark: (CAPITAL - passiveBudget + passiveUnits * last.close) / CAPITAL - 1,
     maxDrawdown,
@@ -149,13 +162,13 @@ export function simulate(rows, start, target) {
   };
 }
 
-export async function forwardReplay(pair, snapshot, target) {
-  if (isoDay(Date.now()) <= FORWARD_START) {
-    return {status: "Waiting for the first forward daily candle to close (November 30 at 00:00 UTC)."};
+export async function forwardReplay(pair, snapshot, target, { allocation, forwardStart = FORWARD_START } = {}) {
+  if (isoDay(Date.now()) <= forwardStart) {
+    return {status: `Waiting for the first completed candle from ${forwardStart} UTC.`};
   }
   try {
     const rows = snapshot.concat(await fetchRecent(pair));
-    const result = simulate(rows, FORWARD_START, target);
+    const result = simulate(rows, forwardStart, target, allocation);
     return {result, status: `Forward candle replay through ${result.end} UTC.`};
   } catch {
     return {status: "Forward candles are unavailable or incomplete. Reload to retry."};
@@ -166,7 +179,7 @@ const pct = value => new Intl.NumberFormat("en-US", {style: "percent", maximumFr
 
 function renderResults(mount, runs, pair) {
   const table = document.createElement("table");
-  table.innerHTML = "<thead><tr><th scope='col'>Strategy</th><th scope='col'>Return</th><th scope='col'>Buy &amp; hold (25% invested)</th><th scope='col'>Max drawdown</th><th scope='col'>Fills</th><th scope='col'>Position</th></tr></thead>";
+  table.innerHTML = "<thead><tr><th scope='col'>Strategy</th><th scope='col'>Return</th><th scope='col'>Buy &amp; hold (matched allocation)</th><th scope='col'>Max drawdown</th><th scope='col'>Fills</th><th scope='col'>Position</th></tr></thead>";
   const body = table.createTBody();
   runs.forEach(({name, display_name, result}) => {
     const row = body.insertRow();
@@ -178,7 +191,7 @@ function renderResults(mount, runs, pair) {
     const position = result.halted
       ? (result.position === "Long" ? "Exit at next open" : "Halted in cash")
       : result.position;
-    [pct(result.return), pct(result.benchmark), pct(result.maxDrawdown), result.fills.length, position]
+    [pct(result.return), `${pct(result.benchmark)} (${pct(result.allocation)} invested)`, pct(result.maxDrawdown), result.fills.length, position]
       .forEach(value => { row.insertCell().textContent = value; });
   });
   const button = document.createElement("button");
@@ -224,8 +237,8 @@ function init() {
       if (!response.ok) throw new Error("Snapshot unavailable");
       snapshot = parseSnapshot(await response.text());
       if (id !== runId) return;
-      renderResults(historical, strategies.map(({name, display_name, target}) =>
-        ({name, display_name, result: simulate(snapshot, HISTORICAL_START, target)})), pair);
+      renderResults(historical, strategies.map(({name, display_name, target, allocation}) =>
+        ({name, display_name, result: simulate(snapshot, HISTORICAL_START, target, allocation)})), pair);
     } catch {
       if (id !== runId) return;
       historical.textContent = "Historical candles unavailable. Reload to retry.";
@@ -240,8 +253,8 @@ function init() {
       const recent = await fetchRecent(pair);
       if (id !== runId) return;
       const rows = snapshot.concat(recent);
-      const runs = strategies.map(({name, display_name, target}) =>
-        ({name, display_name, result: simulate(rows, FORWARD_START, target)}));
+      const runs = strategies.map(({name, display_name, target, allocation, forwardStart = FORWARD_START}) =>
+        ({name, display_name, result: simulate(rows, forwardStart, target, allocation)})).filter(({ result }) => result);
       renderResults(forward, runs, pair);
       status.textContent = `Forward paper replay through ${runs[0].result.end} UTC.`;
     } catch {

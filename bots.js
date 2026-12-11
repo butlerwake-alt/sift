@@ -247,9 +247,9 @@
         .then(function (r) { if (!r.ok) throw new Error("csv"); return r.text(); })
         .then(function (csv) {
           var rows = mod.parseSnapshot(csv);
-          var result = mod.simulate(rows, "2021-01-01", s.target);
+          var result = mod.simulate(rows, "2021-01-01", s.target, s.allocation);
           FS.render(host, FS.fromCryptoLab(s, pair, result, "historical", { status: "Checking for completed forward candles…" }));
-          return mod.forwardReplay(pair, rows, s.target).then(function (fwd) {
+          return mod.forwardReplay(pair, rows, s.target, s).then(function (fwd) {
             var active = host.querySelector('[data-fs-tab][aria-selected="true"]');
             var root = FS.render(host, FS.fromCryptoLab(s, pair, result, "historical", fwd));
             if (active && root && root.__activate) root.__activate(active.getAttribute("data-fs-tab"), false);

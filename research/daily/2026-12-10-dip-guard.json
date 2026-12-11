@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261210-DIP-GUARD",
+  "status": "forward_replay_scheduled",
+  "name": "Dip Guard",
+  "market": "BTC-USD and ETH-USD spot",
+  "hypothesis": "Smaller entries may keep the existing trend-filtered dip strategy within SIFT’s drawdown threshold.",
+  "sources": [
+    {
+      "url": "https://butlerwake-alt.github.io/sift/bots.html?lab=Trend-filtered%20pullback&pair=ETH-USD",
+      "author": "SIFT",
+      "published_at": null,
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "original_idea": "SIFT’s Uptrend Coin Dip daily replay.",
+  "proposed_adaptation": "Reduce cash allocation from 25% to 10% per entry. Leave all signals and execution rules fixed.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "Trend-filtered pullback"
+    ],
+    "difference": "Separate accounts and fresh forward start. Allocation is the only rule changed."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD",
+      "ETH-USD"
+    ],
+    "timeframe": "UTC daily",
+    "entry": [
+      "Prior close at or below 95% of its 20-day SMA and above its 100-day SMA."
+    ],
+    "exit": [
+      "Prior close at or above its 20-day SMA or at or below the 100-day SMA.",
+      "At 10% peak-to-trough daily closing equity drawdown, permanently halt and exit at the next daily open."
+    ],
+    "position_sizing": "10% of available cash per entry, $10,000 initial simulated cash per pair. Long-only spot, no leverage.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC open",
+    "fees": 0.00375,
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "0.375% combines fees and slippage per fill.",
+      "Next-open exits can exceed the 10% threshold.",
+      "Lower sizing can reduce returns as well as losses."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv",
+      "data/crypto-paper/ETH-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "Hold the corresponding starting BTC or ETH allocation in the asset plus idle cash, with the same first-open entry cost.",
+    "metrics": {
+      "BTC-USD": {
+        "early": {
+          "start": "2021-01-01",
+          "end": "2024-12-31",
+          "baseline": {
+            "totalReturn": 0.1421516503645266,
+            "benchmark": 0.5520454717970293,
+            "maxDrawdown": -0.05365195857090488,
+            "halted": false,
+            "closedTrades": 22
+          },
+          "dip_guard": {
+            "totalReturn": 0.05597396274087729,
+            "benchmark": 0.22081818871881165,
+            "maxDrawdown": -0.02175834530356391,
+            "halted": false,
+            "closedTrades": 22
+          }
+        },
+        "holdout": {
+          "start": "2025-01-01",
+          "end": "2026-11-27",
+          "baseline": {
+            "totalReturn": -0.00749452549288232,
+            "benchmark": -0.09028816577453003,
+            "maxDrawdown": -0.019586677719256707,
+            "halted": false,
+            "closedTrades": 3
+          },
+          "dip_guard": {
+            "totalReturn": -0.0029767354700088733,
+            "benchmark": -0.03611526630981188,
+            "maxDrawdown": -0.00786154189241095,
+            "halted": false,
+            "closedTrades": 3
+          }
+        },
+        "continuous": {
+          "start": "2021-01-01",
+          "end": "2026-11-27",
+          "baseline": {
+            "totalReturn": 0.14687746298296656,
+            "benchmark": 0.26426953010916665,
+            "maxDrawdown": -0.05365195857090488,
+            "halted": false,
+            "closedTrades": 26
+          },
+          "dip_guard": {
+            "totalReturn": 0.057757098050562616,
+            "benchmark": 0.10570781204366675,
+            "maxDrawdown": -0.02175834530356391,
+            "halted": false,
+            "closedTrades": 26
+          }
+        }
+      },
+      "ETH-USD": {
+        "early": {
+          "start": "2021-01-01",
+          "end": "2024-12-31",
+          "baseline": {
+            "totalReturn": -0.07581024255709001,
+            "benchmark": 0.8741099478441163,
+            "maxDrawdown": -0.11862179862455069,
+            "halted": true,
+            "closedTrades": 4
+          },
+          "dip_guard": {
+            "totalReturn": 0.025563291746024674,
+            "benchmark": 0.34964397913764667,
+            "maxDrawdown": -0.05291695194502055,
+            "halted": false,
+            "closedTrades": 24
+          }
+        },
+        "holdout": {
+          "start": "2025-01-01",
+          "end": "2026-11-27",
+          "baseline": {
+            "totalReturn": 0.0481439544580351,
+            "benchmark": -0.1257975392501508,
+            "maxDrawdown": -0.02556559724246088,
+            "halted": false,
+            "closedTrades": 8
+          },
+          "dip_guard": {
+            "totalReturn": 0.019229975762724116,
+            "benchmark": -0.050319015700060254,
+            "maxDrawdown": -0.010264943564900375,
+            "halted": false,
+            "closedTrades": 8
+          }
+        },
+        "continuous": {
+          "start": "2021-01-01",
+          "end": "2026-11-27",
+          "baseline": {
+            "totalReturn": -0.07581024255709001,
+            "benchmark": 0.3105968092487874,
+            "maxDrawdown": -0.11862179862455069,
+            "halted": true,
+            "closedTrades": 4
+          },
+          "dip_guard": {
+            "totalReturn": 0.045500260638990264,
+            "benchmark": 0.12423872369951505,
+            "maxDrawdown": -0.05291695194502055,
+            "halted": false,
+            "closedTrades": 32
+          }
+        }
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-10-dip-guard.mjs"
+    ],
+    "bias_and_limitations": [
+      "Chronological splits reset capital and positions; the continuous replay does not.",
+      "The sizing rule was selected retrospectively. Treat both historical windows as retrospective evidence, and the December 12 UTC replay as the prospective test.",
+      "Holdout trade counts are small. Idle cash earns zero in the strategy and benchmark."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "scheduled_candle_replay",
+    "start_date": "2026-12-12",
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
