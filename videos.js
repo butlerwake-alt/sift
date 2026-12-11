@@ -1,131 +1,77 @@
-/* Latest uploads from the SIFT YouTube channel. Renders only when SHOW_VIDEOS is true. */
+/* Show only public Shorts explicitly approved for the SIFT site. */
 (function () {
   "use strict";
 
-  function cfg() {
-    return window.SIFT_CONFIG || {};
-  }
-
-  function el(tag, cls, text) {
+  function element(tag, text) {
     var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text != null && text !== "") node.textContent = text;
+    if (text) node.textContent = text;
     return node;
   }
 
-  function clear(node) {
-    while (node.firstChild) node.removeChild(node.firstChild);
+  function publicShorts(config) {
+    var items = Array.isArray(config.SHORTS) ? config.SHORTS : [];
+    return items.filter(function (item) {
+      return item && /^[\w-]{11}$/.test(item.youtubeId || "") &&
+        typeof item.title === "string" && item.title.trim() &&
+        typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date); });
   }
 
-  function videoIdFrom(entry) {
-    var nodes = entry.getElementsByTagName("yt:videoId");
-    if (nodes.length && nodes[0].textContent) return nodes[0].textContent.trim();
-    var idNode = entry.getElementsByTagName("id")[0];
-    if (idNode && idNode.textContent) {
-      var match = idNode.textContent.match(/yt:video:([A-Za-z0-9_-]{6,})/);
-      if (match) return match[1];
+  function shortCard(short) {
+    var card = element("article");
+    card.className = "video-card";
+    card.append(element("h2", short.title));
+    var heading = element("p");
+    var date = element("time", short.date);
+    date.dateTime = short.date;
+    heading.append(date);
+    card.append(heading);
+    if (short.summary) card.append(element("p", short.summary));
+
+    var play = element("button", "Play short");
+    play.type = "button";
+    play.className = "btn-cta";
+    play.setAttribute("aria-label", "Play " + short.title);
+    play.addEventListener("click", function () {
+      var frame = element("iframe");
+      frame.src = "https://www.youtube-nocookie.com/embed/" + short.youtubeId + "?autoplay=1";
+      frame.title = short.title;
+      frame.setAttribute("allowfullscreen", "");
+      frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+      frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      play.replaceWith(frame);
+      frame.focus();
+    }, { once: true });
+
+    var links = element("p");
+    var youtube = element("a", "Watch on YouTube");
+    youtube.href = "https://www.youtube.com/shorts/" + short.youtubeId;
+    links.append(youtube);
+    if (typeof short.researchPath === "string" && /^(?:bots|strategy|research)\.html(?:[?#][^\s]*)?$/.test(short.researchPath)) {
+      var research = element("a", "Read the research");
+      research.href = short.researchPath;
+      links.append(document.createTextNode(" · "), research);
     }
-    var link = entry.querySelector("link[rel='alternate']") || entry.getElementsByTagName("link")[0];
-    var href = link && link.getAttribute("href");
-    if (!href) return "";
-    var query = href.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
-    return query ? query[1] : "";
+    card.append(play, links);
+    return card;
   }
 
-  function embed(id, title) {
-    var frame = document.createElement("iframe");
-    frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id);
-    frame.title = title || "YouTube video";
-    frame.loading = "lazy";
-    frame.setAttribute("allowfullscreen", "");
-    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
-    return frame;
-  }
-
-  function playlist(channelId) {
-    var uploads = "UU" + String(channelId || "").slice(2);
-    var frame = document.createElement("iframe");
-    frame.className = "video-playlist";
-    frame.src = "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(uploads);
-    frame.title = "Latest uploads from " + (cfg().YT_HANDLE || "the SIFT channel");
-    frame.loading = "lazy";
-    frame.setAttribute("allowfullscreen", "");
-    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
-    return frame;
-  }
-
-  function shell(root) {
-    clear(root);
-    var head = el("div", "section-head");
-    var h = el("h2", "fold-dup", "Latest from the channel");
-    var p = el("p");
-    p.append(document.createTextNode("Embeds load from the public "));
-    var link = el("a", "", cfg().YT_HANDLE || "YouTube channel");
-    link.href = cfg().YT_SHORTS_URL || "https://www.youtube.com/@SIFTstrategies/shorts";
-    link.rel = "noopener noreferrer";
-    link.target = "_blank";
-    p.append(link);
-    p.append(document.createTextNode(". Shorts open in the Shorts tab. Nothing here is a paper result."));
-    head.append(h, p);
-    root.append(head);
-    return root;
-  }
-
-  function paintEntries(root, entries) {
-    shell(root);
-    var grid = el("div", "video-grid");
-    entries.forEach(function (entry) {
-      var card = el("article", "video-card");
-      card.append(embed(entry.id, entry.title));
-      card.append(el("p", "video-title", entry.title));
-      if (entry.published) card.append(el("p", "meta", entry.published));
-      grid.append(card);
-    });
-    root.append(grid);
-  }
-
-  function paintPlaylist(root, note) {
-    shell(root);
-    root.append(playlist(cfg().YT_CHANNEL_ID));
-    root.append(el("p", "meta", note));
-  }
-
-  function renderVideos() {
-    if (cfg().SHOW_VIDEOS !== true) return;
+  window.renderVideos = function renderVideos() {
+    var config = window.SIFT_CONFIG || {};
+    if (config.SHOW_VIDEOS !== true) return;
+    var shorts = publicShorts(config);
+    var teaser = document.getElementById("shorts-teaser");
+    if (teaser && shorts.length) teaser.hidden = false;
     var root = document.getElementById("videos-root");
     if (!root || root.dataset.ready === "1") return;
     root.dataset.ready = "1";
-    var channel = cfg().YT_CHANNEL_ID;
-    if (!channel) {
-      root.append(el("p", "meta", "No channel id is configured."));
+    if (!shorts.length) {
+      root.append(element("p", "Published Shorts will appear here."));
       return;
     }
-    var feed = "https://www.youtube.com/feeds/videos.xml?channel_id=" + encodeURIComponent(channel);
-    fetch(feed)
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.text();
-      })
-      .then(function (xml) {
-        var doc = new DOMParser().parseFromString(xml, "text/xml");
-        var entries = Array.prototype.slice.call(doc.getElementsByTagName("entry")).slice(0, 6).map(function (entry) {
-          var titleNode = entry.getElementsByTagName("title")[0];
-          var published = entry.getElementsByTagName("published")[0];
-          return {
-            id: videoIdFrom(entry),
-            title: titleNode ? titleNode.textContent : "Video",
-            published: published ? published.textContent.slice(0, 10) : ""
-          };
-        }).filter(function (entry) { return entry.id; });
-        if (!entries.length) throw new Error("empty");
-        paintEntries(root, entries);
-      })
-      .catch(function () {
-        paintPlaylist(root, "The feed could not be read from this page, so this is the channel’s public uploads playlist. Use the Shorts tab for vertical posts only.");
-      });
-  }
-
-  window.renderVideos = renderVideos;
+    var grid = element("div");
+    grid.className = "video-grid";
+    shorts.forEach(function (short) { grid.append(shortCard(short)); });
+    root.append(grid);
+  };
 })();
