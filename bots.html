@@ -86,8 +86,8 @@
     <section class="bot-card" id="crypto-paper-lab" aria-labelledby="crypto-lab-title">
       <p class="eyebrow">New experiments</p>
       <h2 id="crypto-lab-title">BTC and ETH paper lab</h2>
-      <p>Each spot-only bot starts with $10,000 in simulated cash, allocates 25% of cash per entry, and models a 0.375% cost per fill. Signals use the prior UTC close and fills use the next daily open. Open positions are marked at the daily close.</p>
-      <p>A 10% drawdown from peak daily closing equity halts the bot and schedules any exit for the next open. Losses can exceed 10% before that fill. The benchmark buys at the first open with 25% of starting cash and the same entry cost.</p>
+      <p>Each spot-only bot starts with $10,000 in simulated cash, allocates the cash percentage listed in its rules, and models a 0.375% cost per fill. Signals use the prior UTC close and fills use the next daily open. Open positions are marked at the daily close.</p>
+      <p>A 10% drawdown from peak daily closing equity halts the bot and schedules any exit for the next open. Losses can exceed 10% before that fill. The benchmark buys at the first open with the matching percentage of starting cash and the same entry cost.</p>
       <p><label for="crypto-pair">Trading pair</label>
         <select id="crypto-pair"><option>BTC-USD</option><option>ETH-USD</option></select>
         · <a id="crypto-candles" href="data/crypto-paper/BTC-USD.csv" download>Download Coinbase daily OHLCV</a>
@@ -96,7 +96,7 @@
       <p class="meta">January 1, 2021 to November 27, 2026 UTC. The CSV includes 100 earlier candles for signal warm-up. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Coinbase Exchange data source</a>.</p>
       <div class="rtable" id="crypto-history" tabindex="0" aria-label="Historical results">Loading historical candles…</div>
       <h3>Forward paper replay</h3>
-      <p>Starts November 29, 2026 UTC with fresh $10,000 books. The page replays the test from completed Coinbase candles when you open it.</p>
+      <p>Each strategy starts on the date shown in its factsheet with a fresh $10,000 book. The page replays the test from completed Coinbase candles when you open it.</p>
       <p class="meta" id="crypto-forward-status" role="status"></p>
       <div class="rtable" id="crypto-forward" tabindex="0" aria-label="Forward results"></div>
       <noscript>Enable JavaScript to run the simulations. The historical CSV downloads are also available directly for <a href="data/crypto-paper/BTC-USD.csv">BTC</a> and <a href="data/crypto-paper/ETH-USD.csv">ETH</a>.</noscript>
@@ -113,6 +113,11 @@
         <p>Enter when the prior close is at least 5% below its 20-day average and above its 100-day average. Exit at or above the 20-day average or at or below the 100-day average.</p>
         <details class="lb-help"><summary>Why this could fail</summary><p>A dip can turn into a sustained decline before the bot can exit.</p></details>
         <p class="meta"><a href="bots.html?lab=Trend-filtered%20pullback&amp;pair=BTC-USD">Open factsheet →</a></p>
+      </article>
+      <article class="bot-card">
+        <h2>Dip Guard</h2>
+        <p>New paper experiment. Uses the Uptrend Coin Dip rules with 10% of cash per entry. Forward replay starts December 12 UTC.</p>
+        <p class="meta"><a href="bots.html?lab=Dip%20Guard&amp;pair=ETH-USD">ETH factsheet</a> · <a href="bots.html?lab=Dip%20Guard&amp;pair=BTC-USD">BTC factsheet</a> · <a href="research/daily/2026-12-10-dip-guard.json">Backtest comparison</a></p>
       </article>
     </div>
   </main>
@@ -153,9 +158,9 @@
   <script src="data.js?v=202612102048"></script>
   <script src="lab.js?v=202612102048"></script>
   <script src="lab-ui.js?v=202612102048"></script>
-  <script src="factsheet.js?v=202612102048"></script>
+  <script src="factsheet.js?v=20261211dipguard"></script>
   <script type="module" src="crypto-paper.mjs"></script>
-  <script src="bots.js?v=202612102048"></script>
+  <script src="bots.js?v=20261211dipguard"></script>
   <script src="site-chrome.js?v=202612102048"></script>
 </body>
 </html>
