@@ -66,7 +66,8 @@ const desk = '<p class="home-desk-meta">Forward return since each test began · 
     const mark = st.lastMarkDay === latest ? "" : " · " + time(st.lastMarkDay);
     const benchmark = st.benchMatches && Number.isFinite(st.benchRet)
       ? escape(st.benchName || "Benchmark") + " " + percent(st.benchRet) : "No matched benchmark";
-    const details = escape(status(st)) + mark;
+    const duration = Number.isInteger(st.days) ? st.days + " days tracked · " : "";
+    const details = duration + escape(status(st)) + mark;
     return row(lab.withParams(st.href, {view: "forward"}), st.name, details,
       '<span class="home-desk-number">' + signed(st.ret) + '<small>' + benchmark + '</small></span>');
   }), " home-forward-results");
