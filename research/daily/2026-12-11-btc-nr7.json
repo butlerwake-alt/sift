@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261211-01",
+  "status": "rejected_for_forward",
+  "name": "BTC narrow-range (NR7) breakout",
+  "market": "BTC-USD spot",
+  "hypothesis": "A breakout after a seven-day range contraction may persist through the next trading day.",
+  "sources": [
+    {
+      "url": "https://www.tradingview.com/script/avSZLevJ-Toby-Crabel-s-narrow-range-with-historical-volatility/",
+      "author": "Tr0sT",
+      "published_at": "2018-05-25",
+      "accessed_at": "2026-12-11"
+    }
+  ],
+  "original_idea": "Look for a narrow range, enter on a break of its boundary, and exit on the next bar.",
+  "proposed_adaptation": "Use fixed NR7, completed closes above the setup high, next-open fills and a one-day hold. Run long-only, without the original historical volatility filter. This avoids assuming intrabar order or stop fill quality.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "5",
+      "12",
+      "CAND-20261209-01"
+    ],
+    "difference": "The 30-day breakout, stock squeeze breakout, and BTC 20/10 channel test use different setup or exit rules. NR7 requires the narrowest seven-day range and exits after one trading day."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "UTC daily",
+    "entry": [
+      "The setup candle has a strictly smaller high-minus-low range than each of the preceding six candles.",
+      "While flat, require the next candle to close above the setup high. Buy at the following daily open."
+    ],
+    "exit": [
+      "Sell at the daily open one day after entry. Ignore a new signal while already holding.",
+      "At a 10% peak-to-trough daily close drawdown, halt permanently and liquidate at the next open."
+    ],
+    "position_sizing": "25% of available cash per entry on a $10,000 long-only paper account.",
+    "signal_time": "Completed daily UTC close",
+    "fill_time": "Next daily UTC open",
+    "fees": 0.00375,
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "0.375% models fees and slippage combined per fill.",
+      "Closing-equity halts can overshoot 10% before the next opening fill."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "25% BTC buy-and-hold plus 75% idle cash, with the same initial entry cost.",
+    "metrics": {
+      "early": {
+        "start": "2021-01-01",
+        "end": "2024-12-31",
+        "totalReturn": -0.027153936246743116,
+        "benchmark": 0.5520454717970293,
+        "maxDrawdown": -0.08020623809332439,
+        "halted": false,
+        "closedTrades": 64
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "totalReturn": -0.08227180326290451,
+        "benchmark": -0.09028816577453003,
+        "maxDrawdown": -0.08520364855605256,
+        "halted": false,
+        "closedTrades": 36
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-11-btc-nr7.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective chronological holdout; no forward data.",
+      "Both windows lost money net of costs. Holdout beat the matched benchmark by less than one percentage point and lost to idle cash.",
+      "The daily close-confirmed variant does not reproduce the original intrabar stop-order setup."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
