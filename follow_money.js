@@ -386,8 +386,8 @@
     box.append(el("p", "perf-main tone-" + tone(ret),
       pct(ret) + " since trade" + (perf.days_since_trade != null ? " · " + perf.days_since_trade + "d" : "")));
     box.append(el("p", "perf-copy",
-      "If you copied on disclosure: " + pct(copyRet) +
-      (perf.days_since_disclosure != null ? " · " + perf.days_since_disclosure + "d held" : "")));
+      "Share-price change since disclosure: " + pct(copyRet) +
+      (perf.days_since_disclosure != null ? " · " + perf.days_since_disclosure + "d since filing" : "")));
     if (perf.disclosure_lag_days != null) {
       box.append(el("p", "perf-lag", "Disclosure lag: " + perf.disclosure_lag_days + " days"));
     }
@@ -466,7 +466,7 @@
     if (card.copy_line) {
       var row = el("div", "copy-actions");
       row.append(el("code", "copy-line", card.copy_line));
-      row.append(copyButton(card.copy_line + "\n" + NFA, "Copy"));
+      row.append(copyButton(card.copy_line + "\n" + NFA, "Copy disclosure text"));
       body.append(row);
     }
     article.append(toggle, body);
@@ -622,7 +622,7 @@
       else {
         row.append(el("p", "perf-main tone-" + tone(t.return_from_trade),
           pct(t.return_from_trade) + " since trade" + (t.days_since_trade != null ? " · " + t.days_since_trade + "d" : "")));
-        row.append(el("p", "perf-copy", "If you copied on disclosure: " + pct(t.return_from_disclosure)));
+        row.append(el("p", "perf-copy", "Share-price change since disclosure: " + pct(t.return_from_disclosure)));
       }
       if (t.source_url) {
         var a = el("a", "", "Open filing");
@@ -738,7 +738,7 @@
         h3.append(personLink);
         head.append(h3);
         var tools = el("div", "entity-tools");
-        if (linesFor(cards).length) tools.append(copyButton(listText(section, cards, entity + " (" + section.title + ")"), section.id === "funds" ? "Copy all + weights" : "Copy all"));
+        if (linesFor(cards).length) tools.append(copyButton(listText(section, cards, entity + " (" + section.title + ")"), section.id === "funds" ? "Copy filings and weights" : "Copy filings"));
         tools.append(followButton(section, entity, rows));
         head.append(tools);
         group.append(head);
@@ -751,7 +751,7 @@
       var actions = el("div", "copy-actions");
       var status = el("p", "copy-status");
       status.setAttribute("role", "status");
-      if (linesFor(section.cards || []).length) actions.append(copyButton(listText(section), "Copy the whole list", status));
+      if (linesFor(section.cards || []).length) actions.append(copyButton(listText(section), "Copy full disclosure list", status));
       var csv = csvFor(section);
       if (csv) {
         var dl = el("a", "text-btn", "Download CSV");
@@ -761,7 +761,7 @@
       }
       actions.append(status);
       inner.append(actions);
-      inner.append(el("p", "how-note", "Not financial advice. Copy buttons give you plain text to research or paper-trade; SIFT places no orders. Disclosure dates are when a copier could act — not the trade date."));
+      inner.append(el("p", "how-note", "Disclosure exports are for research. SIFT places no orders. The filing date is when the trade became public."));
       body.append(inner);
       block.append(body);
       root.append(block);
