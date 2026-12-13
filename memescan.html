@@ -33,9 +33,9 @@
   <meta name="twitter:description" content="A paper-only audit of brand-new meme coins: verdicts, paper trades, P&amp;L and win rate. No wallet. Not financial advice.">
   <meta name="twitter:image" content="https://butlerwake-alt.github.io/sift/og-memes.png">
   <meta name="twitter:image:alt" content="SIFT Meme Coins: a paper-only audit of new tokens. Paper trading, not financial advice.">
-  <link rel="stylesheet" href="styles.css?v=202612131330pwa">
-  <link rel="stylesheet" href="terminal.css?v=202612131330">
-  <link rel="stylesheet" href="factsheet.css?v=202612131330">
+  <link rel="stylesheet" href="styles.css?v=202612131400pwa">
+  <link rel="stylesheet" href="terminal.css?v=202612131400">
+  <link rel="stylesheet" href="factsheet.css?v=202612131400">
   <style>
     .audit-banner { margin: 0.4rem 0 0.8rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-weight: 650; line-height: 1.45; }
     .audit-banner .n-line { display: block; margin-top: 0.35rem; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
@@ -71,6 +71,21 @@
     .chart-wrap svg { display: block; width: 100%; height: auto; }
     .chart-caption { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.82rem; }
     .card-grid { display: grid; gap: 0.75rem; }
+    .card-grid:has(> .ms-row) { gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+    .paper-card.ms-row { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0; display: block; background: transparent; }
+    .paper-card.ms-row:first-child { border-top: 0; }
+    .ms-row > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 0.45rem; align-items: center; min-height: 44px; padding: 0.35rem 0.65rem; }
+    .ms-row > summary::-webkit-details-marker { display: none; }
+    .ms-row[open] > summary { background: var(--panel-2); }
+    .ms-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; }
+    .ms-name small { color: var(--muted); font-weight: 500; }
+    .ms-badges { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.72rem; white-space: nowrap; }
+    .ms-pnl { font: 700 0.84rem/1.1 var(--mono, monospace); text-align: right; white-space: nowrap; min-width: 4.6rem; }
+    .paper-card.ms-row .ms-pnl.money { font-size: 0.84rem; }
+    .ms-pnl.flat { color: var(--muted); font-weight: 600; }
+    .ms-body { padding: 0.15rem 0.65rem 0.55rem; display: grid; gap: 0.15rem; }
+    .ms-body .meta { margin: 0; }
+    .card-grid > .tv-showall { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; }
     .paper-card {
       border: 1px solid var(--line); border-radius: var(--radius); padding: 0.85rem 0.95rem; background: var(--panel);
       display: grid; gap: 0.3rem;
@@ -221,8 +236,8 @@
     <a href="#site-menu" class="tab-more"><span>More</span></a>
   </nav>
   <a class="to-top" href="#top" aria-label="Back to top">↑</a>
-  <script src="site-config.js?v=202612131330"></script>
-  <script src="site-chrome.js?v=202612131330"></script>
+  <script src="site-config.js?v=202612131400"></script>
+  <script src="site-chrome.js?v=202612131400"></script>
   <script>
     var STALE_MS = 60 * 60 * 1000;
     var DEFAULT_STAKE = 100;
@@ -495,34 +510,43 @@
       caption.textContent = "Ends at " + fmtMoney(end.y) + " after " + rows.length + " paper buys at $" + stake.toLocaleString("en-US") + " each (" + currentVersion + ").";
     }
     function buildTradeCard(row, stake, pending) {
-      var card = el("article", "paper-card");
-      var top = el("div", "row-top");
-      top.append(el("h3", "", (row.symbol || "—") + (row.name ? " · " + row.name : "")));
-      var right = el("div");
-      right.append(badge(row.verdict));
-      right.append(document.createTextNode(" "));
-      if (pending) right.append(el("span", "badge badge-PENDING", "Open"));
-      else right.append(el("span", "grade-pill", "Grade " + (row.grade || "—")));
-      top.append(right);
-      card.append(top);
+      var card = el("details", "paper-card ms-row");
+      var sum = el("summary");
+      var name = el("span", "ms-name");
+      name.append(el("b", "", row.symbol || "—"));
+      if (row.name) name.append(el("small", "", " " + row.name));
+      sum.append(name);
+      var badges = el("span", "ms-badges");
+      badges.append(badge(row.verdict));
+      if (pending) badges.append(el("span", "badge badge-PENDING", "Open"));
+      else badges.append(el("span", "grade-pill", "Grade " + (row.grade || "—")));
+      sum.append(badges);
+      var pnl = stake * (typeof row.net_return === "number" ? row.net_return : 0);
+      var right;
+      if (pending) right = el("span", "ms-pnl flat", row.verdict === "TRAP" ? "Skipped" : "Pending");
+      else if (row.verdict === "TRAP") right = el("span", "ms-pnl flat", "Skipped · " + fmtPct(row.net_return));
+      else right = el("span", "ms-pnl money " + moneyClass(pnl), fmtMoney(pnl));
+      sum.append(right);
+      card.append(sum);
+      var body = el("div", "ms-body");
+      card.append(body);
       if (pending) {
-        if (row.verdict === "TRAP") card.append(el("p", "meta", "Skipped (TRAP). Pending, grades after 24h."));
-        else card.append(el("p", "meta", "Open paper position — grades after 24h."));
-        card.append(el("p", "meta", "Entry " + fmtTime(row.t0) + " @ " + fmtPrice(row.price_t0)));
-        card.append(el("p", "meta", "Paper stake reserved: $" + stake.toLocaleString("en-US") + " · " + currentVersion));
+        if (row.verdict === "TRAP") body.append(el("p", "meta", "Skipped (TRAP). Pending, grades after 24h."));
+        else body.append(el("p", "meta", "Open paper position — grades after 24h."));
+        body.append(el("p", "meta", "Entry " + fmtTime(row.t0) + " @ " + fmtPrice(row.price_t0)));
+        body.append(el("p", "meta", "Paper stake reserved: $" + stake.toLocaleString("en-US") + " · " + currentVersion));
         return card;
       }
       if (row.verdict === "TRAP") {
-        card.append(el("p", "meta", "Skipped (TRAP) — not paper-bought."));
-        card.append(el("p", "meta", "Entry " + fmtTime(row.t0) + " @ " + fmtPrice(row.price_t0)));
-        card.append(el("p", "meta", "Would-be exit: " + exitLabel(row.exit_reason) + " · plan net " + fmtPct(row.net_return)));
+        body.append(el("p", "meta", "Skipped (TRAP) — not paper-bought."));
+        body.append(el("p", "meta", "Entry " + fmtTime(row.t0) + " @ " + fmtPrice(row.price_t0)));
+        body.append(el("p", "meta", "Would-be exit: " + exitLabel(row.exit_reason) + " · plan net " + fmtPct(row.net_return)));
         return card;
       }
-      var pnl = stake * (typeof row.net_return === "number" ? row.net_return : 0);
-      card.append(el("div", "money " + moneyClass(pnl), fmtMoney(pnl) + "  ·  " + fmtPct(row.net_return)));
-      card.append(el("p", "meta", "Entry " + fmtTime(row.t0) + " @ " + fmtPrice(row.price_t0)));
-      card.append(el("p", "meta", "Exit: " + exitLabel(row.exit_reason) + " · graded " + fmtTime(row.graded_at)));
-      card.append(el("p", "meta", "Stake $" + stake.toLocaleString("en-US") + " · " + currentVersion));
+      body.append(el("p", "meta", fmtMoney(pnl) + "  ·  " + fmtPct(row.net_return) + " on the paper stake"));
+      body.append(el("p", "meta", "Entry " + fmtTime(row.t0) + " @ " + fmtPrice(row.price_t0)));
+      body.append(el("p", "meta", "Exit: " + exitLabel(row.exit_reason) + " · graded " + fmtTime(row.graded_at)));
+      body.append(el("p", "meta", "Stake $" + stake.toLocaleString("en-US") + " · " + currentVersion));
       return card;
     }
     function renderHeadlineStats() {

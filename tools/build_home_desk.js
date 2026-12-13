@@ -70,7 +70,10 @@ const desk = '<p class="home-desk-meta">Forward return since each test began · 
     const details = duration + escape(status(st)) + mark;
     return row(lab.withParams(st.href, {view: "forward"}), st.name, details,
       '<span class="home-desk-number">' + signed(st.ret) + '<small>' + benchmark + '</small></span>');
-  }), " home-forward-results");
+  }), " home-forward-results") +
+  (featured.some((st) => st.breach.forward)
+    ? '\n      <p class="home-desk-meta">A breach means the recorded peak-to-trough loss exceeded 10%. Tracking continues unless a halt is separately recorded; this is not a guaranteed stop-loss.</p>'
+    : "");
 
 const tradeKinds = new Set(["bought", "sold", "closed", "fill"]);
 const latestMark = latest;

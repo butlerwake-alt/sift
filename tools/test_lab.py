@@ -151,7 +151,9 @@ const seasons = by('desk-7');
 if (!seasons.notStarted || !/Not started/.test(UI.cardHtml(seasons)) || /is-zero/.test(UI.cardHtml(seasons))) fail('not started card');
 const stale1 = by('desk-1');
 if (!stale1.stale || !/Stale mark/.test(UI.cardHtml(stale1)) || !/is-stale/.test(UI.cardHtml(stale1))) fail('stale card');
-const one = by('neo-B-NEW-6');
+// A strategy with a single recorded mark explains why no chart is drawn yet (synthetic: real books keep gaining marks).
+const one = Object.assign({}, by('neo-B-NEW-6'));
+one.curve = one.curve.slice(0, 1);
 if (!/Chart starts after the second mark/.test(UI.cardHtml(one))) fail('single-mark chart note');
 // A losing strategy can beat a falling benchmark; absolute return and the difference both print, with units.
 const z = by('desk-2');
@@ -193,7 +195,11 @@ console.log('OK risk');
 def test_strategy_to_watch_uses_activity_not_return():
     out = run_node(PRELUDE + r"""
 const pick = L.pickWatch(list);
-eq(pick.st.key, 'neo-S-NEW-3', 'newest recorded activity wins');
+// The pick is the eligible strategy with the newest recorded activity day (real data moves daily, so derive it).
+const eligible = list.filter((st) => !st.planned && !st.notStarted && !st.stale && !st.viral && !st.excluded && st.events.length);
+const newestDay = eligible.map((st) => st.events[0].day).sort().at(-1);
+eq(pick.st.events[0].day, newestDay, 'newest recorded activity wins');
+if (/return/i.test(pick.reason.replace('not by return', ''))) fail('reason must not cite return');
 if (!/Chosen by activity, not by return/.test(pick.reason)) fail('reason states the basis');
 // Synthetic: the best return does not win; the newest recorded activity does.
 const mk = (id, ret, day, extra) => Object.assign({ key: id, id, name: id, source: 'new', family: 'stocks', planned: false, notStarted: false, stale: false, viral: false, excluded: false,

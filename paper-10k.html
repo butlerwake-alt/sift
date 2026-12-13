@@ -1,48 +1,143 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>$10,000 comparison · SIFT</title><link rel="icon" href="favicon.svg">
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+  
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>$10,000 comparison · SIFT</title>
+  <meta name="description" content="What happened to $10,000? Simulated paper accounts for stocks and Bitcoin compared with benchmarks and Treasury bills. Paper only, not financial advice.">
+  <meta name="theme-color" content="#f7f8fa">
+  <meta name="application-name" content="SIFT">
+  <meta name="apple-mobile-web-app-title" content="SIFT">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://butlerwake-alt.github.io/sift/paper-10k.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SIFT">
+  <meta property="og:title" content="$10,000 comparison · SIFT">
+  <meta property="og:description" content="What happened to $10,000? Simulated paper accounts for stocks and Bitcoin compared with benchmarks and Treasury bills. Paper only, not financial advice.">
+  <meta property="og:image" content="https://butlerwake-alt.github.io/sift/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SIFT: educational paper-trading research. Paper trading, not financial advice.">
+  <meta property="og:url" content="https://butlerwake-alt.github.io/sift/paper-10k.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="$10,000 comparison · SIFT">
+  <meta name="twitter:description" content="What happened to $10,000? Simulated paper accounts for stocks and Bitcoin compared with benchmarks and Treasury bills. Paper only, not financial advice.">
+  <meta name="twitter:image" content="https://butlerwake-alt.github.io/sift/og-image.png">
+  <meta name="twitter:image:alt" content="SIFT: educational paper-trading research. Paper trading, not financial advice.">
+  <link rel="stylesheet" href="styles.css?v=202612131400pwa">
+  <link rel="stylesheet" href="terminal.css?v=202612131400">
+  <link rel="stylesheet" href="factsheet.css?v=202612131400">
 <style>
-*{box-sizing:border-box}body{margin:0;color:#122438;background:#f3f6f9;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
-nav{background:#101d2d;padding:16px 5%}nav a{color:white;text-decoration:none}main{width:min(92%,740px);margin:24px auto}
-h1{font-size:clamp(32px,6vw,52px);line-height:1.1;letter-spacing:-.045em;margin:10px 0}
-a,.gain{color:#006950}.loss{color:#ac3232}small,label{color:#506479;font-weight:600}
-select,button,section,details{background:white;border:1px solid #d4dfe7;border-radius:14px;color:inherit;padding:13px}
-select,button{font:inherit;width:100%;margin:6px 0 12px}button,summary{cursor:pointer;font-weight:650}
-div,article{display:flex;gap:8px;justify-content:space-between}button[aria-pressed=true]{background:#103c47;color:white}
-article{padding:14px 0;align-items:center}article+article{border-top:1px solid #e2e8ee}span:last-child{text-align:right;flex-shrink:0}
-strong,small{display:block}strong{font-size:21px}section,details{margin:12px 0}h2{font-size:18px;margin:0}footer{font-size:14px}
-</style></head><body><nav><a href="bear-lab.html">← &nbsp; S I F T &nbsp; / &nbsp; Bear Lab</a></nav>
-<main><small>STOCKS &amp; BITCOIN · PAPER ONLY</small>
-<h1>What happened to $10,000?</h1>
-<p>Each account starts with the same amount. Compare the ending balance, gain or loss, and largest decline from a peak.</p>
-<div><button value="SPY" aria-pressed="true">Stocks · SPY</button><button value="BTC" aria-pressed="false">Bitcoin</button></div>
-<section><h2>Forward paper accounts</h2><aside id="forward" aria-live="polite">Checking daily marks…</aside></section>
+.b10 .b10-box,.b10 #now>section,.b10 #results>section,.b10 #accounts>section{background:var(--panel);border:1px solid var(--line);border-radius:var(--tv-r);padding:.75rem .85rem;margin:.6rem 0}
+.b10 h2{font:750 1rem/1.25 var(--sans);margin:.9rem 0 .35rem}.b10 .b10-box h2,.b10 section>h2{margin-top:0}
+.b10 small,.b10 label{color:var(--muted);font-weight:600}
+.b10 select{display:block;padding:10px;width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;margin:.3rem 0 .6rem}
+.b10 details.tv-more>p,.b10 details.tv-more>div>p{padding:0 .8rem;font-size:.86rem;line-height:1.5}
+.b10 .up,.b10 .gain{color:var(--green)}.b10 .down,.b10 .loss{color:var(--red)}
+.b10 article small{display:block}.b10 footer{font-size:.8rem;margin-top:1rem;color:var(--muted)}
+.b10 #mkt{display:flex;gap:8px;margin:.7rem 0}.b10 #mkt button{flex:1;min-height:44px;font:650 .9rem/1 var(--sans);border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;cursor:pointer}
+.b10 #mkt button[aria-pressed=true]{background:#f4e8c8;border-color:#c9a24a}
+.b10 article{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:.6rem 0}.b10 article+article{border-top:1px solid var(--line)}
+.b10 article span{min-width:0}.b10 article span:last-child{text-align:right;flex-shrink:0}.b10 article strong{display:block;font-size:1.15rem}
+</style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mast">
+    <nav class="site-nav" aria-label="Primary">
+      <div class="nav-bar">
+        <a class="nav-brand" href="index.html"><img src="icon-192.png" width="28" height="28" alt=""><span>SIFT</span></a>
+        <div class="nav-panel" id="site-menu">
+          <a href="index.html#winners">Winners</a>
+          <a href="follow_money.html">Follow the Money</a>
+          <a href="bots.html">Paper Bots</a>
+          <a href="memescan.html" class="nav-cta">Meme Coins</a>
+          <a href="news.html">XRP News</a>
+          <a href="small-cap-alerts.html" data-nav="wide">Small-Cap Alerts</a>
+          <details class="nav-more" open><summary>More</summary><div class="nav-more-panel"><a href="index.html">Home</a><a href="small-cap-alerts.html" data-nav="narrow">Small-Cap Alerts</a><a href="scoreboard.html">Scoreboard</a><a href="index.html#leaderboard">Strategies</a><a href="research.html">Research</a><a href="qqqi.html">QQQ vs QQQI</a><a href="index.html#markets">Markets</a><a href="updates.html">Updates</a><a href="videos.html" data-videos-nav hidden>Videos</a><a href="methodology.html">Methodology</a><a href="disclaimer.html" aria-current="page">Disclaimer</a></div></details>
+        </div>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu"><span class="nav-toggle-bars" aria-hidden="true"></span>Menu</button>
+      </div>
+    </nav>
+  </header>
+  <main id="main" class="tv b10">
+    <div class="tv-title"><h1>What happened to $10,000?</h1><div class="asof">Stocks &amp; Bitcoin · paper only</div></div>
+    <nav class="tv-seg" aria-label="Strategy pages"><a href="scoreboard.html">Scoreboard</a><a href="bots.html">Paper Bots</a><a href="desk.html">Live View</a><a href="rejected.html">Rejected</a><a href="paper-10k.html" aria-current="page">Paper $10k</a><a href="bear-lab.html">Bear Lab</a></nav>
+    <section class="tv-key" id="pk-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Every account starts with the same simulated $10,000. Compare the ending balance, gain or loss, and the largest decline from a peak.</li><li>Strategies target 10% exposure, so compare them with the 10% benchmark first. The fully invested account takes more market risk.</li><li>A halt stops a run after a 10% closing drawdown, but the next close can produce a larger loss. It is not a guaranteed stop-loss.</li><li>Historical tests do not predict forward returns. Paper only, not financial advice.</li></ul></section>
+<div id="mkt" role="group" aria-label="Market"><button type="button" value="SPY" aria-pressed="true">Stocks · SPY</button><button type="button" value="BTC" aria-pressed="false">Bitcoin</button></div>
+<section class="b10-box"><h2>Forward paper accounts</h2><aside id="forward" aria-live="polite">Checking daily marks…</aside></section>
 <h2>Historical comparisons</h2>
 <label>Test period<select id="period"><option value="Holdout">2024 – Dec 11, 2026</option><option value="Full">Full history</option><option value="Early">Through 2023</option><option id="crisis">2008</option><option value="Crash">2020 crash</option><option value="Rebound">2020 rebound</option><option>2022</option><option>2023</option></select></label>
 <small id="dates"></small>
 <p>Strategies target 10% exposure. Compare them with the 10% benchmark first. The fully invested account takes more market risk.</p>
 <aside id="accounts" aria-live="polite">Loading comparisons…</aside>
-<section><h2>Could Treasury bills help?</h2>
+<section class="b10-box"><h2>Could Treasury bills help?</h2>
 <p>Start with $9,000 in short-term Treasury bills through BIL. Compare timing the other $1,000 with simply holding it in the market.</p>
 <aside id="reserve" aria-live="polite">Loading defensive test…</aside>
-<details><summary>Reserve Trend rules and limits</summary>
+<details class="tv-more"><summary>Reserve Trend rules and limits</summary>
 <p>The $1,000 portion buys at the next close when price is above both the 20- and 200-day averages and the 200-day average has risen over 20 sessions. Otherwise it moves to cash at the next close. Fixed mix buys once. Bills only puts all $10,000 in BIL. The portions can grow independently.</p>
 <p>BIL uses adjusted closes including distributions, 0.05% trading costs and the latest available mark on weekends. Each comparison starts on the first available US session. Reserve Trend halts at 10% closing drawdown and exits at the next available closes. It lost 15.76% from peak in the full Bitcoin test. Both passive benchmarks run without a halt.</p>
 <p>Historical experiment only. Both markets trailed bills alone in 2022 and the 2024–26 test.</p></details></section>
-<section><aside id="defense" aria-live="polite">Loading bear market experiments…</aside>
-<details><summary>Experimental rules and risks</summary>
+<section class="b10-box"><aside id="defense" aria-live="polite">Loading bear market experiments…</aside>
+<details class="tv-more"><summary>Experimental rules and risks</summary>
 <p>A downtrend means price is below its 200-day average and that average is lower than 20 sessions ago. Sustained decline uses simulated inverse exposure throughout that condition. Bear rally goes long only during that condition when price is above its 10-day average. Otherwise both exit to cash. Signals fill at the next close.</p>
 <p>For stocks, sector rotation checks the first session each month. If SPY is below its 200-day average, put 10% in the strongest positive 63-session performer among consumer staples (XLP), utilities (XLU) and health care (XLV). Otherwise hold only BIL. Equal sectors divides 10% equally across all three. BIL holds the balance. Targets reset daily with 0.05% costs on turnover, using Yahoo Finance adjusted closes and the prior session’s decision. Sector entries count new positions outside bills.</p>
 <p>Historical research only. No strategy here controls the forward selector. Short samples can depend on a single trade. <a href="defense-10k.json">Results data</a></p></details></section>
-<details><summary>How to read the results</summary>
+<details class="tv-more"><summary>How to read the results</summary>
 <p>Each period is a fresh $10,000 simulation. A halt stops that run permanently after the 10% closing drawdown trigger. The next close can produce a larger loss. Passive benchmarks have no halt. They buy once and drift. Cash earns zero.</p>
 <p>Chameleon follows trends in either direction. Bull Trap tests failed rallies. Bear Cross takes inverse exposure when the 50-day average falls below the 200-day average. Early Exit adds a close above the 20-day average as an exit or veto until the next bearish cross.</p>
 <p>Both new rules lost in the 2024–26 comparison and were rejected. Early Exit was designed after seeing the original results. Bitcoin Chameleon hit the halt in its full run. These historical tests do not predict forward returns.</p>
 <p>Yahoo Finance adjusted SPY and Coinbase BTC-USD closes. Signals fill at the next close. Costs on turnover are 0.05% for stocks and 0.375% for Bitcoin. Daily inverse returns are simulated with annual costs of 1% and 8% respectively. No borrowing. Open positions are marked to market. Figures are rounded.</p>
 </details>
-<footer><a href="reserve-10k.json">Reserve data</a> · <a href="paper-10k.json">Account data</a> · <a href="bear-cross.json">Inverse fund checks</a> · <a href="bear-lab.html">Bear Lab rules</a></footer></main>
+<footer><a href="reserve-10k.json">Reserve data</a> · <a href="paper-10k.json">Account data</a> · <a href="bear-cross.json">Inverse fund checks</a> · <a href="bear-lab.html">Bear Lab rules</a></footer>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-kicker">Paper trading, not financial advice.</p>
+      <p>New paper bot experiments started November 27–28, 2026. Costs are 1.5× the desk’s usual fee/slippage. Viral-prompt / viral-claim check: Dec trackers are not winners. Not financial advice.</p>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="index.html">Home</a>
+        <a href="index.html#winners">Winners</a>
+        <a href="follow_money.html">Follow the Money</a>
+        <a href="bots.html">Paper Bots</a>
+        <a href="prompts.html">Prompt Library</a>
+        <a href="memescan.html">Meme Coins</a>
+        <a href="news.html">XRP News</a>
+        <a href="small-cap-alerts.html">Small-Cap Alerts</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="index.html#leaderboard">Strategies</a>
+        <a href="research.html">Research</a>
+        <a href="qqqi.html">QQQ vs QQQI</a>
+        <a href="index.html#markets">Markets</a>
+        <a href="updates.html">Updates</a>
+        <a href="methodology.html">Methodology</a>
+        <a href="disclaimer.html">Disclaimer</a>
+        <a href="videos.html" data-videos-nav hidden>Videos</a>
+      </nav>
+    </div>
+  </footer>
+  <nav class="tabbar" aria-label="Mobile">
+    <a href="index.html#winners"><span>Winners</span></a>
+    <a href="follow_money.html"><span>Follow</span></a>
+    <a href="bots.html"><span>Bots</span></a>
+    <a href="memescan.html"><span>Memes</span></a>
+    <a href="#site-menu" class="tab-more"><span>More</span></a>
+  </nav>
+  <script src="site-config.js?v=202612131400"></script>
+  <script src="site-chrome.js?v=202612131400"></script>
 <script>
-const el=id=>document.getElementById(id), buttons=document.querySelectorAll('button');
+
+const el=id=>document.getElementById(id), buttons=document.querySelectorAll('#mkt button');
 const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 let market='SPY', books, reserves;
 function forward(){
@@ -104,4 +199,7 @@ fetch('paper-10k.json').then(r=>r.json()).then(data=>{
  });
  el('period').onchange=render;render();
 }).catch(()=>el('accounts').textContent='Account data unavailable. Please retry later.');
-</script></body></html>
+
+</script>
+</body>
+</html>

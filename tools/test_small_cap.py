@@ -405,7 +405,8 @@ def test_nightly_build_preserves_archive(tmp_path, remote):
     (box / "data.js").write_text("var SIFT={nightly:true};\n")
     git(box, "add", "-A")
     git(box, "-c", "user.name=box", "-c", "user.email=b@example.invalid", "commit", "-q", "-m", "Paper results update")
-    assert git(box, "pull", "--rebase", "-q", "origin", "main", check=False).returncode == 0
+    # The rebase rewrites the box commit, so it needs a committer identity of its own (CI boxes may have no global git config).
+    assert git(box, "-c", "user.name=box", "-c", "user.email=b@example.invalid", "pull", "--rebase", "-q", "origin", "main", check=False).returncode == 0
     git(box, "push", "-q", "origin", "main")
     assert sorted(origin_ids(remote)) == sorted([a["id"], b["id"]])
     assert git(box, "show", "HEAD:data.js").stdout.strip().endswith("nightly:true};")
@@ -548,6 +549,9 @@ def test_producer_fills_owned_fields_for_scanner_candidates(tmp_path):
     cand = load_fixture()
     for k in ("id", "timing", "published_at", "schema_version", "policy_version"):
         cand.pop(k)
+    # The fixture's evidence date is fixed; keep it inside the 7-day New Catalyst window relative to the real clock.
+    from datetime import datetime, timedelta, timezone
+    cand["evidence_public_at"] = (datetime.now(timezone.utc) - timedelta(hours=2)).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
     res = p.submit(cand)
     assert res["result"] == "queued" and schema.ID_RE.match(res["id"])
     rec = p.ledger.load(res["id"])["record"]
@@ -753,6 +757,9 @@ def test_archive_page_nav_footer_and_share_meta():
         assert needle in page, needle
     for name in sorted(p.name for p in HERE.glob("*.html")):
         html = read(name)
+        if name == "launch.html":  # share-landing redirect with no page chrome
+            assert 'location.replace("./index.html")' in html and "<main" not in html
+            continue
         assert html.count(">Small-Cap Alerts</a>") >= 2, name  # shared nav and footer
     chrome = read("site-chrome.js")
     assert chrome.count('small-cap-alerts.html') >= 2

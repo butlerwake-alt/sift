@@ -1,5 +1,5 @@
 /* SIFT service worker: shell cache + network-first market/paper data. */
-const VERSION = "sift-pwa-20261213terminal3b";
+const VERSION = "sift-pwa-20261213terminal4";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 

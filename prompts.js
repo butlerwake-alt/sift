@@ -56,7 +56,9 @@
     }
 
     return '<article class="bot-card prompt-card" id="' + esc(c.id) + '" data-job="' + esc(c.job) + '">' +
+      '<details class="pl-row"' + (location.hash === "#" + c.id ? " open" : "") + '><summary>' +
       "<h2>" + esc(c.title) + ' <span class="strat-id">' + esc(c.id) + "</span></h2>" +
+      '<span class="pl-row-sub">' + esc(c.status) + " · " + esc(c.paper_status) + "</span></summary>" +
       chips +
       "<p><strong>What it does.</strong> " + esc(c.what) + "</p>" +
       '<details class="lb-help"><summary>Why we picked this</summary><p>' + esc(c.why_picked) + "</p></details>" +
@@ -66,7 +68,7 @@
       '<details class="lb-help"><summary>Copy-paste prompt (paper-only version)</summary>' + promptBlock + "</details>" +
       '<ul class="pl-sources">' + (c.sources || []).map(sourceItem).join("") + "</ul>" +
       '<p class="fine pl-card-fine">Likes counted Dec 3, 2026. Popularity is not evidence.</p>' +
-      "</article>";
+      "</details></article>";
   }
 
   function render() {

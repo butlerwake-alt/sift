@@ -9,6 +9,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 PAGES = sorted(p.name for p in HERE.glob("*.html"))
+# Share-landing redirects carry share meta but no page chrome: their body only sends the browser to the app.
+REDIRECT_PAGES = {"launch.html"}
+CONTENT_PAGES = [p for p in PAGES if p not in REDIRECT_PAGES]
+
+
+def test_redirect_pages_only_redirect():
+    for page in REDIRECT_PAGES:
+        html = (HERE / page).read_text(encoding="utf-8")
+        assert 'location.replace("./index.html")' in html and "<main" not in html, page
 
 
 def read(name: str) -> str:
@@ -156,7 +165,7 @@ def test_nav_labels_everywhere():
     assert order == sorted(order)
     for label in ("Follow the Money", "Paper Bots", "Meme Coins", "XRP News"):
         assert label in chrome
-        for page in PAGES:
+        for page in CONTENT_PAGES:
             assert f">{label}</a>" in read(page), (page, label)
 
 
@@ -167,15 +176,21 @@ def test_every_page_has_share_meta():
         title = re.search(r"<title>(.*?)</title>", html).group(1)
         titles.setdefault(title, []).append(page)
         assert re.search(r'<meta name="description" content="[^"]{40,}"', html), page
-        assert f'<link rel="canonical" href="https://butlerwake-alt.github.io/sift/{"" if page == "index.html" else page}"' in html, page
+        canonical = {"index.html": "", "launch.html": "launch/"}.get(page, page)  # launch.html mirrors the launch/ share landing
+        assert f'<link rel="canonical" href="https://butlerwake-alt.github.io/sift/{canonical}"' in html, page
         for prop in ("og:title", "og:description", "og:image", "og:image:alt", "og:url"):
             assert f'property="{prop}"' in html, (page, prop)
         for name in ("twitter:card", "twitter:title", "twitter:description", "twitter:image", "twitter:image:alt"):
             assert f'name="{name}"' in html, (page, name)
-        assert 'content="summary_large_image"' in html
+        if page in ("index.html", "launch.html"):
+            # The homepage and share landing use the square app icon (sift-share-logo.jpg) with a "summary" card on purpose.
+            assert 'name="twitter:card" content="summary"' in html and "sift-share-logo.jpg" in html, page
+        else:
+            assert 'content="summary_large_image"' in html, page
         for img in re.findall(r'content="https://butlerwake-alt\.github\.io/sift/([^"]+\.png)"', html):
             assert (HERE / img).exists(), (page, img)
-        assert 'rel="stylesheet" href="factsheet.css' in html, page
+        if page in CONTENT_PAGES:
+            assert 'rel="stylesheet" href="factsheet.css' in html, page
     assert all(len(v) == 1 for v in titles.values()), titles
 
 

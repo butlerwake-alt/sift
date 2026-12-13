@@ -42,7 +42,10 @@ def test_generated_risk_and_disclosure_labels():
     assert 'Forward limit breached · still tracking' in html
     assert 'not a guaranteed stop-loss' in html
     assert 'Share-price change since disclosure' in html
-    assert html.count('Historical backtest</a>') >= 4
+    # Since the streamlined homepage (#30) the strategy cards with per-card backtest links are gone; forward rows link to
+    # each strategy's forward view and the Backtests section stays one tap away in the shared tabs.
+    assert html.count('view=forward') >= 2
+    assert 'label: "Backtests"' in (ROOT/'site-chrome.js').read_text(encoding='utf-8')
     assert html.index('id="paper-bots"') < html.index('id="home-changes-title"')
     assert 'candidate is not a tested strategy' in html
 
