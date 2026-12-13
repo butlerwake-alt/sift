@@ -12,27 +12,66 @@ div,article{display:flex;gap:8px;justify-content:space-between}button[aria-press
 article{padding:14px 0;align-items:center}article+article{border-top:1px solid #e2e8ee}span:last-child{text-align:right;flex-shrink:0}
 strong,small{display:block}strong{font-size:21px}section,details{margin:12px 0}h2{font-size:18px;margin:0}footer{font-size:14px}
 </style></head><body><nav><a href="bear-lab.html">← &nbsp; S I F T &nbsp; / &nbsp; Bear Lab</a></nav>
-<main><small>HISTORICAL SIMULATION · PAPER ONLY</small>
+<main><small>STOCKS &amp; BITCOIN · PAPER ONLY</small>
 <h1>What happened to $10,000?</h1>
 <p>Each account starts with the same amount. Compare the ending balance, gain or loss, and largest decline from a peak.</p>
 <div><button value="SPY" aria-pressed="true">Stocks · SPY</button><button value="BTC" aria-pressed="false">Bitcoin</button></div>
+<section><h2>Forward paper accounts</h2><aside id="forward" aria-live="polite">Checking daily marks…</aside></section>
+<h2>Historical comparisons</h2>
 <label>Test period<select id="period"><option value="Holdout">2024 – Dec 11, 2026</option><option value="Full">Full history</option><option value="Early">Through 2023</option><option id="crisis">2008</option><option value="Crash">2020 crash</option><option value="Rebound">2020 rebound</option><option>2022</option><option>2023</option></select></label>
 <small id="dates"></small>
 <p>Strategies target 10% exposure. Compare them with the 10% benchmark first. The fully invested account takes more market risk.</p>
 <aside id="accounts" aria-live="polite">Loading comparisons…</aside>
+<section><h2>Could Treasury bills help?</h2>
+<p>Start with $9,000 in short-term Treasury bills through BIL. Compare timing the other $1,000 with simply holding it in the market.</p>
+<aside id="reserve" aria-live="polite">Loading defensive test…</aside>
+<details><summary>Reserve Trend rules and limits</summary>
+<p>The $1,000 portion buys at the next close when price is above both the 20- and 200-day averages and the 200-day average has risen over 20 sessions. Otherwise it moves to cash at the next close. Fixed mix buys once. Bills only puts all $10,000 in BIL. The portions can grow independently.</p>
+<p>BIL uses adjusted closes including distributions, 0.05% trading costs and the latest available mark on weekends. Each comparison starts on the first available US session. Reserve Trend halts at 10% closing drawdown and exits at the next available closes. It lost 15.76% from peak in the full Bitcoin test. Both passive benchmarks run without a halt.</p>
+<p>Historical experiment only. Both markets trailed bills alone in 2022 and the 2024–26 test.</p></details></section>
 <details><summary>How to read the results</summary>
 <p>Each period is a fresh $10,000 simulation. A halt stops that run permanently after the 10% closing drawdown trigger. The next close can produce a larger loss. Passive benchmarks have no halt. They buy once and drift. Cash earns zero.</p>
 <p>Chameleon follows trends in either direction. Bull Trap tests failed rallies. Bear Cross takes inverse exposure when the 50-day average falls below the 200-day average. Early Exit adds a close above the 20-day average as an exit or veto until the next bearish cross.</p>
 <p>Both new rules lost in the 2024–26 comparison and were rejected. Early Exit was designed after seeing the original results. Bitcoin Chameleon hit the halt in its full run. These historical tests do not predict forward returns.</p>
 <p>Yahoo Finance adjusted SPY and Coinbase BTC-USD closes. Signals fill at the next close. Costs on turnover are 0.05% for stocks and 0.375% for Bitcoin. Daily inverse returns are simulated with annual costs of 1% and 8% respectively. No borrowing. Open positions are marked to market. Figures are rounded.</p>
 </details>
-<footer><a href="paper-10k.json">Account data</a> · <a href="bear-cross.json">Inverse fund checks</a> · <a href="bear-lab.html">Bear Lab rules</a></footer></main>
+<footer><a href="reserve-10k.json">Reserve data</a> · <a href="paper-10k.json">Account data</a> · <a href="bear-cross.json">Inverse fund checks</a> · <a href="bear-lab.html">Bear Lab rules</a></footer></main>
 <script>
 const el=id=>document.getElementById(id), buttons=document.querySelectorAll('button');
 const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
-let market='SPY';
+let market='SPY', books, reserves;
+function forward(){
+ const box=el('forward'), book=books?.[market];
+ if(!book)return;
+ const models=['Selector','Chameleon','Bull Trap'];
+ if(!models.every(n=>book[n]?.Forward)){
+  box.textContent='Starts Dec 14, 2026 · Awaiting the first completed session. Last data '+book.asof+'.';
+  return;
+ }
+ const f=book.Selector.Forward;
+ if(!models.every(n=>book[n].Forward.end===f.end && book[n].Forward.start===f.start &&
+  ['net','dd','hold'].every(k=>Number.isFinite(book[n].Forward[k])))){
+   box.textContent='Awaiting consistent marks.';return;
+ }
+ box.innerHTML='<small>'+market+' · '+f.start+' → '+f.end+'</small>'+models.map(n=>{
+  const m=book[n].Forward;
+  return '<article><span><b>'+n+'</b><small>'+(m.halted?'Halted':m.exposure)+' · Drawdown '+m.dd.toFixed(2)+'%</small></span><span><strong>'+money(10000+100*m.net)+'</strong><small>'+money(100*m.net)+' · '+m.net.toFixed(2)+'%</small></span></article>';
+ }).join('')+'<p>10% buy and hold · '+money(10000+100*f.hold)+'</p>';
+}
+function reserve(){
+ const row=reserves?.markets[market][el('period').value];
+ if(!row)return;
+ const [test,fixed,bills]=row.accounts;
+ const diff=test.ending-bills.ending;
+ el('reserve').innerHTML='<small>'+row.start+' → '+row.end+'</small>'+row.accounts.map(m=>
+ '<article><span><b>'+m.name+'</b><small>Drawdown '+m.drawdown_pct.toFixed(2)+'%'+(m.halted?' · Halted':'')+'</small></span><span><strong>'+money(m.ending)+'</strong><small>'+money(m.profit)+' · '+m.return_pct.toFixed(2)+'%</small></span></article>'
+ ).join('')+'<p>Reserve Trend finished '+(Math.abs(diff)<.5?'even with':money(Math.abs(diff))+(diff>0?' ahead of':' behind'))+' bills alone.</p>';
+}
+fetch('bear-lab.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{books=d;forward()}).catch(()=>el('forward').textContent='Forward data unavailable.');
+fetch('reserve-10k.json').then(r=>r.json()).then(d=>{reserves=d;reserve()}).catch(()=>el('reserve').textContent='Reserve data unavailable.');
 fetch('paper-10k.json').then(r=>r.json()).then(data=>{
  function render(){
+  forward();reserve();
   const key=el('period').value, row=data.markets[market][key];
   el('dates').textContent=market+' · '+row.start+' → '+row.end;
   el('accounts').innerHTML=['Paper strategies','Benchmarks'].map((title,i)=>
