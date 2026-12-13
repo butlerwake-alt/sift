@@ -361,7 +361,7 @@
     var t = e.target.closest ? e.target.closest("[data-n]") : null;
     if (t && (t.classList.contains("dv-chip") || t.classList.contains("dv-erow"))) select(+t.dataset.n, t.classList.contains("dv-chip"));
   });
-  var tgl = $(".nav-toggle"); if (tgl) tgl.addEventListener("click", function () { var n = $(".site-nav"); var o = n.classList.toggle("is-open"); tgl.setAttribute("aria-expanded", String(o)); });
+  // Phone Menu button is handled once by site-chrome.js; a second toggle here cancelled it out.
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { drawCharts(byN[state.sel]); relocateSublabel(); renderEngine(); }, 120); });
 
   var q = /[?&]s=(\d+)/.exec(location.search); if (q && byN[+q[1]]) state.sel = +q[1];
