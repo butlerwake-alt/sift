@@ -1,5 +1,5 @@
 /* SIFT service worker: shell cache + network-first market/paper data. */
-const VERSION = "sift-pwa-20261213autoupdate";
+const VERSION = "sift-pwa-20261213terminal1";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 
@@ -8,6 +8,8 @@ const PRECACHE = [
   BASE,
   BASE + "index.html",
   BASE + "styles.css",
+  BASE + "terminal.css",
+  BASE + "terminal.js",
   BASE + "site-chrome.js",
   BASE + "site-config.js",
   BASE + "site.webmanifest",

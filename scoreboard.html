@@ -35,6 +35,7 @@
   <meta name="twitter:image:alt" content="SIFT Paper Bots: forward-tested trading bots against benchmarks. Paper trading, not financial advice.">
   <link rel="stylesheet" href="styles.css?v=202612131039">
   <link rel="stylesheet" href="factsheet.css?v=202612131039">
+  <link rel="stylesheet" href="terminal.css?v=202612131130">
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -55,26 +56,32 @@
       </div>
     </nav>
   </header>
-  <main id="main" class="wrap">
-    <p><a class="back" href="index.html">Back to the board</a></p>
-    <h1>1-Year Strategy Scoreboard</h1>
-    <p class="page-fresh" id="score-fresh"></p>
-    <p class="lede">Risk-adjusted forward paper results.</p>
-    <p class="meta"><a href="methodology.html">Ranking and drawdown rules</a></p>
-    <div class="score-filters" role="group" aria-label="Filters">
-      <label>Category
-        <select id="filter-cat">
-          <option value="all">All</option>
-          <option value="Stock Strategy">Stock Strategy</option>
-          <option value="Bot Strategy">Bot Strategy</option>
-          <option value="Crypto Bot">Crypto Bot</option>
-          <option value="Memecoin Audit">Memecoin Audit</option>
-          <option value="Existing Desk">Existing Desk</option>
-        </select>
-      </label>
-      <label class="chk"><input type="checkbox" id="filter-dd"> Only within the 10% DD limit</label>
-    </div>
-    <div class="rtable lb-scroll" id="scoreboard-mount"><p class="meta">Loading scoreboard…</p></div>
+  <main id="main" class="tv">
+    <div class="tv-title"><h1>Strategy Scoreboard</h1><div class="asof" id="score-fresh"></div></div>
+    <nav class="tv-seg" aria-label="Strategy pages"><a href="scoreboard.html" aria-current="page">Scoreboard</a><a href="bots.html">Paper Bots</a><a href="desk.html">Live View</a><a href="rejected.html">Rejected</a><a href="paper-10k.html">Paper $10k</a></nav>
+    <section class="tv-key" id="sb-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Loading forward paper results…</li></ul></section>
+    <section class="tv-tools" aria-label="Filters">
+      <input type="search" id="sb-q" placeholder="Search strategies" aria-label="Search strategies">
+      <select id="filter-cat" aria-label="Category">
+        <option value="all">All categories</option>
+        <option value="Stock Strategy">Stock Strategy</option>
+        <option value="Bot Strategy">Bot Strategy</option>
+        <option value="Crypto Bot">Crypto Bot</option>
+        <option value="Memecoin Bot Strategy">Memecoin Bot Strategy</option>
+        <option value="Memecoin Audit">Memecoin Audit</option>
+        <option value="Existing Desk">Existing Desk</option>
+      </select>
+      <select id="sb-sort" aria-label="Sort"><option value="sharpe" selected>Sort: Sharpe</option><option value="ret">Sort: Return</option><option value="dd">Sort: Max drawdown</option></select>
+    </section>
+    <div class="tv-seg" id="sb-label" role="group" aria-label="Label filter"><button type="button" data-l="" aria-pressed="true">All</button><button type="button" data-l="eligible" aria-pressed="false">Eligible</button><button type="button" data-l="research-only" aria-pressed="false">Research-only</button><label class="tv-b" style="min-height:34px;padding:0 .7rem;font-size:.62rem"><input type="checkbox" id="filter-dd" style="margin-right:.35rem"> Only within the 10% DD limit</label></div>
+    <section class="tv-panel" style="margin-top:.6rem" aria-labelledby="sb-h">
+      <div class="tv-ph"><h2 id="sb-h">Forward paper results <span id="sb-count" class="meta"></span></h2><span class="meta">Tap a row for details</span></div>
+      <div class="tv-colhead" aria-hidden="true"><span>#</span><span>Strategy</span><span>Category</span><span>Days</span><span>Return</span><span>Bench</span><span>Max DD</span><span>Sharpe</span><span></span></div>
+      <div id="scoreboard-mount" class="tv-rows"><p class="tv-note">Loading scoreboard…</p></div>
+      <p class="tv-note">Forward paper results from each test's start date, ranked by forward Sharpe. Eligible = inside the 10% drawdown limit; Research-only = has broken it, forward or in its backtest. Under 90 days is too early to judge. Leverage Lab and the vol-targeted b1/b2 desk bots are not ranked here. Not financial advice.</p>
+    </section>
+    <details class="tv-more"><summary>How ranking and drawdown rules work</summary><div class="body">Every strategy starts with $10,000 of simulated money. Return, benchmark and drawdown are measured from each test's start date. Strategies that broke the 10% drawdown limit stay on the board as Research-only. See <a href="methodology.html" style="text-decoration:underline">Methodology</a> for the full rules.</div></details>
+    <p class="tv-foot">Paper trading, simulated. SIFT places no real orders. Educational research, not financial advice.</p>
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
@@ -112,7 +119,8 @@
   <script src="data.js?v=202612131039"></script>
   <script src="new_experiments_data.js?v=202612131039"></script>
   <script src="factsheet.js?v=202612131039"></script>
+  <script src="terminal.js?v=202612131130"></script>
   <script src="scoreboard.js?v=202612131039"></script>
-  <script src="site-chrome.js?v=202612131039"></script>
+  <script src="site-chrome.js?v=202612131130"></script>
 </body>
 </html>

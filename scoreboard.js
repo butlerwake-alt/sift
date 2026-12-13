@@ -1,4 +1,4 @@
-/* 1-Year Strategy Scoreboard — presentation only. */
+/* 1-Year Strategy Scoreboard — presentation only. Exposes SiftScore.collect for the homepage. */
 (function () {
   "use strict";
 
@@ -75,11 +75,14 @@
     if (/\bb1\b|\bb2\b/i.test(blob) && /vol-?\s*target/i.test(blob)) return true;
     return false;
   }
-  function collectRows() {
+  function collectRows(sift, neo, opts) {
+    opts = opts || {};
+    if (sift === undefined) sift = typeof SIFT !== "undefined" ? SIFT : null;
+    if (neo === undefined) neo = window.NEW_EXPERIMENTS;
     var rows = [];
-    var capital = (window.SIFT && SIFT.capital) || 10000;
+    var capital = (sift && sift.capital) || 10000;
 
-    (SIFT && SIFT.strategies || []).forEach(function (s) {
+    (sift && sift.strategies || []).forEach(function (s) {
       if (s.planned) return;
       if (isExcludedB1B2(s)) return;
       // Exclude vol-targeted desk b1/b2 naming if ever present
@@ -118,11 +121,11 @@
         cashBeat: false,
         sharpe: forwardSharpe(s.points),
         trades: null,
-        href: "strategy.html?n=" + s.n
+        href: "strategy.html?n=" + s.n,
+        src: s
       });
     });
 
-    var neo = window.NEW_EXPERIMENTS;
     (neo && neo.strategies || []).forEach(function (s) {
       if (isExcludedB1B2(s)) return;
       var fam = familyOf(s);
@@ -165,10 +168,12 @@
         cashBeat: cashBeat,
         sharpe: forwardSharpe(s.equity_curve),
         trades: s.forward_trades,
-        href: "bots.html?id=" + encodeURIComponent(s.id)
+        href: "bots.html?id=" + encodeURIComponent(s.id),
+        src: s
       });
     });
 
+    if (opts.noMeme) return rows;
     // Memecoin audit aggregate (buyable graded) as one scoreboard row
     fetch("memescan/data/board.json?t=" + Date.now()).then(function (r) {
       if (!r.ok) throw new Error("no memescan");
@@ -220,52 +225,53 @@
     return rows;
   }
 
+  // Terminal-style board: one collapsible row per strategy (label, category and the
+  // "Why we picked this" note inside). Default order stays forward Sharpe, high to low.
+  var LIMIT = 12, expanded = false, labelFilter = "";
+  function val(id) { var n = document.getElementById(id); return n ? n.value : ""; }
   function paint() {
     var host = document.getElementById("scoreboard-mount");
-    if (!host) return;
-    var cat = document.getElementById("filter-cat").value;
-    var ddOnly = document.getElementById("filter-dd").checked;
-    var rows = (window.__SCORE_ROWS || []).slice();
-    rows = rows.filter(function (r) {
+    if (!host || !window.TV) return;
+    var all = TV.decorate(window.__SCORE_ROWS || []);
+    var q = val("sb-q").trim().toLowerCase(), cat = val("filter-cat") || "all", sort = val("sb-sort") || "sharpe";
+    var ddBox = document.getElementById("filter-dd");
+    if (ddBox && ddBox.checked) labelFilter = "eligible";
+    var rows = all.filter(function (r) {
       if (cat !== "all" && r.category !== cat) return false;
-      if (ddOnly && r.overDd) return false;
+      if (labelFilter && r.label !== labelFilter) return false;
+      if (q && (r.cleanName + " " + (r.category || "") + " " + (r.family || "")).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
-    rows.sort(function (a, b) {
-      var as = a.sharpe, bs = b.sharpe;
-      if (as == null && bs == null) return (b.ret || -999) - (a.ret || -999);
-      if (as == null) return 1;
-      if (bs == null) return -1;
-      return bs - as;
-    });
-    var body = rows.map(function (r, i) {
-      return "<tr>" +
-        "<td class=\"num-col\">" + (i + 1) + "</td>" +
-        "<th scope=\"row\"><a href=\"" + esc(r.href) + "\">" + (r.nameHtml || esc(r.name)) + "</a>" +
-        (r.ddBadge || (r.overDd ? ' <span class="dd-breach">Over 10% DD limit</span>' : "")) +
-        (r.histNote || "") + "</th>" +
-        "<td>" + (r.familyHtml || esc(r.family || r.category || "—")) + "</td>" +
-        "<td>" + esc(r.start || "—") + "</td>" +
-        "<td class=\"num-col\">" + (r.days == null ? "—" : r.days) + "</td>" +
-        "<td class=\"num-col\">" + money(r.equity) + "</td>" +
-        "<td class=\"num-col " + tone(r.ret) + "\">" + pct(r.ret) +
-        (r.days != null && r.days < 90 ? ' <span class="early-flag">Too early</span>' : "") + "</td>" +
-        "<td class=\"num-col " + tone(r.benchRet) + "\">" + pct(r.benchRet) +
-        (r.gapPts == null ? "" : ' <span class="lb-sub">' + (r.gapPts > 0 ? "+" : r.gapPts < 0 ? "−" : "") + Math.abs(r.gapPts).toFixed(2) + " pts</span>") + "</td>" +
-        "<td>" + (r.beat == null ? "—" : r.beat ? "Yes" : "No") +
-        (r.cashBeat ? ' <span class="lb-sub">In cash · falling bench</span>' : "") + "</td>" +
-        "<td class=\"num-col\">" + pct(r.maxDd) +
-        (r.histDd != null ? '<span class="lb-sub">Hist ' + pct(r.histDd) + "</span>" : "") + "</td>" +
-        "<td class=\"num-col\">" + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</td>" +
-        "<td class=\"num-col\">" + (r.trades == null ? "—" : r.trades) + "</td>" +
-        "</tr>";
-    }).join("");
-    host.innerHTML = '<table><thead><tr>' +
-      "<th>#</th><th>Name</th><th>Family</th><th>Start</th><th>Days</th><th>Value</th><th>Return</th><th>Benchmark</th><th>Beat?</th><th>Max DD</th><th>Sharpe</th><th>Trades</th>" +
-      "</tr></thead><tbody>" + (body || '<tr><td colspan="12">No rows match the filters.</td></tr>') + "</tbody></table>";
+    if (sort === "ret") rows.sort(function (a, b) { return (b.ret == null ? -999 : b.ret) - (a.ret == null ? -999 : a.ret); });
+    else if (sort === "dd") rows.sort(function (a, b) { return (b.maxDd == null ? -9 : b.maxDd) - (a.maxDd == null ? -9 : a.maxDd); });
+    else rows.sort(TV.sortSharpe);
+    var shown = expanded ? rows : rows.slice(0, LIMIT);
+    host.innerHTML = (shown.map(function (r, i) { return TV.row(r, i); }).join("") || '<p class="tv-note">No strategies match.</p>') +
+      (rows.length > LIMIT ? '<button type="button" class="tv-showall" id="sb-showall">' + (expanded ? "Show top " + LIMIT + " only" : "Show all " + rows.length + " strategies") + "</button>" : "");
+    var more = document.getElementById("sb-showall");
+    if (more) more.addEventListener("click", function () { expanded = !expanded; paint(); });
+    var cnt = document.getElementById("sb-count");
+    if (cnt) cnt.textContent = "· " + rows.length + " of " + all.length;
+    paintKey(all);
+  }
+  function paintKey(all) {
+    var key = document.getElementById("sb-key");
+    if (!key) return;
+    var E = TV.esc;
+    var ranked = all.filter(function (r) { return r.ret != null && r.id !== "memescan-v2"; });
+    if (!ranked.length) return;
+    var elig = ranked.filter(function (r) { return r.label === "eligible"; });
+    var bySh = ranked.slice().sort(TV.sortSharpe)[0];
+    var byR = ranked.slice().sort(function (a, b) { return b.ret - a.ret; })[0];
+    var early = ranked.filter(function (r) { return r.early; }).length;
+    key.innerHTML = "<h2>Key takeaways</h2><ul>" +
+      "<li><b>" + elig.length + " of " + ranked.length + "</b> strategies are Eligible (inside the 10% drawdown limit); " + (ranked.length - elig.length) + " are Research-only.</li>" +
+      "<li>Top by Sharpe: <b>" + E(bySh.cleanName) + "</b> (" + TV.pct(bySh.ret) + ", " + (bySh.days == null ? "—" : bySh.days) + " days). Top by return: <b>" + E(byR.cleanName) + "</b> (" + TV.pct(byR.ret) + ", " + byR.label.replace("-", " ") + ").</li>" +
+      "<li>" + early + " of " + ranked.length + " have under 90 days of forward data, so the ranking is early and can change.</li></ul>";
   }
 
   function init() {
+    if (!document.getElementById("scoreboard-mount")) return;
     var fresh = document.getElementById("score-fresh");
     if (fresh && window.SiftFresh) {
       var neoStamp = window.NEW_EXPERIMENTS && window.NEW_EXPERIMENTS.generated_at;
@@ -274,9 +280,19 @@
     }
     collectRows();
     paint();
-    document.getElementById("filter-cat").addEventListener("change", paint);
-    document.getElementById("filter-dd").addEventListener("change", paint);
+    ["filter-cat", "sb-sort"].forEach(function (id) { var n = document.getElementById(id); if (n) n.addEventListener("change", paint); });
+    var dd = document.getElementById("filter-dd"); if (dd) dd.addEventListener("change", function () { if (!dd.checked) labelFilter = ""; paint(); });
+    var q = document.getElementById("sb-q"); if (q) q.addEventListener("input", paint);
+    [].forEach.call(document.querySelectorAll("#sb-label button"), function (b) {
+      b.addEventListener("click", function () {
+        labelFilter = b.getAttribute("data-l") || "";
+        if (dd) dd.checked = false;
+        [].forEach.call(document.querySelectorAll("#sb-label button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        paint();
+      });
+    });
   }
+  window.SiftScore = { collect: collectRows };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

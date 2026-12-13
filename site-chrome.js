@@ -1,4 +1,4 @@
-/* Shared nav, mobile accordions, and research-only copy. Presentation only. */
+/* Shared nav (every section a visible tab), mobile accordions, and research-only copy. Presentation only. */
 (function () {
   "use strict";
 
@@ -338,11 +338,11 @@
   }
 
   function mountShare() {
-    var bar = document.querySelector(".nav-bar");
+    var bar = document.querySelector(".tv-bar") || document.querySelector(".nav-bar");
     if (!bar || bar.querySelector(".nav-share")) return;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "nav-share";
+    btn.className = bar.classList.contains("tv-bar") ? "nav-share tv-share" : "nav-share";
     btn.textContent = "Share";
     btn.setAttribute("aria-label", "Share SIFT");
     btn.addEventListener("click", function () { shareSift(); });
@@ -496,84 +496,62 @@
     return path;
   }
 
-  function navLink(href, label, opts) {
-    opts = opts || {};
-    var cur = opts.current ? ' aria-current="page"' : "";
-    var cls = opts.cta ? ' class="nav-cta"' : "";
-    var nav = opts.nav ? ' data-nav="' + opts.nav + '"' : "";
-    return "<a href=\"" + href + "\"" + cls + nav + cur + ">" + label + "</a>";
-  }
+  // Every section is a visible tab: no "More" dropdown and no bottom bar (Brian, Dec 13 2026).
+  // Order: the five primary sections first (same order as before), each followed by its related pages.
+  var SITE_TABS = [
+    { href: "index.html", label: "Dashboard", page: "index.html" },
+    { href: "bots.html", label: "Paper Bots", page: "bots.html", also: ["strategy.html"] },
+    { href: "scoreboard.html", label: "Scoreboard", page: "scoreboard.html" },
+    { href: "desk.html", label: "Live View", page: "desk.html" },
+    { href: "rejected.html", label: "Rejected", page: "rejected.html" },
+    { href: "qqqi.html", label: "QQQ vs QQQI", page: "qqqi.html" },
+    { href: "research.html", label: "Backtests", page: "research.html" },
+    { href: "desk/", label: "Research Desk", page: "desk" },
+    { href: "prompts.html", label: "Prompt Library", page: "prompts.html" },
+    { href: "methodology.html", label: "Methodology", page: "methodology.html" },
+    { href: "conditions.html", label: "Bitcoin conditions", page: "conditions.html" },
+    { href: "index.html#markets", label: "Markets" },
+    { href: "memescan.html", label: "Meme Coins", page: "memescan.html" },
+    { href: "news.html", label: "XRP News", page: "news.html" },
+    { href: "small-cap-alerts.html", label: "Small-Cap Alerts", page: "small-cap-alerts.html" },
+    { href: "follow_money.html", label: "Follow the Money", page: "follow_money.html" },
+    { href: "updates.html", label: "Updates", page: "updates.html" },
+    { href: "leverage.html", label: "Leverage Lab", page: "leverage.html" },
+    { href: "videos.html", label: "Videos", page: "videos.html", videos: true },
+    { href: "disclaimer.html", label: "Disclaimer", page: "disclaimer.html" }
+  ];
 
-  function normalizeSiteNav() {
-    var panel = document.getElementById("site-menu");
-    if (!panel || panel.dataset.siftNav === "1") return;
-    var page = pageKind();
-    var primary = [
-      { href: "index.html", label: "Dashboard", on: page === "index.html" },
-      { href: "bots.html", label: "Paper Bots", on: page === "bots.html" },
-      { href: "scoreboard.html", label: "Scoreboard", on: page === "scoreboard.html" },
-      { href: "research.html", label: "Backtests", on: page === "research.html" },
-      { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" }
-    ];
-    var more = [
-      { href: "desk/", label: "Research Desk", on: page === "desk" },
-      { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html" },
-      { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html" },
-      { href: "news.html", label: "XRP News", on: page === "news.html" },
-      { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
-      { href: "conditions.html", label: "Bitcoin conditions", on: page === "conditions.html" },
-      { href: "desk.html", label: "Live View", on: page === "desk.html" },
-      { href: "leverage.html", label: "Leverage Lab", on: page === "leverage.html" },
-      { href: "rejected.html", label: "Rejected", on: page === "rejected.html" },
-      { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
-      { href: "index.html#markets", label: "Markets" },
-      { href: "updates.html", label: "Updates", on: page === "updates.html" },
-      { href: "videos.html", label: "Videos", videos: true },
-      { href: "methodology.html", label: "Methodology", on: page === "methodology.html" },
-      { href: "disclaimer.html", label: "Disclaimer", on: page === "disclaimer.html" }
-    ];
-    var moreOpen = more.some(function (m) { return m.on; });
-    var html = primary.map(function (p) {
-      return navLink(p.href, p.label, { current: p.on, cta: p.cta, nav: p.nav });
+  function tabsHtml(page) {
+    return SITE_TABS.map(function (t) {
+      var on = t.page === page || (t.also && t.also.indexOf(page) >= 0);
+      return '<a href="' + t.href + '"' + (on ? ' aria-current="page"' : "") + (t.videos ? " data-videos-nav hidden" : "") + ">" + t.label + "</a>";
     }).join("");
-    html += '<details class="nav-more"' + (moreOpen ? " open" : "") + '><summary>More</summary><div class="nav-more-panel">';
-    more.forEach(function (m) {
-      if (m.videos) html += '<a href="' + m.href + '" data-videos-nav hidden>' + m.label + "</a>";
-      else html += navLink(m.href, m.label, { current: !!m.on, nav: m.nav });
-    });
-    html += "</div></details>";
-    panel.innerHTML = html;
-    panel.dataset.siftNav = "1";
   }
 
-  function normalizeTabbar() {
-    var bar = document.querySelector(".tabbar");
-    if (!bar) return;
+  // Builds the shared light header (brand row + every section as a tab) and hides the old
+  // static header. The static header stays in each page's HTML as a no-JS fallback.
+  function normalizeSiteNav() {
+    if (document.getElementById("tv-mast")) return;
     var page = pageKind();
-    function tab(href, label, on) {
-      return '<a href="' + href + '"' + (on ? ' aria-current="page"' : "") + "><span>" + label + "</span></a>";
-    }
-    bar.innerHTML =
-      tab("index.html", "Home", page === "index.html") +
-      tab("follow_money.html", "Follow", page === "follow_money.html") +
-      tab("bots.html", "Bots", page === "bots.html") +
-      tab("research.html", "Backtests", page === "research.html") +
-      '<a href="#site-menu" class="tab-more"><span>More</span></a>';
-    var more = bar.querySelector(".tab-more");
-    if (more) {
-      more.addEventListener("click", function (event) {
-        event.preventDefault();
-        var nav = document.querySelector(".site-nav");
-        var btn = nav && nav.querySelector(".nav-toggle");
-        var details = document.querySelector(".nav-more");
-        if (nav && btn) {
-          nav.classList.add("is-open");
-          btn.setAttribute("aria-expanded", "true");
-        }
-        if (details) details.open = true;
-        if (nav) nav.scrollIntoView({ block: "start" });
-      });
-    }
+    var head = document.createElement("header");
+    head.className = "tv-mast";
+    head.id = "tv-mast";
+    head.innerHTML =
+      '<div class="tv-bar"><a class="tv-brand" href="index.html"><img src="icon-192.png" alt="" width="26" height="26">SIFT</a>' +
+      '<span class="tv-tag">Paper trading · simulated</span><span class="tv-spacer"></span></div>' +
+      '<nav class="tv-tabs" aria-label="All sections">' + tabsHtml(page) + "</nav>";
+    var skip = document.querySelector(".skip-link");
+    if (skip && skip.parentNode === document.body) document.body.insertBefore(head, skip.nextSibling);
+    else document.body.insertBefore(head, document.body.firstChild);
+    document.documentElement.classList.add("sift-tv-chrome");
+    var panel = document.getElementById("site-menu");
+    if (panel) panel.dataset.siftNav = "1";
+  }
+
+  // The old bottom tab bar (Home, Follow, Bots, Backtests, More) is retired: every section
+  // is already a visible tab at the top, so the bar is hidden on every page.
+  function normalizeTabbar() {
+    document.querySelectorAll(".tabbar").forEach(function (bar) { bar.hidden = true; });
   }
 
   function normalizeFooter() {

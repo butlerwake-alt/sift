@@ -90,6 +90,8 @@ step desk_view node tools/build_desk_view.mjs
 # Leverage Lab (leverage.html): forward paper tracking of the walled-off, Research-only leveraged experiments.
 # Writes data/leverage_lab.js only (never data.js, rankings or desk data). Non-fatal and bounded: on failure the previous file stays.
 step leverage_lab timeout 600 python3 leverage_lab/build.py
+# Homepage category tiles (index.html home-tiles markers): one tile per section, sparkline only where real series exist. Non-fatal.
+step home_tiles node tools/build_home_tiles.mjs
 # Print any card still behind the latest expected date (read-only; never blocks the publish).
 python3 tools/check_freshness.py || true
 # Box engines must match their version-controlled copies in engines/ (read-only; never blocks).
