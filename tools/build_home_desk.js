@@ -87,13 +87,16 @@ const latestDecision = dailyFiles.map((name) => ({
   record: JSON.parse(read("research/daily/" + name)),
 })).find(({ record }) => record.name && researchDecisions[record.status]);
 
+const holdoutReturn = latestDecision?.record.backtest?.metrics?.holdout?.totalReturn;
+const holdoutNote = Number.isFinite(holdoutReturn) ? " · Holdout return " + percent(holdoutReturn) : "";
+
 const changes = '<p class="home-desk-meta">Recorded paper activity for ' + time(latestMark) + "</p>\n      " +
   (tradeEvents.length ? list(tradeEvents.slice(0, 3).map((event) =>
     row(event.href, event.stratName, escape([event.label, event.symbols.join(", ")].filter(Boolean).join(" · ")))))
     : "<p>No paper trades recorded for this date.</p>") +
   (latestDecision ? '<p class="home-desk-meta">Research decision · ' + time(latestDecision.name.slice(0, 10)) +
     ' · <a href="research/daily/' + encodeURIComponent(latestDecision.name) + '">' +
-    escape(latestDecision.record.name) + '</a> · ' + escape(researchDecisions[latestDecision.record.status]) + '</p>' : "");
+    escape(latestDecision.record.name) + '</a> · ' + escape(researchDecisions[latestDecision.record.status]) + holdoutNote + '</p>' : "");
 
 
 const stories = JSON.parse(read("data/trade_stories.json")).stories;
