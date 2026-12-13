@@ -498,12 +498,13 @@
       { href: "follow_money.html", label: "Follow the Money", on: page === "follow_money.html" }
     ];
     var more = [
-      { href: "desk/", label: "Research Desk", on: page === "desk" || page.indexOf("desk") === 0 },
+      { href: "desk/", label: "Research Desk", on: page === "desk" },
       { href: "small-cap-alerts.html", label: "Small-Cap Alerts", on: page === "small-cap-alerts.html" },
       { href: "memescan.html", label: "Meme Coins", on: page === "memescan.html" },
       { href: "news.html", label: "XRP News", on: page === "news.html" },
       { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
       { href: "conditions.html", label: "Bitcoin conditions", on: page === "conditions.html" },
+      { href: "desk.html", label: "Desk view", on: page === "desk.html" },
       { href: "rejected.html", label: "Rejected", on: page === "rejected.html" },
       { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
       { href: "index.html#markets", label: "Markets" },
@@ -570,6 +571,7 @@
       '<a href="scoreboard.html">Scoreboard</a>' +
       '<a href="index.html#leaderboard">Strategies</a>' +
       '<a href="research.html">Backtests</a>' +
+      '<a href="desk.html">Desk view</a>' +
       '<a href="rejected.html">Rejected</a>' +
       '<a href="conditions.html">Bitcoin conditions</a>' +
       '<a href="qqqi.html">QQQ vs QQQI</a>' +
