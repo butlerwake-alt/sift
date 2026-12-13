@@ -29,6 +29,11 @@ strong,small{display:block}strong{font-size:21px}section,details{margin:12px 0}h
 <p>The $1,000 portion buys at the next close when price is above both the 20- and 200-day averages and the 200-day average has risen over 20 sessions. Otherwise it moves to cash at the next close. Fixed mix buys once. Bills only puts all $10,000 in BIL. The portions can grow independently.</p>
 <p>BIL uses adjusted closes including distributions, 0.05% trading costs and the latest available mark on weekends. Each comparison starts on the first available US session. Reserve Trend halts at 10% closing drawdown and exits at the next available closes. It lost 15.76% from peak in the full Bitcoin test. Both passive benchmarks run without a halt.</p>
 <p>Historical experiment only. Both markets trailed bills alone in 2022 and the 2024–26 test.</p></details></section>
+<section><aside id="defense" aria-live="polite">Loading bear market experiments…</aside>
+<details><summary>Experimental rules and risks</summary>
+<p>A downtrend means price is below its 200-day average and that average is lower than 20 sessions ago. Sustained decline uses simulated inverse exposure throughout that condition. Bear rally goes long only during that condition when price is above its 10-day average. Otherwise both exit to cash. Signals fill at the next close.</p>
+<p>For stocks, sector rotation checks the first session each month. If SPY is below its 200-day average, put 10% in the strongest positive 63-session performer among consumer staples (XLP), utilities (XLU) and health care (XLV). Otherwise hold only BIL. Equal sectors divides 10% equally across all three. BIL holds the balance. Targets reset daily with 0.05% costs on turnover, using Yahoo Finance adjusted closes and the prior session’s decision. Sector entries count new positions outside bills.</p>
+<p>Historical research only. No strategy here controls the forward selector. Short samples can depend on a single trade. <a href="defense-10k.json">Results data</a></p></details></section>
 <details><summary>How to read the results</summary>
 <p>Each period is a fresh $10,000 simulation. A halt stops that run permanently after the 10% closing drawdown trigger. The next close can produce a larger loss. Passive benchmarks have no halt. They buy once and drift. Cash earns zero.</p>
 <p>Chameleon follows trends in either direction. Bull Trap tests failed rallies. Bear Cross takes inverse exposure when the 50-day average falls below the 200-day average. Early Exit adds a close above the 20-day average as an exit or veto until the next bearish cross.</p>
@@ -58,6 +63,16 @@ function forward(){
   return '<article><span><b>'+n+'</b><small>'+(m.halted?'Halted':m.exposure)+' · Drawdown '+m.dd.toFixed(2)+'%</small></span><span><strong>'+money(10000+100*m.net)+'</strong><small>'+money(100*m.net)+' · '+m.net.toFixed(2)+'%</small></span></article>';
  }).join('')+'<p>10% buy and hold · '+money(10000+100*f.hold)+'</p>';
 }
+let defense;
+function showDefense(){
+ const row=defense?.markets[market][el('period').value];
+ if(!row)return;
+ const cards=list=>list.map(m=>'<article><span><b>'+m.name+'</b><small>Drawdown '+m.drawdown_pct.toFixed(2)+'%'+(m.halted?' · Halted':'')+'</small><small>'+(m.name==='Bills only'?'Benchmark':m.entries+' '+(m.entries===1?'entry':'entries'))+'</small></span><span><strong>'+money(m.ending)+'</strong><small>'+money(m.profit)+' · '+m.return_pct.toFixed(2)+'%</small></span></article>').join('');
+ el('defense').innerHTML='<h2>Bear market experiments</h2><p>10% target exposure, remaining cash earns zero. Compare with cash and the 10% benchmark above.</p>'+cards(row.accounts)+
+ '<p>Sustained decline hit the halt in both full runs. Shorter windows restart with $10,000.</p>'+
+ (row.sector?'<h2>Defensive sectors</h2><small>From '+row.sector_start+' · 90–100% in BIL</small>'+cards(row.sector):'');
+}
+fetch('defense-10k.json').then(r=>r.json()).then(d=>{defense=d;showDefense()}).catch(()=>el('defense').textContent='Defensive test data unavailable.');
 function reserve(){
  const row=reserves?.markets[market][el('period').value];
  if(!row)return;
@@ -71,7 +86,7 @@ fetch('bear-lab.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{books=d;for
 fetch('reserve-10k.json').then(r=>r.json()).then(d=>{reserves=d;reserve()}).catch(()=>el('reserve').textContent='Reserve data unavailable.');
 fetch('paper-10k.json').then(r=>r.json()).then(data=>{
  function render(){
-  forward();reserve();
+  forward();reserve();showDefense();
   const key=el('period').value, row=data.markets[market][key];
   el('dates').textContent=market+' · '+row.start+' → '+row.end;
   el('accounts').innerHTML=['Paper strategies','Benchmarks'].map((title,i)=>
