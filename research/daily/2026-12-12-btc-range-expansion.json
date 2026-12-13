@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261212-01",
+  "status": "rejected_for_forward",
+  "name": "BTC full-range expansion",
+  "market": "BTC-USD spot",
+  "hypothesis": "A daily close that exceeds the prior close by more than the entire prior day range may predict continuation over the next session.",
+  "sources": [
+    {
+      "url": "https://www.tradingview.com/script/P8cxeiJy/",
+      "author": "fpsantoro",
+      "published_at": null,
+      "accessed_at": "2026-12-12"
+    }
+  ],
+  "original_idea": "The TradingView indicator places an upper threshold one full prior-day range above the prior close.",
+  "proposed_adaptation": "Close-confirmed long-only spot adaptation with a one-day hold. No intrabar orders or short positions.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "5",
+      "CAND-20261209-01",
+      "CAND-20261211-01"
+    ],
+    "difference": "Existing 30-day and 20/10 signals use channel extremes, while NR7 requires prior compression. This test uses the prior close plus one day’s full range without a compression requirement."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Completed UTC daily candles",
+    "entry": [
+      "While flat, signal when today’s close is strictly above yesterday’s close plus (yesterday’s high minus yesterday’s low). Buy at the next UTC open."
+    ],
+    "exit": [
+      "Sell one UTC day after entry at that day’s open. Ignore any new signal while holding.",
+      "A 10% peak-to-trough daily closing equity drawdown halts the account permanently and exits any position at the next open."
+    ],
+    "position_sizing": "25% of available cash per entry on a $10,000 simulated long-only spot book. No leverage.",
+    "signal_time": "Completed UTC daily close",
+    "fill_time": "Next UTC daily open",
+    "fees": 0.00375,
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "0.375% all-in fee and slippage per fill.",
+      "A close-triggered halt can overshoot the threshold before the next opening fill."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "25% BTC buy-and-hold and 75% idle cash from the first open, with the same entry cost.",
+    "metrics": {
+      "early": {
+        "start": "2021-01-01",
+        "end": "2024-12-31",
+        "totalReturn": -0.0989946908130449,
+        "benchmark": 0.5520454717970293,
+        "maxDrawdown": -0.10662482214252689,
+        "halted": true,
+        "closedTrades": 43
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "totalReturn": -0.0983498110650819,
+        "benchmark": -0.09028816577453003,
+        "maxDrawdown": -0.10035600810316725,
+        "halted": true,
+        "closedTrades": 43
+      },
+      "continuous": {
+        "start": "2021-01-01",
+        "end": "2026-11-27",
+        "totalReturn": -0.0989946908130449,
+        "benchmark": 0.26426953010916665,
+        "maxDrawdown": -0.10662482214252689,
+        "halted": true,
+        "closedTrades": 43
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-12-btc-range-expansion.mjs"
+    ],
+    "bias_and_limitations": [
+      "Chronological holdout is retrospective. Each split resets to cash. The continuous test keeps the early drawdown halt in force.",
+      "The study tests a close-confirmed adaptation of the published indicator, with a fixed exit. It does not simulate intraday entries.",
+      "The strategy underperformed its benchmark and hit the 10% drawdown stop in both splits."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
