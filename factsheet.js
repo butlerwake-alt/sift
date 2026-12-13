@@ -1,6 +1,8 @@
 /* Shared professional strategy factsheet. Paper only. No invented chart data. */
 (function (global) {
   "use strict";
+  // Some experiment ids are internal references; show the strategy name only for those.
+  function shownId(id) { return /^AD-\d/i.test(String(id || "")) ? "" : (id || ""); }
 
   var FAMILIES = ["Stock Strategy", "Bot Strategy", "Memecoin Bot Strategy"];
   var STOCK_DESK = { 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 14: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1 };
@@ -722,7 +724,7 @@
     return (
       '<article class="factsheet" data-factsheet="1" data-strategy-id="' + esc(id) + '">' +
       '<header class="fs-header">' +
-      '<div class="fs-title-row"><h1>' + esc(model.displayName) + '</h1><span class="fs-id">' + esc(id) + "</span></div>" +
+      '<div class="fs-title-row"><h1>' + esc(model.displayName) + '</h1>' + (shownId(id) ? '<span class="fs-id">' + esc(id) + "</span>" : "") + "</div>" +
       '<div class="fs-badges">' +
       '<span class="fs-badge ' + familyClass(family) + '">' + esc(family) + "</span>" +
       '<span class="fs-status" data-status-chip="1">' + esc(model.status) + "</span>" +

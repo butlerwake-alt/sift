@@ -15,8 +15,9 @@ function strategyIdLabel(s) {
   return "";
 }
 
+function shownId(id) { return /^AD-\d/i.test(String(id || "")) ? "" : (id || ""); }
 function nameWithId(s) {
-  const id = strategyIdLabel(s);
+  const id = shownId(strategyIdLabel(s));
   return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
 }
 
@@ -1146,7 +1147,7 @@ function renderStrategy() {
   const pack = copyPack(strategy);
   // Keep the single static back link already in strategy.html — do not add another.
   root.innerHTML = `<div id="factsheet-mount"></div>
-    <section class="fs-section" style="margin-top:1rem"><h2>Copy this strategy</h2>${pack.html}</section>`;
+    <details class="fs-section tv-more" id="copy-strategy" style="margin-top:1rem"><summary>Copy this strategy: rules, holdings and downloads</summary><div class="body"><h2>Copy this strategy</h2>${pack.html}</div></details>`;
   const mount = document.getElementById("factsheet-mount");
   const paint = (rec, doc) => {
     const model = FS.fromDesk(strategy, rec, { source: SIFT.source });

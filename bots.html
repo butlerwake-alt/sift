@@ -34,7 +34,7 @@
   <meta name="twitter:image" content="https://butlerwake-alt.github.io/sift/og-bots.png">
   <meta name="twitter:image:alt" content="SIFT Paper Bots: forward-tested trading bots against benchmarks. Paper trading, not financial advice.">
   <link rel="stylesheet" href="styles.css?v=202612131039">
-  <link rel="stylesheet" href="terminal.css?v=202612131130">
+  <link rel="stylesheet" href="terminal.css?v=202612131200">
   <link rel="stylesheet" href="factsheet.css?v=202612131039">
   <link rel="stylesheet" href="cards.css?v=202612131039">
   <link rel="stylesheet" href="lab.css?v=202612131039">
@@ -58,17 +58,28 @@
       </div>
     </nav>
   </header>
-  <main id="main" class="wrap">
+  <main id="main" class="tv">
     <div id="bots-index-chrome">
-    <p><a class="back" href="index.html#paper-bots">Back to the board</a></p>
-    <p class="eyebrow" id="bots-eyebrow">Strategy directory · forward paper only</p>
-    <h1 id="bots-index-title">Paper Bots</h1>
-    <p class="lede" id="bots-lede">Forward returns, drawdowns and paper trades.</p>
+      <div class="tv-title"><h1 id="bots-index-title">Paper Bots</h1><div class="asof"><span id="bots-stamp">Loading…</span> <span id="bots-fresh" class="fresh-slot"></span></div></div>
+      <p class="tv-foot" style="margin:.2rem 0 0"><span id="bots-eyebrow">Strategy directory · forward paper only.</span> <span id="bots-lede">Forward returns, drawdowns and paper trades.</span></p>
+      <nav class="tv-seg" aria-label="Strategy pages"><a href="scoreboard.html">Scoreboard</a><a href="bots.html" aria-current="page">Paper Bots</a><a href="desk.html">Live View</a><a href="rejected.html">Rejected</a><a href="paper-10k.html">Paper $10k</a></nav>
+      <section class="tv-key" id="bots-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Loading forward paper results…</li></ul></section>
     </div>
+    <section class="tv-panel" id="bots-rows-panel" style="margin-top:.6rem" aria-labelledby="bots-rows-h">
+      <div class="tv-ph"><h2 id="bots-rows-h">Every forward paper strategy <span id="bots-count" class="meta"></span></h2><span class="meta">Tap a row for details</span></div>
+      <div class="tv-tools" style="padding:0 .65rem .5rem">
+        <input type="search" id="bots-q" placeholder="Search name or category" aria-label="Search strategies">
+        <select id="bots-sort" aria-label="Sort"><option value="sharpe" selected>Sort: Sharpe</option><option value="ret">Sort: Return</option><option value="days">Sort: Longest running</option><option value="dd">Sort: Max drawdown</option></select>
+      </div>
+      <div class="tv-seg" id="bots-label" role="group" aria-label="Label filter" style="padding:0 .65rem .5rem;margin:0"><button type="button" data-l="" aria-pressed="true">All</button><button type="button" data-l="eligible" aria-pressed="false">Eligible</button><button type="button" data-l="research-only" aria-pressed="false">Research-only</button></div>
+      <div class="tv-colhead" aria-hidden="true"><span>#</span><span>Strategy</span><span>Category</span><span>Days</span><span>Return</span><span>Bench</span><span>Max DD</span><span>Sharpe</span><span></span></div>
+      <div id="bots-rows" class="tv-rows"><p class="tv-note">Loading paper strategies…</p></div>
+      <p class="tv-note">Same strategies and labels as the scoreboard. Eligible = inside the 10% drawdown limit; Research-only = has broken it, forward or in its backtest. Leverage Lab and the vol-targeted b1/b2 desk bots are not listed here. Copy bots, not-started tests and the excluded desk bot are in the full directory below.</p>
+    </section>
+    <details class="tv-more" id="more-directory">
+      <summary>Full directory: filters, copy bots, not-started tests</summary>
     <section class="lab-directory" id="strategy-directory" aria-labelledby="dir-title">
       <h2 id="dir-title">All paper strategies</h2>
-      <p class="hero-note" id="bots-stamp">Loading…</p>
-      <p class="page-fresh"><span id="bots-fresh" class="fresh-slot"></span></p>
       <details class="lab-dir-filters" open>
         <summary>Search and filters</summary>
         <div class="lab-dir-controls" id="dir-controls" role="search" aria-label="Filter strategies"></div>
@@ -77,13 +88,19 @@
       <div id="dir-mount" class="lab-directory"><p class="meta">Loading paper strategies…</p></div>
       <div id="dir-excluded" class="bot-grid"></div>
     </section>
+    </details>
     <div id="bots-mount"></div>
+    <details class="tv-more" id="more-fm-copy">
+      <summary>Copy-strategy paper bots (Follow the Money)</summary>
     <section class="fm-copy-bots" id="fm-copy-bots" aria-labelledby="fm-copy-title">
       <h2 id="fm-copy-title">Copy-strategy paper bots</h2>
       <p class="page-fresh"><span id="fm-bots-fresh" class="fresh-slot"></span></p>
       <div class="bot-grid" id="fm-bots-mount"><p class="meta">Loading Follow the Money copy bots…</p></div>
       <p class="meta"><a href="follow_money.html">Open Follow the Money →</a></p>
     </section>
+    </details>
+    <details class="tv-more" id="more-crypto-lab">
+      <summary>BTC and ETH paper lab: rules, backtest and forward replay</summary>
     <section class="bot-card" id="crypto-paper-lab" aria-labelledby="crypto-lab-title">
       <p class="eyebrow">New experiments</p>
       <h2 id="crypto-lab-title">BTC and ETH paper lab</h2>
@@ -121,11 +138,13 @@
         <p class="meta"><a href="bots.html?lab=Dip%20Guard&amp;pair=ETH-USD">ETH factsheet</a> · <a href="bots.html?lab=Dip%20Guard&amp;pair=BTC-USD">BTC factsheet</a> · <a href="research/daily/2026-12-10-dip-guard.json">Backtest comparison</a></p>
       </article>
     </div>
+    </details>
+    <p class="tv-foot">Paper trading, simulated. SIFT places no real orders. Educational research, not financial advice.</p>
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
       <p class="footer-kicker">Paper trading, not financial advice.</p>
-      <p>New paper bot experiments started November 27–30, 2026. Costs are 1.5× the desk’s usual fee/slippage. Viral-prompt / viral-claim check: Dec trackers are not winners. S-NEW-7 and B-NEW-6 are separate scan experiments. AD-1 and AD-2A–E (started December 5, 2026) are research-only BTC experiments inspired by public market commentary on X. MS-X1 and MS-R1 (started December 5, 2026) are research-only paper variants of the memescan grade plan, with numbers taken from a public X post by @savipww, not endorsed by the author. Not financial advice.</p>
+      <p>New paper bot experiments started November 27–30, 2026. Costs are 1.5× the desk’s usual fee/slippage. Viral-prompt / viral-claim check: Dec trackers are not winners. S-NEW-7 and B-NEW-6 are separate scan experiments. 30% Off the 3-Month High and the five 7 Red Weeks variants (started December 5, 2026) are research-only BTC experiments inspired by public market commentary on X. MS-X1 and MS-R1 (started December 5, 2026) are research-only paper variants of the memescan grade plan, with numbers taken from a public X post by @savipww, not endorsed by the author. Not financial advice.</p>
       <nav class="footer-nav" aria-label="Footer">
         <a href="index.html">Home</a>
         <a href="index.html#winners">Winners</a>
@@ -158,10 +177,12 @@
   <script src="site-config.js?v=202612131039"></script>
   <script src="data.js?v=202612131039"></script>
   <script src="lab.js?v=202612131039"></script>
-  <script src="lab-ui.js?v=202612131039"></script>
-  <script src="factsheet.js?v=202612131039"></script>
+  <script src="lab-ui.js?v=202612131200"></script>
+  <script src="factsheet.js?v=202612131200"></script>
   <script type="module" src="crypto-paper.mjs"></script>
-  <script src="bots.js?v=202612131039"></script>
+  <script src="scoreboard.js?v=202612131200"></script>
+  <script src="terminal.js?v=202612131200"></script>
+  <script src="bots.js?v=202612131200"></script>
   <script src="site-chrome.js?v=202612131130"></script>
 </body>
 </html>

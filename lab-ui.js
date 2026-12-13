@@ -3,6 +3,8 @@
    Gains, losses and risk states carry a sign, a glyph and a word, so color is never the only cue. */
 (function (global) {
   "use strict";
+  // Some experiment ids are internal references; show the strategy name only for those.
+  function shownId(id) { return /^AD-\d/i.test(String(id || "")) ? "" : (id || ""); }
 
   var L = global.SiftLab;
   if (!L) return;
@@ -244,7 +246,7 @@
     if (st.ledger) links += ' <a href="' + esc(L.withParams(st.href, { view: "trades" })) + '">Trade log</a>';
     if (st.source === "copy") links += ' <a href="follow_money.html">Follow the Money</a>';
     return '<article class="' + cls + '" data-key="' + esc(st.key) + '" data-family="' + esc(st.family) + '">' +
-      '<header class="lab-card-head"><h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a> <span class="strat-id">' + esc(st.id) + "</span></h3>" +
+      '<header class="lab-card-head"><h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a>' + (shownId(st.id) ? ' <span class="strat-id">' + esc(st.id) + "</span>" : "") + "</h3>" +
       '<div class="lab-chips">' + chips + "</div></header>" +
       '<p class="lab-rule">' + esc(st.rule) + "</p>" +
       ageLine(st) +
@@ -316,7 +318,7 @@
     var linkLabel = ev.source === "ledger" ? "Trade record →" : "Strategy factsheet →";
     return '<li class="lab-ev is-' + esc(ev.kind) + " tone-" + esc(tone) + '"><details><summary>' +
       '<span class="lab-ev-label"><span class="lab-glyph" aria-hidden="true">' + gl + "</span>" + esc(ev.label) + "</span>" +
-      '<span class="lab-ev-main">' + (what ? "<strong>" + esc(what) + "</strong> · " : "") + esc(ev.stratName) + ' <span class="strat-id">' + esc(ev.stratId) + "</span></span>" +
+      '<span class="lab-ev-main">' + (what ? "<strong>" + esc(what) + "</strong> · " : "") + esc(ev.stratName) + (shownId(ev.stratId) ? ' <span class="strat-id">' + esc(ev.stratId) + "</span>" : "") + "</span>" +
       '<span class="lab-ev-date"><time datetime="' + esc(ev.day) + '">' + esc(shortDay(ev.day)) + "</time></span>" + right +
       '</summary><div class="lab-ev-body">' + body + '<p class="lab-links"><a href="' + esc(ev.href) + '">' + linkLabel + "</a></p></div></details></li>";
   }
@@ -340,7 +342,7 @@
     var head = '<h3 id="lab-fr-title">Forward results</h3>';
     if (fr.qualifiers.length) {
       var cards = fr.qualifiers.map(function (st) {
-        return '<li class="lab-fr-item"><a href="' + esc(st.href) + '"><strong>' + esc(st.name) + '</strong> <span class="strat-id">' + esc(st.id) + "</span></a> " +
+        return '<li class="lab-fr-item"><a href="' + esc(st.href) + '"><strong>' + esc(st.name) + '</strong>' + (shownId(st.id) ? ' <span class="strat-id">' + esc(st.id) + "</span>" : "") + "</a> " +
           valueHtml(st.ret, pct, {}) + " vs " + esc(st.benchName) + " " + valueHtml(st.benchRet, pct, {}) +
           '<span class="meta"> · ' + esc(daysText(st.days)) + ", " + esc(closedText(st)) + ", max drawdown " + esc(pctPlain(st.maxDd)) + "</span></li>";
       }).join("");

@@ -65,5 +65,23 @@
       '<span class="cx vb ' + tone(r.benchRet) + '">' + pct(r.benchRet) + '</span><span class="cx dd">' + dd(r.maxDd) + '</span><span class="cx sh">' + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</span>" +
       '<span class="sp">' + spark(r.curve, 64, 22, color) + "</span></summary>" + det + "</details>";
   }
+
+  // strategy.html: short takeaway box for one desk strategy, from the scoreboard's own row.
+  function strategyKey() {
+    var host = document.getElementById("st-key");
+    if (!host || !window.SiftScore) return;
+    var n = new URLSearchParams(location.search).get("n");
+    var rows = decorate(SiftScore.collect(typeof SIFT !== "undefined" ? SIFT : null, window.NEW_EXPERIMENTS, { noMeme: true }));
+    var r = rows.filter(function (x) { return x.id === "desk-" + n; })[0];
+    if (!r) { host.hidden = true; return; }
+    var ranked = rows.filter(function (x) { return x.ret != null; }).sort(sortSharpe);
+    var pos = ranked.indexOf(r) + 1;
+    var badge = r.label === "eligible" ? '<span class="tv-b ok">Eligible</span>' : '<span class="tv-b warn">Research-only</span>';
+    host.innerHTML = "<h2>Key takeaways</h2><ul>" +
+      "<li><b>" + esc(r.cleanName) + "</b> " + badge + " · " + esc(r.category || "") + (r.family ? " · " + esc(r.family) : "") + "</li>" +
+      "<li>Forward return <b class=\"" + tone(r.ret) + "\">" + pct(r.ret) + "</b> in " + (r.days == null ? "—" : r.days) + " days vs benchmark " + pct(r.benchRet) + ". Max drawdown " + dd(r.maxDd) + (r.ddText ? " (" + esc(r.ddText) + ")" : "") + ".</li>" +
+      "<li>" + (pos ? "#" + pos + " of " + ranked.length + " on the scoreboard by forward Sharpe" + (r.sharpe != null ? " (" + r.sharpe.toFixed(2) + ")" : "") + ". " : "") + (r.early ? "Under 90 days of forward data: too early to judge." : "") + "</li></ul>";
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", strategyKey); else strategyKey();
   window.TV = { esc: esc, money: money, pct: pct, tone: tone, spark: spark, dd: dd, decorate: decorate, sortSharpe: sortSharpe, row: row };
 })();

@@ -1,6 +1,8 @@
 /* Paper Bots — list + factsheet detail from new_experiments_data.js (presentation only). */
 (function () {
   "use strict";
+  // Some experiment ids are internal references; show the strategy name only for those.
+  function shownId(id) { return /^AD-\d/i.test(String(id || "")) ? "" : (id || ""); }
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -9,7 +11,7 @@
   }
   function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
   function nameWithId(s) {
-    var id = s && s.id;
+    var id = s && shownId(s.id);
     return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
   }
   function pct(v) {
@@ -137,7 +139,11 @@
       "bots-stamp",
       "strategy-directory",
       "crypto-paper-lab",
-      "fm-copy-bots"
+      "fm-copy-bots",
+      "bots-rows-panel",
+      "more-directory",
+      "more-fm-copy",
+      "more-crypto-lab"
     ].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = !!hide;
@@ -264,6 +270,81 @@
     return true;
   }
 
+
+  /* Terminal list: one collapsible row per ranked strategy (same rows and labels as the
+     scoreboard, from SiftScore.collect), with a short takeaway box on top. */
+  var termRows = [], termLimit = 12, termExpanded = false, termLabel = "";
+  function paintTerminalRows() {
+    var host = document.getElementById("bots-rows");
+    if (!host || !window.TV) return;
+    var all = TV.decorate(termRows);
+    var qn = document.getElementById("bots-q"), sn = document.getElementById("bots-sort");
+    var q = qn ? qn.value.trim().toLowerCase() : "", sort = sn ? sn.value : "sharpe";
+    var rows = all.filter(function (r) {
+      if (termLabel && r.label !== termLabel) return false;
+      return !q || (r.cleanName + " " + (r.category || "") + " " + (r.family || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    if (sort === "ret") rows.sort(function (a, b) { return (b.ret == null ? -999 : b.ret) - (a.ret == null ? -999 : a.ret); });
+    else if (sort === "days") rows.sort(function (a, b) { return (b.days == null ? -1 : b.days) - (a.days == null ? -1 : a.days); });
+    else if (sort === "dd") rows.sort(function (a, b) { return (b.maxDd == null ? -9 : b.maxDd) - (a.maxDd == null ? -9 : a.maxDd); });
+    else rows.sort(TV.sortSharpe);
+    var shown = termExpanded ? rows : rows.slice(0, termLimit);
+    host.innerHTML = (shown.map(function (r, i) { return TV.row(r, i); }).join("") || '<p class="tv-note">No strategies match.</p>') +
+      (rows.length > termLimit ? '<button type="button" class="tv-showall" id="bots-showall">' + (termExpanded ? "Show top " + termLimit + " only" : "Show all " + rows.length + " strategies") + "</button>" : "");
+    var more = document.getElementById("bots-showall");
+    if (more) more.addEventListener("click", function () { termExpanded = !termExpanded; paintTerminalRows(); });
+    var cnt = document.getElementById("bots-count");
+    if (cnt) cnt.textContent = "· " + rows.length + " of " + all.length;
+    paintTerminalKey(all);
+  }
+  function paintTerminalKey(all) {
+    var key = document.getElementById("bots-key");
+    if (!key || !window.TV) return;
+    var E = TV.esc;
+    var ranked = all.filter(function (r) { return r.ret != null && r.id !== "memescan-v2"; });
+    if (!ranked.length) return;
+    var elig = ranked.filter(function (r) { return r.label === "eligible"; }).length;
+    var neo = (window.NEW_EXPERIMENTS && NEW_EXPERIMENTS.strategies) || [];
+    var inv = neo.filter(function (x) { return /invested/i.test(x.status || ""); }).length;
+    var cash = neo.filter(function (x) { return /cash/i.test(x.status || ""); }).length;
+    var byR = ranked.slice().sort(function (a, b) { return b.ret - a.ret; });
+    var early = ranked.filter(function (r) { return r.early; }).length;
+    loadCopyDoc().then(function (copy) {
+      var nCopy = copy && copy.bots ? copy.bots.length : 0;
+      key.innerHTML = "<h2>Key takeaways</h2><ul>" +
+        "<li><b>" + ranked.length + " forward paper strategies</b>: " + elig + " Eligible, " + (ranked.length - elig) + " Research-only. " + early + " of " + ranked.length + " are under 90 days old, so none is proven.</li>" +
+        "<li>New experiments: <b>" + inv + "</b> invested, <b>" + cash + "</b> in cash. Highest return so far: <b>" + E(byR[0].cleanName) + "</b> " + TV.pct(byR[0].ret) + "; lowest: <b>" + E(byR[byR.length - 1].cleanName) + "</b> " + TV.pct(byR[byR.length - 1].ret) + ".</li>" +
+        (nCopy ? "<li>" + nCopy + " Follow the Money copy bots and the BTC/ETH paper lab are in the sections below the list.</li>" : "") +
+        "</ul>";
+    });
+  }
+  var termBound = false;
+  function renderTerminalRows(board) {
+    if (!window.SiftScore || !window.TV || !document.getElementById("bots-rows")) return;
+    termRows = SiftScore.collect(typeof SIFT !== "undefined" ? SIFT : null, board, { onUpdate: function (rows) { termRows = rows; paintTerminalRows(); } });
+    paintTerminalRows();
+    if (termBound) return;
+    termBound = true;
+    var qn = document.getElementById("bots-q"), sn = document.getElementById("bots-sort");
+    if (qn) qn.addEventListener("input", paintTerminalRows);
+    if (sn) sn.addEventListener("change", paintTerminalRows);
+    [].forEach.call(document.querySelectorAll("#bots-label button"), function (b) {
+      b.addEventListener("click", function () {
+        termLabel = b.getAttribute("data-l") || "";
+        [].forEach.call(document.querySelectorAll("#bots-label button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        paintTerminalRows();
+      });
+    });
+  }
+  // Open the collapsed section that holds a linked anchor (#crypto-paper-lab, #fm-copy-bots, #strategy-directory).
+  function openHashSection() {
+    var id = location.hash ? location.hash.slice(1).split("?")[0] : "";
+    var el = id && document.getElementById(id);
+    var d = el && el.closest ? el.closest("details.tv-more") : null;
+    if (d && !d.open) { d.open = true; window.setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 0); }
+  }
+  if (window.addEventListener) window.addEventListener("hashchange", openHashSection);
+
   function render() {
     var board = window.NEW_EXPERIMENTS;
     var mount = document.getElementById("bots-mount");
@@ -338,6 +419,8 @@
     }
     hideIndexSections(false);
     mount.className = "";
+    openHashSection();
+    renderTerminalRows(board);
     renderDirectory(document.getElementById("dir-mount") || mount, board);
     renderFmCopyBots();
     if (rawHash && SECTION_HASHES[rawHash]) {

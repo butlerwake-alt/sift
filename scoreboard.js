@@ -215,6 +215,7 @@
         extra: wins + " wins / " + (graded.length - wins) + " losses"
       });
       window.__SCORE_ROWS = rows;
+      if (opts.onUpdate) opts.onUpdate(rows);
       paint();
     }).catch(function () {
       window.__SCORE_ROWS = rows;
