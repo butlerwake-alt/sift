@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bear Lab · SIFT</title><link rel="icon" href="favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f8;color:#132335;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+nav{background:#101d2d;padding:16px max(5%,(100% - 800px)/2)}nav a{color:white;text-decoration:none}
+main{width:min(90%,800px);margin:32px auto}h1{font-size:clamp(40px,7vw,60px);letter-spacing:-.05em;margin:0}h2,p{margin:8px 0}h2{font-size:21px}
+small,label{color:#506479;font-weight:600}select{display:block;padding:12px;width:100%;font:inherit;border:1px solid #b6c6cd;border-radius:10px;background:white;color:inherit}
+section,details{background:white;border:1px solid #d8e2e6;padding:16px;border-radius:16px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}article{padding:12px;background:#f4f7fa;border-radius:10px}strong{display:block;font-size:clamp(21px,4vw,32px)}
+.up,a{color:#006751}.down{color:#ac3232}summary{cursor:pointer;font-weight:bold}article small{display:block}footer{font-size:14px} @media(max-width:390px){.grid{gap:6px}article{padding:7px;font-size:14px}section{padding:10px}}
+</style></head><body><nav><a href="index.html">← &nbsp; S I F T &nbsp; / &nbsp; Home</a></nav>
+<main><small>EXPERIMENTS &nbsp; / &nbsp; PAPER ONLY</small><h1>Bear Lab</h1>
+<p>Can a strategy soften a crash and still catch the recovery?</p>
+<p><b>Risk check</b> · Bitcoin Chameleon hit the 10% halt in its full backtest. Each shorter window starts fresh.</p>
+<h2>Current conditions</h2><div id="now">Checking the latest daily closes…</div>
+<details><summary>How the selector works</summary><p>Each market has a separate $10,000 paper account from Dec 14, 2026. At the next close it applies the highest-return eligible model for the latest condition, or holds cash. Price below both averages with a declining 200-session average signals a downtrend. A failed rally takes priority. Mixed means no confirmed trend.</p><p>We tested each condition separately through 2023. Eligibility requires at least ten entries, a positive net return and no halt in either the condition test or the overall early run. Only SPY uptrends qualified, using Chameleon. Bitcoin stays in cash under these rules. The selector was designed after reviewing the individual backtests, so its historical comparison is exploratory.</p></details>
+<h2>Strategy comparison</h2>
+<label>Compare periods<select id="period">
+<option value="Holdout">Historical holdout · 2024–Dec 11, 2026</option>
+<option value="Forward">Forward paper · from Dec 14, 2026</option>
+<option value="Full">Full history · continuous</option><option value="Early">Early history · through 2023</option>
+<option value="2008">2008 · financial crisis</option><option value="2018">2018 · crypto decline</option>
+<option value="Crash">2020 · crash</option><option value="Rebound">2020 · rebound</option>
+<option>2022</option><option>2023</option></select></label>
+<div id="results" aria-live="polite">Loading paper results…</div>
+<details><summary>Rules, costs and risks</summary>
+<p><b>Chameleon</b> goes long above both 20- and 200-session simple averages when the 200 is higher than 20 sessions ago. It takes inverse exposure below both when the 200 is falling. Otherwise it holds cash.</p>
+<p><b>Bull Trap</b> takes inverse exposure when price crosses below the 20-session average under a falling 200-session average. Exit after five sessions or when either bearish condition fails.</p>
+<p>Each $10,000 simulation targets 10% at each close using the previous close’s signal. The rest earns zero. The benchmark buys once with 10% and drifts. Returns include costs and mark open positions at the last close. Cash returns 0%.</p>
+<p>Inverse means a simulated negative daily return capped at the amount allocated. No borrowing, orders or actual fund prices. Costs on turnover are 0.05% for SPY and 0.375% for BTC, plus assumed annual inverse costs of 1% and 8% respectively. Real tracking and financing may differ.</p>
+<p>At 10% closing drawdown, exit at the next close and stop permanently for that run. Losses can exceed the threshold. Historical windows overlap and cannot be added together. Forward runs are separate observations, including failed models. No model is approved for trading.</p>
+<p>Yahoo Finance adjusted SPY closes and Coinbase BTC-USD UTC closes. Historical holdout is a retrospective split. Forward results use completed sessions only.</p>
+</details><footer><a href="bear-lab.json">Results data</a> · <a href="https://github.com/butlerwake-alt/sift/blob/main/paper_tests/new_2026_12/bear_lab.py">Model code</a> · <a href="disclaimer.html">Disclaimer</a></footer></main>
+<script>
+const period=document.querySelector('#period'), results=document.querySelector('#results');
+const pct=x=>(x>0?'+':'')+x.toFixed(2)+'%';
+fetch('bear-lab.json',{cache:'no-store'}).then(r=>r.json()).then(data=>{
+ document.querySelector('#now').innerHTML=['SPY','BTC'].map(asset=>{
+ const b=data[asset], f=b.Selector.Forward, h=b.Selector.Holdout;
+ const stale=Date.now()-Date.parse(b.asof)>(asset==='BTC'?3:6)*86400000;
+ const label=b.condition==='Mixed' && b.close<b.sma20 && b.close<b.sma200?'Mixed · below both averages':b.condition;
+ return '<section><small>'+asset+' · '+b.asof+'</small><h2>'+label+'</h2><p>Close $'+b.close+' · 20-day $'+b.sma20+' · 200-day $'+b.sma200+'</p><b>'+
+ (stale?'Stale data · check the next update':'Next paper target · '+(b.next==='Cash'?'Cash':b.next+' · 10% long'))+
+ '</b><p>'+(f?'Forward '+pct(f.net)+' · '+f.exposure+' · Drawdown '+pct(f.dd)+(f.halted?' · Halted':''):'Forward starts Dec 14, 2026')+
+ '</p><small>Selector holdout '+pct(h.net)+' · Buy & hold '+pct(h.hold)+' · '+h.entries+' entries</small></section>';
+ }).join('');
+ function render(){
+ results.innerHTML=['SPY','BTC'].map(asset=>{
+ const book=data[asset], key=period.value, row=book.Chameleon[key];
+ const title='<h2>'+(asset==='SPY'?'S&P 500 · SPY':'Bitcoin · BTC')+'</h2>';
+ if(!row)return '<section>'+title+(key==='Forward'?'Awaiting completed sessions · data through '+book.asof:'Outside this test’s history')+'</section>';
+ return '<section>'+title+'<small>'+row.start+' → '+row.end+'</small><p>10% buy & hold · '+pct(row.hold)+'</p><div class="grid">'+
+ ['Chameleon','Bull Trap'].map(name=>{
+ const m=book[name][key];
+ return '<article><b>'+name+'</b><strong class="'+(m.net>0?'up':m.net<0?'down':'')+'">'+pct(m.net)+'</strong><small>Drawdown '+pct(m.dd)+'</small><small>'+m.entries+' entries</small>'+(m.halted?'<b class="down">Halted</b>':m.exposure)+'</article>';
+ }).join('')+'</div></section>';
+ }).join('');
+ }
+ period.onchange=render;render();
+}).catch(()=>document.querySelector("#now").textContent=results.textContent='Results unavailable. Please retry later.');
+</script></body></html>
