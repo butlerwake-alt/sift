@@ -505,6 +505,7 @@
       { href: "prompts.html", label: "Prompt Library", on: page === "prompts.html" },
       { href: "conditions.html", label: "Bitcoin conditions", on: page === "conditions.html" },
       { href: "desk.html", label: "Live View", on: page === "desk.html" },
+      { href: "leverage.html", label: "Leverage Lab", on: page === "leverage.html" },
       { href: "rejected.html", label: "Rejected", on: page === "rejected.html" },
       { href: "qqqi.html", label: "QQQ vs QQQI", on: page === "qqqi.html" },
       { href: "index.html#markets", label: "Markets" },
@@ -572,6 +573,7 @@
       '<a href="index.html#leaderboard">Strategies</a>' +
       '<a href="research.html">Backtests</a>' +
       '<a href="desk.html">Live View</a>' +
+      '<a href="leverage.html">Leverage Lab</a>' +
       '<a href="rejected.html">Rejected</a>' +
       '<a href="conditions.html">Bitcoin conditions</a>' +
       '<a href="qqqi.html">QQQ vs QQQI</a>' +
