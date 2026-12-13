@@ -33,9 +33,9 @@
   <meta name="twitter:description" content="A paper-only audit of brand-new meme coins: verdicts, paper trades, P&amp;L and win rate. No wallet. Not financial advice.">
   <meta name="twitter:image" content="https://butlerwake-alt.github.io/sift/og-memes.png">
   <meta name="twitter:image:alt" content="SIFT Meme Coins: a paper-only audit of new tokens. Paper trading, not financial advice.">
-  <link rel="stylesheet" href="styles.css?v=202612130850pwa">
-  <link rel="stylesheet" href="terminal.css?v=202612131200">
-  <link rel="stylesheet" href="factsheet.css?v=202612011734">
+  <link rel="stylesheet" href="styles.css?v=202612131300pwa">
+  <link rel="stylesheet" href="terminal.css?v=202612131300">
+  <link rel="stylesheet" href="factsheet.css?v=202612131300">
   <style>
     .audit-banner { margin: 0.4rem 0 0.8rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-weight: 650; line-height: 1.45; }
     .audit-banner .n-line { display: block; margin-top: 0.35rem; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
@@ -120,24 +120,23 @@
       </div>
     </nav>
   </header>
-  <main id="main" class="wrap">
-    <p><a class="back" href="index.html">Back to the board</a></p>
+  <main id="main" class="tv">
+    <div class="tv-title"><h1>Meme Coins</h1><div class="asof"><span class="src" id="board-age"></span> <span class="page-fresh"><span id="board-fresh" class="fresh-slot"></span></span></div></div>
+    <nav class="tv-seg" aria-label="Market pages"><a href="conditions.html">Bitcoin conditions</a><a href="memescan.html" aria-current="page">Meme Coins</a><a href="news.html">XRP News</a><a href="small-cap-alerts.html">Small-Cap Alerts</a><a href="index.html#markets">Markets</a></nav>
+    <section class="tv-key" id="ms-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Loading the paper audit book…</li></ul></section>
     <p class="audit-banner" id="banner">
       Paper test. Hypothetical results with simulated fees and slippage. Real fills on memecoins are often much worse. Base rates need 30+ graded coins per verdict before they mean anything.
       <span class="n-line" id="n-by-verdict">Loading graded counts…</span>
     </p>
     <p class="experiment-label" id="label">memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.</p>
-    <h1>Meme Coins</h1>
+    <details class="tv-more" id="ms-about"><summary>About this audit and the v2 rule change</summary><div class="body">
     <p class="lede" id="why">Paper trades from the memescan audit: open positions still waiting on a 24h grade, closed trades with P&amp;L, and win rate. Includes 1.5% slippage + fees per side. Most memecoins go to zero — the point is to measure the checklist, not to find trades.</p>
     <p id="why-v2">v2 (started November 25, 2026): CLEAN no longer blocked by checks the free data can't run; wider new-pair feed for more samples.</p>
-
+    </div></details>
     <div class="version-toggle" role="group" aria-label="Rule version">
       <button type="button" id="show-v2" aria-pressed="true">v2</button>
       <button type="button" id="show-v1" aria-pressed="false">v1</button>
     </div>
-    <p class="src" id="board-age"></p>
-    <p class="page-fresh"><span id="board-fresh" class="fresh-slot"></span></p>
-
     <div class="stake-row">
       <label for="stake">Paper stake per coin ($)</label>
       <input id="stake" type="number" min="1" step="1" value="100" inputmode="decimal">
@@ -222,8 +221,8 @@
     <a href="#site-menu" class="tab-more"><span>More</span></a>
   </nav>
   <a class="to-top" href="#top" aria-label="Back to top">↑</a>
-  <script src="site-config.js?v=202612011734"></script>
-  <script src="site-chrome.js?v=202612131130"></script>
+  <script src="site-config.js?v=202612131300"></script>
+  <script src="site-chrome.js?v=202612131300"></script>
   <script>
     var STALE_MS = 60 * 60 * 1000;
     var DEFAULT_STAKE = 100;
@@ -549,6 +548,13 @@
         mount.append(article);
       });
     }
+    var MS_LIMIT = 12, msShowAll = { open: false, closed: false, audits: false };
+    function showAllButton(key, total, rerender) {
+      var b = el("button", "tv-showall", msShowAll[key] ? "Show the latest " + MS_LIMIT + " only" : "Show all " + total);
+      b.type = "button";
+      b.addEventListener("click", function () { msShowAll[key] = !msShowAll[key]; rerender(); });
+      return b;
+    }
     function renderOpenClosed() {
       var stake = stakeValue();
       var openMount = document.getElementById("open-mount");
@@ -566,9 +572,11 @@
       if (openCount) openCount.textContent = String(pending.length);
       if (closedCount) closedCount.textContent = String(graded.length);
       if (!pending.length) openMount.append(el("p", "meta", "No open paper positions for " + currentVersion + "."));
-      else pending.forEach(function (row) { openMount.append(buildTradeCard(row, stake, true)); });
+      else (msShowAll.open ? pending : pending.slice(0, MS_LIMIT)).forEach(function (row) { openMount.append(buildTradeCard(row, stake, true)); });
+      if (pending.length > MS_LIMIT) openMount.append(showAllButton("open", pending.length, renderOpenClosed));
       if (!graded.length) closedMount.append(el("p", "meta", "No closed paper trades for " + currentVersion + "."));
-      else graded.forEach(function (row) { closedMount.append(buildTradeCard(row, stake, false)); });
+      else (msShowAll.closed ? graded : graded.slice(0, MS_LIMIT)).forEach(function (row) { closedMount.append(buildTradeCard(row, stake, false)); });
+      if (graded.length > MS_LIMIT) closedMount.append(showAllButton("closed", graded.length, renderOpenClosed));
       var legacy = document.getElementById("coin-mount");
       if (legacy) legacy.textContent = "";
     }
@@ -595,6 +603,8 @@
       ["Coin", "Age", "Liquidity", "Verdict", ""].forEach(function (label) { head.append(el("th", "", label)); });
       var thead = el("thead"); thead.append(head); table.append(thead);
       var body = el("tbody");
+      var allAudits = audits;
+      if (!msShowAll.audits) audits = audits.slice(0, MS_LIMIT);
       audits.forEach(function (row, index) {
         var checks = row.checks || [];
         var age = checks.filter(function (item) { return item.id === "C13"; })[0] || {};
@@ -659,6 +669,24 @@
       });
       table.append(body);
       mount.append(table);
+      if (allAudits.length > MS_LIMIT) mount.append(showAllButton("audits", allAudits.length, function () { renderAudits(allAudits); }));
+    }
+    function renderKey() {
+      var host = document.getElementById("ms-key");
+      if (!host) return;
+      var stake = stakeValue();
+      var graded = gradedForVersion();
+      var stats = summarize(graded.filter(isBuyable), stake);
+      var pending = pendingForVersion().filter(isBuyable).length;
+      var traps = graded.filter(function (r) { return r.verdict === "TRAP"; }).length;
+      var winRate = stats.count ? Math.round(1000 * stats.wins / stats.count) / 10 : null;
+      host.textContent = "";
+      host.append(el("h2", "", "Key takeaways"));
+      var ul = el("ul");
+      ul.append(el("li", "", stats.count + " closed paper trades (" + currentVersion + "): " + fmtMoney(stats.totalPnl) + " (" + fmtPct(stats.pct) + ") at " + fmtMoney(stake).replace(/^\+/, "") + " per coin, win rate " + (winRate == null ? "—" : winRate + "%") + " (" + stats.wins + " wins / " + stats.losses + " losses)."));
+      ul.append(el("li", "", pending + " open positions waiting on a 24h grade. " + traps + " TRAP coins graded and skipped, as the rules say."));
+      ul.append(el("li", "", "Hypothetical paper results with simulated fees and slippage; real memecoin fills are often much worse. Lists below show the latest " + MS_LIMIT + "; tap Show all for the rest."));
+      host.append(ul);
     }
     function renderRates(rows) {
       var mount = document.getElementById("rates-mount");
@@ -711,6 +739,7 @@
         });
       }
       renderNLine();
+      renderKey();
       renderPaperSummary();
       renderChart();
       renderCoinCards();
@@ -728,6 +757,7 @@
     document.getElementById("show-v2").addEventListener("click", function () { currentVersion = "v2"; applyVersion(); });
     document.getElementById("show-v1").addEventListener("click", function () { currentVersion = "v1"; applyVersion(); });
     document.getElementById("stake").addEventListener("input", function () {
+      renderKey();
       renderPaperSummary();
       renderChart();
       renderCoinCards();

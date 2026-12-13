@@ -1238,7 +1238,7 @@ function updateEntryHtml(e) {
   return `<article class="update-entry update-${e.kind} drawer" data-drawer-group="updates">
     <button type="button" class="row-toggle" aria-expanded="false"><span class="row-name">${esc(e.title)}</span>${tag}<span class="fold-chevron" aria-hidden="true"></span></button>
     <div class="drawer-body"><header class="drawer-desk"><time datetime="${esc(e.date)}">${esc(e.title)}</time>${tag}</header>
-    <ul>${(e.items || []).map((i) => `<li>${esc(i)}</li>`).join("")}</ul>${e.updatedET ? `<p class="meta">Recorded ${esc(e.updatedET)}</p>` : ""}</div></article>`;
+    <ul>${(e.items || []).map((i) => `<li>${esc(updateLine(i))}</li>`).join("")}</ul>${e.updatedET ? `<p class="meta">Recorded ${esc(e.updatedET)}</p>` : ""}</div></article>`;
 }
 function renderUpdates() {
   const host = document.getElementById("updates-mount");
@@ -1247,15 +1247,42 @@ function renderUpdates() {
     <div class="updates-list">${SIFT.updates.slice(0, 3).map(updateEntryHtml).join("")}</div>
     <p class="updates-more"><a href="updates.html">See all ${SIFT.updates.length} updates →</a></p>`;
 }
+// Some experiment ids are internal references: show update lines without them.
+function updateLine(text) { return String(text == null ? "" : text).replace(/\bAD-\d[A-E]?\b\s*/g, ""); }
+function isRoutineUpdate(text) { return /:\s*no\s/i.test(String(text)); }
+// Terminal day block: what happened first, routine "no new mark / no signal" lines folded.
+function updateDayHtml(e, open) {
+  const items = (e.items || []).map(updateLine);
+  const main = items.filter((i) => !isRoutineUpdate(i));
+  const routine = items.filter(isRoutineUpdate);
+  const tag = e.kind === "milestone" ? '<span class="tv-b info">Milestone</span>' : '<span class="tv-b">Daily</span>';
+  const li = (i) => '<div class="tv-li"><i></i><span>' + esc(i) + "</span></div>";
+  return '<details class="tv-row upd"' + (open ? " open" : "") + '><summary><span class="rk">' + esc(String(e.date || "").slice(5)) + '</span><span class="nm">' + esc(e.title) + " " + tag + "</span>" +
+    '<span class="sub">' + main.length + " notable · " + routine.length + " routine</span></summary>" +
+    '<div class="tv-det" style="padding-left:.65rem">' + (main.length ? main.map(li).join("") : '<p class="fl">Nothing notable recorded this day.</p>') +
+    (routine.length ? '<details class="tv-more"><summary>' + routine.length + ' routine entries</summary><div class="body">' + routine.map(li).join("") + "</div></details>" : "") +
+    (e.updatedET ? '<p class="fl" style="margin-top:.4rem;font-size:.7rem">Recorded ' + esc(e.updatedET) + "</p>" : "") + "</div></details>";
+}
 function renderUpdatesPage() {
   renderStamp();
   const root = document.getElementById("updates-page");
   if (!root) return;
   document.title = "Updates · SIFT";
-  root.innerHTML = `<p class="eyebrow">Updates log</p><h1>What changed, day by day</h1>
-    <p class="lede">Newest first. A short entry is added automatically after each daily run (about 8:30 PM ET); milestones mark new strategies and design changes. The last ${SIFT.updates ? SIFT.updates.length : 0} entries are kept.</p>
-    <div class="updates-list">${(SIFT.updates || []).map(updateEntryHtml).join("")}</div>
-    <p class="fine">Paper only. Simulated $10,000 accounts. No live orders. Not financial advice.</p>`;
+  const ups = SIFT.updates || [];
+  const latest = ups[0];
+  const trades = (e) => (e.items || []).filter((i) => /:\s*(bought|sold|rebalance)/i.test(i)).length;
+  const notable = (e) => (e.items || []).filter((i) => !isRoutineUpdate(i)).length;
+  const milestones = ups.filter((e) => e.kind === "milestone").length;
+  const week = ups.slice(0, 7).reduce((s, e) => s + trades(e), 0);
+  root.innerHTML = '<div class="tv-title"><h1>Updates</h1><div class="asof">' + ups.length + " entries kept</div></div>" +
+    '<nav class="tv-seg" aria-label="About pages"><a href="updates.html" aria-current="page">Updates</a><a href="methodology.html">Methodology</a><a href="disclaimer.html">Disclaimer</a><a href="desk/">Research Desk</a></nav>' +
+    (latest ? '<section class="tv-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul>' +
+      "<li>Latest: <b>" + esc(latest.title) + "</b> with " + trades(latest) + " paper trades and " + notable(latest) + " notable lines; the rest are routine (no new mark or no signal).</li>" +
+      "<li>Last 7 entries: <b>" + week + "</b> recorded paper trades. " + milestones + " milestone entries in the log.</li>" +
+      "<li>A short entry is added automatically after each daily run (about 8:30 PM ET). Paper only, no live orders.</li></ul></section>" : "") +
+    '<section class="tv-panel" style="margin-top:.6rem"><div class="tv-ph"><h2>Day by day</h2><span class="meta">Newest first · tap a day</span></div>' +
+    '<div class="tv-rows tv-compact">' + ups.map((e, i) => updateDayHtml(e, i === 0)).join("") + "</div>" +
+    '<p class="tv-note">Paper only. Simulated $10,000 accounts. No live orders. Not financial advice.</p></section>';
 }
 
 function rankMoveHtml(s) {

@@ -80,23 +80,22 @@ function renderExperiment(exp, host) {
         </tbody>
       </table></div>
     </section>
-    <section class="ladder" data-fold-title="How this run was tested · ${esc(exp.date || exp.id)}" data-fold-sum="Fees, windows, and the frozen run." data-fold-group="research" data-fold-id="${esc(exp.id)}-method">
-      <h2>How this run was tested</h2>
+    <details class="tv-more rmethod"><summary>How this run was tested · ${esc(exp.date || exp.id)}</summary><div class="body" style="padding:.5rem .75rem">
       <ul class="rules">${(exp.method || []).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
       <p class="meta">Data snapshot retrieved ${esc(retrieved)} ET. Code and results: <a href="${esc(folder)}/backtest.py">backtest.py</a> · <a href="${esc(folder)}/results.json">results.json</a> · <a href="${esc(folder)}/manifest.json">data hashes</a>.</p>
-    </section>
+    </div></details>
     <div class="rgrid" data-fold-title="Strategies · ${esc(exp.date || exp.id)}" data-fold-sum="Open a row for the factsheet." data-fold-group="research" data-fold-id="${esc(exp.id)}-cards"></div>
   `;
   host.append(section);
   const cards = section.querySelector(".rgrid");
   exp.strategies.forEach((s, i) => {
     const tone = VERDICT_TONE[s.verdict];
-    const el = document.createElement("article");
-    el.className = "rcard card tone-" + tone;
+    const el = document.createElement("details");
+    el.className = "rcard card tv-rcard tone-" + tone;
     el.id = `${exp.id}-${s.key}`;
     el.innerHTML = `
-      <a class="row-toggle" href="research.html?exp=${encodeURIComponent(exp.id)}&key=${encodeURIComponent(s.key)}" style="text-decoration:none;color:inherit"><span class="row-name">${nameWithId(s)}</span><span class="row-pnl">${rPct(s.full.strat.total_return_pct, 0)} · ${esc(s.verdict)}</span><span class="fold-chevron" aria-hidden="true"></span></a>
-      <div class="drawer-body" style="display:block;padding-top:0.6rem">
+      <summary class="rc-sum"><span class="row-name">${nameWithId(s)}</span><span class="row-pnl">${rPct(s.full.strat.total_return_pct, 0)} · ${esc(s.verdict)}</span><span class="fold-chevron" aria-hidden="true"></span></summary>
+      <div class="drawer-body" style="display:block;padding-top:0.4rem">
       <div class="card-top"><span class="num">R${String(i + 1).padStart(2, "0")} · ${esc(s.family || s.category)}</span><span class="tag">${esc(exp.date || exp.id)} · ${esc(s.market)}</span></div>
       <p class="plain">${esc(s.plain)}</p>
       <p class="meta"><a href="research.html?exp=${encodeURIComponent(exp.id)}&key=${encodeURIComponent(s.key)}">Open factsheet →</a></p>
@@ -150,6 +149,17 @@ function renderResearch() {
     nav.innerHTML = `<p class="meta">Experiments on this page:</p><ul class="rules">${experiments.map((e) =>
       `<li><a href="#${esc(e.id)}">${esc(e.label)}</a> — run date <b>${esc(e.date || "—")}</b>, folder <code>${esc(e.folder || e.id)}</code></li>`
     ).join("")}</ul>`;
+  }
+  const key = document.getElementById("research-key");
+  if (key) {
+    const items = experiments.map((exp) => {
+      const c = { Promising: 0, Mixed: 0, Failed: 0 }; let pass = 0;
+      exp.strategies.forEach((s) => { c[s.verdict] = (c[s.verdict] || 0) + 1; if (s.ddLimit === "PASS") pass++; });
+      return "<li><b>" + esc(exp.date || exp.id) + "</b>: " + exp.strategies.length + " strategies tested · " + c.Promising + " Promising, " + c.Mixed + " Mixed, " + c.Failed + " Failed · " + pass + " pass the 10% drawdown limit.</li>";
+    });
+    items.push("<li>These are frozen historical backtests, not live signals. Results files were not recalculated for this page.</li>");
+    items.push("<li>Tap a strategy row for its plain-English summary, or open the factsheet for the full evidence.</li>");
+    key.innerHTML = "<h2>Key takeaways</h2><ul>" + items.join("") + "</ul>";
   }
   const host = document.getElementById("rexperiments");
   host.innerHTML = "";

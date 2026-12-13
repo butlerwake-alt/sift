@@ -4,6 +4,7 @@
 
   var DATA_URL = "data/follow_money.json";
   var STORIES_URL = "data/trade_stories.json";
+  var FM_LIMIT = 12;
   var STORE_KEY = "sift.followMoney.v1";
   var NFA = "Research only, not financial advice. Place any trade yourself at your own broker.";
 
@@ -396,12 +397,9 @@
   }
 
   function cardNode(section, card) {
-    var article = el("article", "signal-card drawer");
-    article.setAttribute("data-drawer-group", "fm-" + section.id);
+    var article = el("details", "signal-card fm-card");
     article.id = card.id;
-    var toggle = el("button", "row-toggle");
-    toggle.type = "button";
-    toggle.setAttribute("aria-expanded", "false");
+    var toggle = el("summary", "fm-sum");
     var weight = (card.weights || []).length ? " · " + card.weights.join(", ") : "";
     if (card.sample) toggle.append(el("span", "chip chip-sample", "Sample"));
     else if (card.sector) toggle.append(el("span", "chip chip-sector", card.sector));
@@ -420,10 +418,17 @@
     right.textContent = retLabel || (card.public_date && card.public_date !== "—"
       ? (section.public_label || "Public") + " " + card.public_date : "");
     toggle.append(right);
-    toggle.append(el("span", "fold-chevron"));
-    toggle.lastChild.setAttribute("aria-hidden", "true");
+    article.append(toggle);
+    article.addEventListener("toggle", function () {
+      if (!article.open || article.dataset.built === "1") return;
+      article.dataset.built = "1";
+      article.append(cardBody(section, card));
+    });
+    return article;
+  }
 
-    var body = el("div", "drawer-body");
+  function cardBody(section, card) {
+    var body = el("div", "drawer-body fm-card-body");
     var desk = el("div", "drawer-desk signal-desk");
     if (card.sample) desk.append(el("span", "chip chip-sample", "Sample"));
     else if (card.sector) desk.append(el("span", "chip chip-sector", card.sector));
@@ -469,8 +474,7 @@
       row.append(copyButton(card.copy_line + "\n" + NFA, "Copy disclosure text"));
       body.append(row);
     }
-    article.append(toggle, body);
-    return article;
+    return body;
   }
 
   function followButton(section, entity, rows) {
@@ -637,6 +641,24 @@
   var currentDoc = null;
   var currentStories = null;
 
+  function renderKey(doc, storiesDoc) {
+    var host = document.getElementById("fm-key");
+    if (!host) return;
+    clear(host);
+    host.append(el("h2", "", "Key takeaways"));
+    var ul = el("ul");
+    var counts = (doc.sections || []).map(function (s) { return s.title + " " + (s.cards || []).length; });
+    var total = (doc.sections || []).reduce(function (n, s) { return n + (s.cards || []).length; }, 0);
+    ul.append(el("li", "", total + " public disclosures tracked: " + counts.join(" · ") + "."));
+    var board = doc.performance && doc.performance.leaderboard;
+    var lead = board && board.top && board.top[0];
+    if (lead) ul.append(el("li", "", "Leaderboard #1: " + lead.entity + " · average " + pct(lead.avg_return) + " across " + lead.n_scored + " scored trades (win rate " + winRatePct(lead.win_rate) + ")."));
+    var nStories = storiesDoc && storiesDoc.stories ? storiesDoc.stories.length : 0;
+    ul.append(el("li", "", nStories + " story card" + (nStories === 1 ? "" : "s") + " for the biggest moves in the last 30 days. Each stream shows the latest " + FM_LIMIT + " filings; tap a row to open it."));
+    ul.append(el("li", "", "Disclosures are delayed and copying a holding is not copying the result. Research only — SIFT places no orders."));
+    host.append(ul);
+  }
+
   function paint(doc, storiesDoc) {
     var root = document.getElementById("fm-root");
     if (!root) return;
@@ -656,6 +678,7 @@
       freshHost.innerHTML = window.SiftFresh.badge(doc.coverage && doc.coverage.retrieved_at, { prefix: "Disclosures" }) +
         (storiesDoc && storiesDoc.as_of ? " " + window.SiftFresh.badge(storiesDoc.as_of, { prefix: "Trade stories" }) : "");
     }
+    renderKey(doc, storiesDoc);
     renderStories(root, storiesDoc || { stories: [] });
     renderLeaderboard(root, doc);
 
@@ -729,7 +752,12 @@
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(card);
       });
-      groups.forEach(function (cards, entity) {
+      var groupList = [];
+      groups.forEach(function (cards, entity) { groupList.push([entity, cards]); });
+      var groupsMount = el("div", "fm-groups");
+      inner.append(groupsMount);
+      var shownCards = 0, gi = 0;
+      function renderGroup(cards, entity) {
         var group = el("div", "entity");
         var head = el("div", "entity-head");
         var h3 = el("h3", "");
@@ -745,8 +773,20 @@
         cards.forEach(function (card) {
           group.append(cardNode(section, card));
         });
-        inner.append(group);
-      });
+        groupsMount.append(group);
+        shownCards += cards.length;
+      }
+      while (gi < groupList.length && (shownCards < FM_LIMIT || gi === 0)) { renderGroup(groupList[gi][1], groupList[gi][0]); gi++; }
+      if (gi < groupList.length) {
+        var restCount = groupList.slice(gi).reduce(function (n, g) { return n + g[1].length; }, 0);
+        var more = el("button", "tv-showall", "Show all " + (section.cards || []).length + " filings (" + restCount + " more)");
+        more.type = "button";
+        more.addEventListener("click", function () {
+          while (gi < groupList.length) { renderGroup(groupList[gi][1], groupList[gi][0]); gi++; }
+          more.remove();
+        });
+        groupsMount.append(more);
+      }
 
       var actions = el("div", "copy-actions");
       var status = el("p", "copy-status");
@@ -785,6 +825,17 @@
     if (window.siftChrome) window.siftChrome.refresh();
   }
 
+  function openCardFromHash() {
+    var hash = decodeURIComponent(location.hash.slice(1));
+    if (!hash || /^(trader=|story-)/.test(hash)) return;
+    var target = document.getElementById(hash);
+    if (!target) {
+      document.querySelectorAll("#fm-root .tv-showall").forEach(function (b) { b.click(); });
+      target = document.getElementById(hash);
+    }
+    if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView(); }
+  }
+
   function scrollToStory() {
     var hash = location.hash.slice(1);
     if (!/^story-[a-z0-9_-]+$/i.test(hash)) return;
@@ -817,6 +868,7 @@
       if (currentDoc) {
         paint(currentDoc, currentStories);
         scrollToStory();
+        openCardFromHash();
       }
     });
 
@@ -832,6 +884,7 @@
     ]).then(function (pair) {
       paint(pair[0], pair[1]);
       scrollToStory();
+      openCardFromHash();
     }).catch(function () {
       clear(root);
       root.append(el("p", "fm-error", "The feed could not be loaded. Try again in a minute."));
