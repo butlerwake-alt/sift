@@ -49,7 +49,7 @@ if last_hourly >= FS:
         forward[f"LL-3-{L}x"] = fwd_entry(f"LL-3-{L}x", r, r["curve"], sum(1 for t in tr if t["how"] == "liquidation"), tr, r["open"])
 for t in (forward.get("LL-3-10x", {}).get("recent") or []) + (forward.get("LL-3-25x", {}).get("recent") or []) + (forward.get("LL-4-3x", {}).get("recent") or []) + (forward.get("LL-4-5x", {}).get("recent") or []):
     t["entry_d"] = iso(t["entry_t"]); t["exit_d"] = iso(t["exit_t"])
-if not forward: notes.append("Forward tracking starts Dec 13, 2026 (UTC). The first mark appears after Binance publishes that day's archive file, usually the next morning.")
+if not forward: notes.append("The first mark appears after Binance publishes the Dec 13 (UTC) archive file, usually the next morning.")
 for v in bt["variants"]:
     for t in (v.get("recent_trades") or []) + (v.get("trades_list") or []):
         t["entry_d"] = iso(t["entry_t"] * 1 if t["entry_t"] > 1e11 else t["entry_t"] * 1000); t["exit_d"] = iso(t["exit_t"] if t["exit_t"] > 1e11 else t["exit_t"] * 1000)
