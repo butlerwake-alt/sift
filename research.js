@@ -7,10 +7,6 @@ function rPct(v, d = 1) {
 function rNum(v, d = 2) { return v == null || !Number.isFinite(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(v).toFixed(d); }
 function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function displayName(s) { return (s && (s.display_name || s.name)) || ""; }
-function nameWithId(s) {
-  const id = s && (s.key || s.id);
-  return esc(displayName(s)) + (id ? ' <span class="strat-id">' + esc(id) + "</span>" : "");
-}
 const VERDICT_TONE = { Promising: "up", Mixed: "flat", Failed: "down" };
 
 function experimentList(R) {
@@ -36,14 +32,9 @@ function detailParams() {
 
 function renderResearchFactsheet(exp, s) {
   const host = document.getElementById("rexperiments");
-  const nav = document.getElementById("rruns");
-  const sky = document.querySelector(".page-sky");
-  const chrome = document.getElementById("research-index-chrome");
-  if (nav) nav.hidden = true;
-  if (sky) sky.hidden = true;
-  if (chrome) chrome.hidden = true;
+  document.getElementById("research-index-chrome").hidden = true;
   const FS = window.SiftFactsheet;
-  host.innerHTML = `<p><a class="back" href="research.html">← All researched strategies</a></p><div id="factsheet-mount"></div>`;
+  host.innerHTML = `<p><a class="back" href="research.html#${encodeURIComponent(exp.id)}">← Backtests</a></p><div id="factsheet-mount"></div>`;
   document.title = displayName(s) + " · Research · SIFT";
   if (!FS) {
     document.getElementById("factsheet-mount").textContent = "Factsheet module failed to load.";
@@ -52,57 +43,64 @@ function renderResearchFactsheet(exp, s) {
   FS.render(document.getElementById("factsheet-mount"), FS.fromResearch(s, exp));
 }
 
+function resultMetric(label, value, comparison = "") {
+  return `<div class="backtests-metric"><dt>${label}</dt><dd>${value}</dd>${comparison ? `<dd class="backtests-comparison">${comparison}</dd>` : ""}</div>`;
+}
+
+function strategyRow(exp, s) {
+  const { full, recent } = s;
+  const href = `research.html?exp=${encodeURIComponent(exp.id)}&key=${encodeURIComponent(s.key)}`;
+  return `
+    <li id="${esc(exp.id)}-${esc(s.key)}" class="backtests-item">
+      <a class="backtests-row" href="${href}">
+        <div class="backtests-name"><strong>${esc(displayName(s))}</strong><span>${esc(s.market)}</span></div>
+        <dl class="backtests-metrics">
+          ${resultMetric("Full return", rPct(full.strat.total_return_pct), rPct(full.hold.total_return_pct) + " hold")}
+          ${resultMetric("Recent return", rPct(recent.strat.total_return_pct), rPct(recent.hold.total_return_pct) + " hold")}
+          ${resultMetric("Max drawdown", rPct(full.strat.max_dd_pct), rPct(full.hold.max_dd_pct) + " hold")}
+        </dl>
+        <div class="backtests-status">
+          <strong class="backtests-${VERDICT_TONE[s.verdict] || "flat"}">${esc(s.verdict)}</strong>
+          <span>10% limit · ${esc(s.ddLimit)}</span>
+        </div>
+        <span class="backtests-arrow" aria-hidden="true">›</span>
+      </a>
+    </li>`;
+}
+
 function renderExperiment(exp, host) {
   const section = document.createElement("section");
-  section.className = "research-run";
+  section.className = "backtests-run";
   section.id = exp.id;
-  const dateLabel = exp.date ? `Run date ${esc(exp.date)}` : "Frozen run";
-  const counts = { Promising: 0, Mixed: 0, Failed: 0 }; let pass = 0;
-  exp.strategies.forEach((s) => { counts[s.verdict]++; if (s.ddLimit === "PASS") pass++; });
+  const counts = { Promising: 0, Mixed: 0, Failed: 0 };
+  let pass = 0;
+  exp.strategies.forEach((s) => {
+    counts[s.verdict]++;
+    if (s.ddLimit === "PASS") pass++;
+  });
   const folder = exp.folder || "";
   const man = exp.dataManifest || {};
   const retrieved = (man.retrieved_et || man.retrieved_utc || "").toString().trim();
 
   section.innerHTML = `
-    <header class="run-head">
-      <p class="eyebrow">${esc(exp.label)}</p>
-      <h2>${dateLabel}</h2>
-      <p class="meta">Frozen folder <code>${esc(folder || exp.id)}</code>. Results files in that run were not recalculated for this page.</p>
+    <header class="backtests-run-head">
+      <h2>${esc(exp.date || exp.label)}</h2>
+      <p>${counts.Promising} promising · ${counts.Mixed} mixed · ${counts.Failed} failed · ${pass} of ${exp.strategies.length} within 10% drawdown</p>
     </header>
-    <div class="tally">${[["up", counts.Promising, "Promising"], ["flat", counts.Mixed, "Mixed"], ["down", counts.Failed, "Failed"], [pass ? "up" : "down", pass + " of " + exp.strategies.length, "Pass 10% drawdown limit"]]
-      .map(([t, c, l]) => `<article class="tone-${t}"><strong>${c}</strong><span>${l}</span></article>`).join("")}</div>
-    <section class="ladder" data-fold-title="Ranked results · ${esc(exp.date || exp.id)}" data-fold-sum="History, not live signals." data-fold-group="research" data-fold-id="${esc(exp.id)}-table">
-      <h2>Ranked by the pre-written verdict rule, then Sharpe versus buy-and-hold</h2>
-      <div class="rtable"><table>
-        <thead><tr><th>Strategy</th><th>Market</th><th>Return</th><th>Max DD</th><th>Hold return</th><th>Hold DD</th><th>Recent</th><th>Hold recent</th><th>Verdict</th><th>10% limit</th></tr></thead>
-        <tbody>
-        ${exp.strategies.map((s) => `<tr><th><a href="research.html?exp=${encodeURIComponent(exp.id)}&key=${encodeURIComponent(s.key)}">${nameWithId(s)}</a></th><td>${esc(s.market)}</td><td>${rPct(s.full.strat.total_return_pct, 0)}</td><td>${rPct(s.full.strat.max_dd_pct)}</td><td>${rPct(s.full.hold.total_return_pct, 0)}</td><td>${rPct(s.full.hold.max_dd_pct)}</td><td>${rPct(s.recent.strat.total_return_pct)}</td><td>${rPct(s.recent.hold.total_return_pct)}</td><td class="tone-${VERDICT_TONE[s.verdict]}">${s.verdict}</td><td class="${s.ddLimit === "PASS" ? "tone-up" : "tone-down"}">${s.ddLimit}</td></tr>`).join("")}
-        </tbody>
-      </table></div>
-    </section>
-    <section class="ladder" data-fold-title="How this run was tested · ${esc(exp.date || exp.id)}" data-fold-sum="Fees, windows, and the frozen run." data-fold-group="research" data-fold-id="${esc(exp.id)}-method">
-      <h2>How this run was tested</h2>
-      <ul class="rules">${(exp.method || []).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
-      <p class="meta">Data snapshot retrieved ${esc(retrieved)} ET. Code and results: <a href="${esc(folder)}/backtest.py">backtest.py</a> · <a href="${esc(folder)}/results.json">results.json</a> · <a href="${esc(folder)}/manifest.json">data hashes</a>.</p>
-    </section>
-    <div class="rgrid" data-fold-title="Strategies · ${esc(exp.date || exp.id)}" data-fold-sum="Open a row for the factsheet." data-fold-group="research" data-fold-id="${esc(exp.id)}-cards"></div>
+    <ol class="backtests-results" aria-label="Strategies ranked by verdict and Sharpe versus buy-and-hold">
+      ${exp.strategies.map((s) => strategyRow(exp, s)).join("")}
+    </ol>
+    <details class="backtests-method">
+      <summary>How this run was tested</summary>
+      <div class="backtests-method-body">
+        <p>Ranked by the run’s verdict rule, then Sharpe versus buy-and-hold.</p>
+        <ul>${(exp.method || []).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+        ${retrieved ? `<p>Data snapshot retrieved ${esc(retrieved)}.</p>` : ""}
+        ${folder ? `<p><a href="${esc(folder)}/backtest.py">Backtest code</a> · <a href="${esc(folder)}/results.json">Results JSON</a> · <a href="${esc(folder)}/manifest.json">Data hashes</a></p>` : ""}
+      </div>
+    </details>
   `;
   host.append(section);
-  const cards = section.querySelector(".rgrid");
-  exp.strategies.forEach((s, i) => {
-    const tone = VERDICT_TONE[s.verdict];
-    const el = document.createElement("article");
-    el.className = "rcard card tone-" + tone;
-    el.id = `${exp.id}-${s.key}`;
-    el.innerHTML = `
-      <a class="row-toggle" href="research.html?exp=${encodeURIComponent(exp.id)}&key=${encodeURIComponent(s.key)}" style="text-decoration:none;color:inherit"><span class="row-name">${nameWithId(s)}</span><span class="row-pnl">${rPct(s.full.strat.total_return_pct, 0)} · ${esc(s.verdict)}</span><span class="fold-chevron" aria-hidden="true"></span></a>
-      <div class="drawer-body" style="display:block;padding-top:0.6rem">
-      <div class="card-top"><span class="num">R${String(i + 1).padStart(2, "0")} · ${esc(s.family || s.category)}</span><span class="tag">${esc(exp.date || exp.id)} · ${esc(s.market)}</span></div>
-      <p class="plain">${esc(s.plain)}</p>
-      <p class="meta"><a href="research.html?exp=${encodeURIComponent(exp.id)}&key=${encodeURIComponent(s.key)}">Open factsheet →</a></p>
-      </div>`;
-    cards.append(el);
-  });
 }
 
 function renderResearch() {
@@ -124,33 +122,14 @@ function renderResearch() {
       });
     }
     if (found) {
-      document.getElementById("rlabel").textContent = foundExp.label;
       renderResearchFactsheet(foundExp, found);
       return;
     }
   }
 
-  document.getElementById("rlabel").textContent = R.label;
-  const chrome = document.getElementById("research-index-chrome");
-  const sky = document.querySelector(".page-sky");
-  if (chrome) chrome.hidden = false;
-  if (sky) sky.hidden = false;
-  const dates = experiments.map((e) => e.date).filter(Boolean);
-  const preview = document.getElementById("rpreview");
-  if (preview) {
-    preview.innerHTML = [
-      "<span>Historical backtest</span>",
-      ...dates.map((d) => `<span>Run ${esc(d)}</span>`),
-      "<span>Not financial advice</span>",
-    ].join("");
-  }
-  const nav = document.getElementById("rruns");
-  if (nav) {
-    nav.hidden = false;
-    nav.innerHTML = `<p class="meta">Experiments on this page:</p><ul class="rules">${experiments.map((e) =>
-      `<li><a href="#${esc(e.id)}">${esc(e.label)}</a> — run date <b>${esc(e.date || "—")}</b>, folder <code>${esc(e.folder || e.id)}</code></li>`
-    ).join("")}</ul>`;
-  }
+  document.getElementById("rruns").innerHTML = experiments.map((exp) =>
+    `<a href="#${esc(exp.id)}">${esc(exp.date || exp.label)}</a>`
+  ).join("");
   const host = document.getElementById("rexperiments");
   host.innerHTML = "";
   experiments.forEach((exp) => renderExperiment(exp, host));
