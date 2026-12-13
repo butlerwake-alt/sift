@@ -456,7 +456,25 @@
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
     var swUrl = "sw.js";
-    navigator.serviceWorker.register(swUrl).catch(function () {});
+    // If this page was already controlled, a later controllerchange means a new
+    // version took over; reload once so the page shows the new files.
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController || reloading) {
+        hadController = true;
+        return;
+      }
+      reloading = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register(swUrl, { updateViaCache: "none" }).then(function (reg) {
+      var check = function () { try { reg.update().catch(function () {}); } catch (e) {} };
+      check();
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") check();
+      });
+    }).catch(function () {});
   }
 
   mountTheme();

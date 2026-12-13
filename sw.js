@@ -1,5 +1,5 @@
 /* SIFT service worker: shell cache + network-first market/paper data. */
-const VERSION = "sift-pwa-20261212leverage";
+const VERSION = "sift-pwa-20261213autoupdate";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 
@@ -110,7 +110,7 @@ self.addEventListener("fetch", (event) => {
 
   if (isNavigation(request)) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((fresh) => {
           const copy = fresh.clone();
           caches.open(SHELL).then((cache) => cache.put(request, copy));
