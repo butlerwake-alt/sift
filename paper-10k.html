@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$10,000 comparison · SIFT</title><link rel="icon" href="favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122438;background:#f3f6f9;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+nav{background:#101d2d;padding:16px 5%}nav a{color:white;text-decoration:none}main{width:min(92%,740px);margin:24px auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.1;letter-spacing:-.045em;margin:10px 0}
+a,.gain{color:#006950}.loss{color:#ac3232}small,label{color:#506479;font-weight:600}
+select,button,section,details{background:white;border:1px solid #d4dfe7;border-radius:14px;color:inherit;padding:13px}
+select,button{font:inherit;width:100%;margin:6px 0 12px}button,summary{cursor:pointer;font-weight:650}
+div,article{display:flex;gap:8px;justify-content:space-between}button[aria-pressed=true]{background:#103c47;color:white}
+article{padding:14px 0;align-items:center}article+article{border-top:1px solid #e2e8ee}span:last-child{text-align:right;flex-shrink:0}
+strong,small{display:block}strong{font-size:21px}section,details{margin:12px 0}h2{font-size:18px;margin:0}footer{font-size:14px}
+</style></head><body><nav><a href="bear-lab.html">← &nbsp; S I F T &nbsp; / &nbsp; Bear Lab</a></nav>
+<main><small>HISTORICAL SIMULATION · PAPER ONLY</small>
+<h1>What happened to $10,000?</h1>
+<p>Each account starts with the same amount. Compare the ending balance, gain or loss, and largest decline from a peak.</p>
+<div><button value="SPY" aria-pressed="true">Stocks · SPY</button><button value="BTC" aria-pressed="false">Bitcoin</button></div>
+<label>Test period<select id="period"><option value="Holdout">2024 – Dec 11, 2026</option><option value="Full">Full history</option><option value="Early">Through 2023</option><option id="crisis">2008</option><option value="Crash">2020 crash</option><option value="Rebound">2020 rebound</option><option>2022</option><option>2023</option></select></label>
+<small id="dates"></small>
+<p>Strategies target 10% exposure. Compare them with the 10% benchmark first. The fully invested account takes more market risk.</p>
+<aside id="accounts" aria-live="polite">Loading comparisons…</aside>
+<details><summary>How to read the results</summary>
+<p>Each period is a fresh $10,000 simulation. A halt stops that run permanently after the 10% closing drawdown trigger. The next close can produce a larger loss. Passive benchmarks have no halt. They buy once and drift. Cash earns zero.</p>
+<p>Chameleon follows trends in either direction. Bull Trap tests failed rallies. Bear Cross takes inverse exposure when the 50-day average falls below the 200-day average. Early Exit adds a close above the 20-day average as an exit or veto until the next bearish cross.</p>
+<p>Both new rules lost in the 2024–26 comparison and were rejected. Early Exit was designed after seeing the original results. Bitcoin Chameleon hit the halt in its full run. These historical tests do not predict forward returns.</p>
+<p>Yahoo Finance adjusted SPY and Coinbase BTC-USD closes. Signals fill at the next close. Costs on turnover are 0.05% for stocks and 0.375% for Bitcoin. Daily inverse returns are simulated with annual costs of 1% and 8% respectively. No borrowing. Open positions are marked to market. Figures are rounded.</p>
+</details>
+<footer><a href="paper-10k.json">Account data</a> · <a href="bear-cross.json">Inverse fund checks</a> · <a href="bear-lab.html">Bear Lab rules</a></footer></main>
+<script>
+const el=id=>document.getElementById(id), buttons=document.querySelectorAll('button');
+const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+let market='SPY';
+fetch('paper-10k.json').then(r=>r.json()).then(data=>{
+ function render(){
+  const key=el('period').value, row=data.markets[market][key];
+  el('dates').textContent=market+' · '+row.start+' → '+row.end;
+  el('accounts').innerHTML=['Paper strategies','Benchmarks'].map((title,i)=>
+   '<section><h2>'+title+'</h2>'+row.accounts.slice(i?4:0,i?7:4).map(m=>{
+    const note=m.halted?' · Halted':i?'':m.entries?' · '+m.entries+(m.entries===1?' entry':' entries'):' · No trades';
+    const status=['Bear Cross','Early Exit'].includes(m.name)?'<small>Rejected experiment</small>':'';
+    return '<article><span><b>'+m.name+'</b>'+status+'<small>Drawdown '+m.drawdown_pct.toFixed(2)+'%'+note+'</small></span><span><strong>'+money(m.ending)+'</strong><small class="'+(m.profit<0?'loss':m.profit>0?'gain':'')+'">'+(m.profit>0?'+':'')+money(m.profit)+' · '+m.return_pct.toFixed(2)+'%</small></span></article>';
+   }).join('')+'</section>').join('');
+ }
+ buttons.forEach(b=>b.onclick=()=>{
+  market=b.value;
+  buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  el('crisis').textContent=market==='BTC'?'2018':'2008';
+  render();
+ });
+ el('period').onchange=render;render();
+}).catch(()=>el('accounts').textContent='Account data unavailable. Please retry later.');
+</script></body></html>
