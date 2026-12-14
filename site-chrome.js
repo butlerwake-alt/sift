@@ -20,6 +20,11 @@
 
   function setInert(el, on) {
     if (!el) return;
+    // Never make an open section inert (an inert body cannot be tapped and reads as empty in Safari).
+    if (on) {
+      var owner = el.parentElement && el.parentElement.closest ? el.parentElement.closest(".fold") : null;
+      if (owner && owner.classList.contains("is-open")) on = false;
+    }
     try {
       el.inert = !!on;
     } catch (err) {
@@ -133,7 +138,43 @@
     });
   }
 
+  // Keep inert in step with the open state, whatever code opened or closed the section,
+  // and clear inert inside any <details> the reader opens.
+  function syncFoldInert(fold) {
+    var body = foldBody(fold);
+    if (!body) return;
+    var open = fold.classList.contains("is-open") || !isMobile();
+    if (open && body.inert) setInert(body, false);
+    else if (!open && isMobile() && !body.inert) setInert(body, true);
+  }
+
+  function watchInert() {
+    if (watchInert.done) return;
+    watchInert.done = true;
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(function (records) {
+        records.forEach(function (rec) {
+          var t = rec.target;
+          if (t && t.classList && t.classList.contains("fold")) syncFoldInert(t);
+        });
+      }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+    document.addEventListener("toggle", function (event) {
+      var d = event.target;
+      if (!d || d.tagName !== "DETAILS" || !d.open) return;
+      var node = d;
+      while (node) {
+        if (node.inert) {
+          var f = node.parentElement && node.parentElement.closest ? node.parentElement.closest(".fold") : null;
+          if (!f || f.classList.contains("is-open") || !isMobile()) setInert(node, false);
+        }
+        node = node.parentElement;
+      }
+    }, true);
+  }
+
   function refresh() {
+    watchInert();
     var mobile = isMobile();
     document.querySelectorAll(".fold").forEach(function (fold) {
       if (!mobile) {
@@ -145,6 +186,7 @@
       else closeFold(fold);
       fold.dataset.foldInit = "1";
     });
+    document.querySelectorAll(".fold").forEach(syncFoldInert);
     openHashedDrawer();
   }
 

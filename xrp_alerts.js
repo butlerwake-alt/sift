@@ -11,7 +11,7 @@
       observations.push("Wallet snapshot observed " + new Date(feed.sources.ledger).toLocaleString());
     }
     if (feed.sources.fund) observations.push("Bitwise holdings as of " + feed.sources.fund);
-    const summary = !observations.length ? "Waiting for source data."
+    const summary = !observations.length ? "No wallet or ETF snapshot has been recorded yet, so there are no accumulation alerts to show."
       : feed.alerts.length ? observations.join(" · ")
         : "No qualifying alerts yet. " + observations.join(" · ");
     status.textContent = summary;

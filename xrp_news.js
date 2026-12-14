@@ -133,8 +133,14 @@
     }
     var list = el("ul", "xrp-list");
     list.setAttribute("id", "xrp-news-list");
-    items.forEach(function (item) {
-      list.appendChild(renderItem(item));
+    items.forEach(function (item, i) {
+      var li = renderItem(item);
+      if (i === 0) {
+        li.classList.add("is-open");
+        var btn = li.querySelector(".row-toggle");
+        if (btn) btn.setAttribute("aria-expanded", "true");
+      }
+      list.appendChild(li);
     });
     mount.appendChild(list);
 
@@ -163,16 +169,24 @@
     var mount = document.getElementById(opts.mountId || "xrp-news-root");
     var url = opts.url || DATA_URL;
     if (!mount) return;
+    var done = false;
+    setTimeout(function () {
+      if (done) return;
+      mount.innerHTML = "";
+      mount.appendChild(el("p", "xrp-error", "The news list is taking too long to load. Check your connection and pull down to refresh."));
+    }, 12000);
     fetch(url, { cache: "no-store" })
       .then(function (res) {
         if (!res.ok) throw new Error("Could not load news (" + res.status + ")");
         return res.json();
       })
       .then(function (data) {
+        done = true;
         paint(data, mount);
         bindFilters(mount);
       })
       .catch(function (err) {
+        done = true;
         mount.innerHTML = "";
         mount.appendChild(el("p", "xrp-error", "The news list could not be loaded. Please try again later."));
         console.error(err);

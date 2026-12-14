@@ -1,5 +1,5 @@
 /* SIFT service worker: shell cache + network-first market/paper data. */
-const VERSION = "sift-pwa-20261213terminal4";
+const VERSION = "sift-pwa-20261213audit2";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 
@@ -92,6 +92,35 @@ async function cacheFirst(request) {
   return fresh;
 }
 
+// Page loads: always the network copy (no HTTP cache), so a new HTML page never runs with old files.
+// Fetch by URL rather than re-using the navigation request: Safari can fail a navigation whose
+// request is re-built with options, and refuses a redirected response for a navigation.
+// If the network fails, use this page's last good copy, then a small offline page. Never a blank screen
+// and never a different page standing in for the one that was tapped.
+const OFFLINE_HTML = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIFT · offline</title></head>' +
+  '<body style="font-family:-apple-system,system-ui,sans-serif;background:#f7f8fa;color:#121820;margin:0;padding:2rem 1.2rem">' +
+  '<h1 style="font-size:1.4rem;margin:0 0 .6rem">This page could not load</h1>' +
+  '<p style="color:#5a6b7d;line-height:1.5">SIFT could not reach the network and has no saved copy of this page yet. Check your connection and try again.</p>' +
+  '<p><button onclick="location.reload()" style="font:inherit;padding:.55rem 1rem;border-radius:8px;border:1px solid #c9a24a;background:#f4e8c8">Try again</button> ' +
+  '<a href="./" style="margin-left:.8rem;color:#8a5a00">SIFT home</a></p><p style="color:#5a6b7d;font-size:.8rem">Paper trading, not financial advice.</p></body></html>';
+
+async function navigate(request) {
+  const url = request.url;
+  try {
+    const fresh = await fetch(url, { cache: "no-store", credentials: "same-origin", redirect: "follow" });
+    if (fresh.redirected) return Response.redirect(fresh.url, 302);
+    if (fresh.ok) {
+      const copy = fresh.clone();
+      caches.open(SHELL).then((cache) => cache.put(url, copy)).catch(() => {});
+    }
+    return fresh;
+  } catch (err) {
+    const cached = (await caches.match(url)) || (url === BASE ? await caches.match(BASE + "index.html") : null);
+    if (cached) return cached;
+    return new Response(OFFLINE_HTML, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "X-SIFT-Cache": "offline" } });
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -111,15 +140,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isNavigation(request)) {
-    event.respondWith(
-      fetch(request, { cache: "no-store" })
-        .then((fresh) => {
-          const copy = fresh.clone();
-          caches.open(SHELL).then((cache) => cache.put(request, copy));
-          return fresh;
-        })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match(BASE + "index.html")))
-    );
+    event.respondWith(navigate(request));
     return;
   }
 
