@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261213-01",
+  "status": "rejected_for_forward",
+  "name": "BTC triple-average decline experiment",
+  "market": "BTC-USD synthetic inverse",
+  "hypothesis": "A 168-day trend filter may reduce false bearish 3/48 crossovers.",
+  "sources": [
+    {
+      "author": "rsouzaeverton",
+      "url": "https://in.tradingview.com/script/Nqu2Bqhu-BTC-Averages-Strategy-Long-Short/",
+      "published_at": null,
+      "accessed_at": "2026-12-13"
+    }
+  ],
+  "original_idea": "Trade fast/slow crossovers only on the matching side of the long average.",
+  "proposed_adaptation": "Bearish side only. Daily bars and a fully funded inverse proxy replace directional orders.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "Bear Cross",
+      "Sustained decline",
+      "Chameleon"
+    ],
+    "difference": "Fresh 3/48 down-cross with 168-day price filter at entry only. No 50/200 state or falling-average requirement."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Daily UTC",
+    "entry": [
+      "SMA3 crosses strictly below SMA48 while close < SMA168."
+    ],
+    "exit": [
+      "SMA3 crosses strictly above SMA48, or permanent drawdown halt."
+    ],
+    "position_sizing": "Daily 10% inverse target on $10,000. Rest cash earning zero. No leverage.",
+    "signal_time": "Completed close",
+    "fill_time": "Next close",
+    "fees": "37.5 bp per turnover including slippage and 8% annual inverse carry prorated daily",
+    "slippage": "Included",
+    "risk_and_failure_conditions": [
+      "10% peak closing drawdown triggers permanent halt and next-close exit. Overshoot possible."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "paper_tests/new_2026_12/FED-PREREG/btc_usd_daily_coinbase.csv"
+    ],
+    "training_window": [
+      "2017-01-01",
+      "2023-12-31"
+    ],
+    "chronological_holdout": [
+      "2024-01-01",
+      "2026-12-07"
+    ],
+    "benchmark": "10% BTC buy and hold after entry cost (hold, percent) and cash at zero",
+    "metrics": {
+      "early": {
+        "start": "2017-01-01",
+        "end": "2023-12-31",
+        "net": -1.357,
+        "hold": 414.292,
+        "dd": -9.188,
+        "entries": 20,
+        "halted": false,
+        "exposure": "Cash",
+        "totalReturn": -0.01357,
+        "endingUSD": 9864.3
+      },
+      "holdout": {
+        "start": "2024-01-01",
+        "end": "2026-12-07",
+        "net": -1.245,
+        "hold": 0.679,
+        "dd": -2.97,
+        "entries": 9,
+        "halted": false,
+        "exposure": "Cash",
+        "totalReturn": -0.012450000000000001,
+        "endingUSD": 9875.5
+      },
+      "continuous": {
+        "start": "2017-01-01",
+        "end": "2026-12-07",
+        "net": -2.586,
+        "hold": 465.573,
+        "dd": -9.188,
+        "entries": 29,
+        "halted": false,
+        "exposure": "Cash",
+        "totalReturn": -0.025859999999999998,
+        "endingUSD": 9741.4
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-13-btc-triple.py"
+    ],
+    "bias_and_limitations": [
+      "Retrospective reset windows inherit prior signals. Net, hold and dd in percent. Synthetic daily inverse exposure may differ from actual products."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
