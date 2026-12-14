@@ -96,7 +96,26 @@ console.log('OK ledger');
 def test_real_ledgers_and_feed():
     out = run_node(PRELUDE + r"""
 const s3 = by('neo-S-NEW-3');
-eq([s3.closed.count, s3.closed.wins, s3.closed.losses], [3, 1, 2], 'S-NEW-3 closed counts');
+// S-NEW-3 rebalances only on a completed month-end (Pipeline repairs, Dec 3 2026: the running month is never a month-end).
+// So the recorded forward ledger can hold sells only on a month's last few days, and no sells means no closed trades.
+// (Dec 1-3 "rebalances" seen on Dec 1-3 were phantom: the latest row of the running month was treated as a month-end.)
+{
+  const sells = s3.ledger.fills.filter((x) => x.side === 'sell');
+  for (const x of sells) {
+    const d = new Date(String(x.date || x.timestamp).slice(0, 10) + 'T12:00:00Z');
+    const monthLen = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    if (d.getUTCDate() < monthLen - 4) fail('S-NEW-3 sell on a non month-end day ' + (x.date || x.timestamp));
+  }
+  if (!sells.length) eq([s3.closed.count, s3.closed.wins, s3.closed.losses], [0, 0, 0], 'S-NEW-3 closed counts without sells');
+  // Matching rules on a synthetic month-end rebalance of the same book: 3 buys Nov 30, 3 sells Dec 31 = 1 win, 2 losses.
+  const fx = JSON.parse(JSON.stringify(NEO.strategies.find((s) => s.id === 'S-NEW-3')));
+  const fill = (side, symbol, price, qty, day) => ({ timestamp: day + 'T16:00:00-05:00', side, symbol, price, qty, fees: 2.5, pnl: null, reason: 'fixture' });
+  fx.forward_fills = [fill('BUY', 'TLT', 80, 40, '2026-11-30'), fill('BUY', 'DBC', 30, 110, '2026-11-30'), fill('BUY', 'LQD', 104, 32, '2026-11-30'),
+    fill('SELL', 'TLT', 79, 40, '2026-12-31'), fill('SELL', 'DBC', 31, 110, '2026-12-31'), fill('SELL', 'LQD', 103, 32, '2026-12-31')];
+  fx.forward_ledger_complete = true;
+  const fxs = L.normalizeNeo(fx, {});
+  eq([fxs.closed.count, fxs.closed.wins, fxs.closed.losses], [3, 1, 2], 'synthetic S-NEW-3 closed counts');
+}
 for (const e of s3.ledger.closed) {
   const buy = e.fills.filter((x) => x.side === 'buy'), sell = e.fills.filter((x) => x.side === 'sell');
   const expect = sell.reduce((a, x) => a + x.qty * x.price, 0) - buy.reduce((a, x) => a + x.qty * x.price, 0) - e.fills.reduce((a, x) => a + x.fees, 0);
@@ -104,11 +123,27 @@ for (const e of s3.ledger.closed) {
 }
 // The grid keeps inventory: its sells are fills, never closed trades.
 const grid = by('neo-B-NEW-3');
-eq(grid.closed.count, 0, 'grid closed'); if (!grid.events.some((e) => e.kind === 'sold')) fail('grid sold events');
-if (grid.events.some((e) => e.kind === 'closed')) fail('grid must not report closed events');
+// B-NEW-3 fills were corrected Dec 3 2026 (touch fills + monthly reset), so the book now goes flat at times. A closed trade is
+// exactly a flat-to-flat episode of the recorded fills; an inventory-keeping grid (open episode) is never counted as closed.
+{
+  let q = 0, flats = 0;
+  for (const x of grid.ledger.fills) { q += x.side === 'buy' ? x.qty : -x.qty; if (Math.abs(q) < 1e-9 && x.side === 'sell') flats++; }
+  eq(grid.closed.count, flats, 'grid closed = flat-to-flat episodes');
+  if (grid.ledger.open && grid.ledger.open.length === 0 && q > 1e-9) fail('grid open inventory must stay open');
+}
+if (!grid.events.some((e) => e.kind === 'sold' || e.kind === 'closed')) fail('grid sell events');
 if (grid.ledger.fills.length !== grid.fillsRecorded) fail('grid ledger not complete');
 // Feed: newest first, gains and losses in one feed, stocks and crypto both present, distinct labels.
-const feed = L.activityFeed(list, { n: 7 });
+// The real S-NEW-3 book has no closed trades until its first completed month-end, so the gain-and-loss mix is checked on a
+// synthetic month-end rebalance (buy Dec 10, sell Dec 11) swapped into an otherwise real list.
+const fxNeo = JSON.parse(JSON.stringify(NEO));
+{
+  const t = fxNeo.strategies.find((s) => s.id === 'S-NEW-3');
+  const fl = (side, symbol, price, qty, day) => ({ timestamp: day + 'T16:00:00-05:00', side, symbol, price, qty, fees: 2.5, pnl: null, reason: 'fixture' });
+  t.forward_fills = [fl('BUY', 'TLT', 80, 40, '2026-12-10'), fl('BUY', 'LQD', 104, 32, '2026-12-10'), fl('SELL', 'TLT', 82, 40, '2026-12-11'), fl('SELL', 'LQD', 102, 32, '2026-12-11')];
+  t.forward_ledger_complete = true;
+}
+const feed = L.activityFeed(L.build({ sift: SIFT, neo: fxNeo, copy: COPY }), { n: 7 });
 for (let i = 1; i < feed.length; i++) if (feed[i].day > feed[i - 1].day) fail('feed order');
 const labels = new Set(feed.map((e) => e.label));
 if (!labels.has('Closed for a gain') || !labels.has('Closed for a loss')) fail('gain and loss in one feed ' + [...labels]);
@@ -123,7 +158,8 @@ const logEvents = list.flatMap((s) => s.events).filter((e) => e.source === 'upda
 if (!logEvents.length) fail('expected update-log events');
 if (logEvents.some((e) => e.kind === 'closed' || e.pnl != null)) fail('update log must not claim P&L');
 // No event for a strategy without recorded fills.
-if (by('neo-B-NEW-1').events.length || by('desk-9').events.length) fail('events invented');
+// desk-9 has no recorded fills; its only events are the symbols-and-date update-log rows checked above.
+if (by('neo-B-NEW-1').events.length || by('desk-9').events.some((e) => e.source !== 'update-log')) fail('events invented');
 console.log('OK feed');
 """)
     assert "OK feed" in out
@@ -259,7 +295,12 @@ eq([m.benchRet, m.diffPts, m.benchMatches], [null, null, false], 'mismatched dat
 if (!/No matching benchmark on the same dates/.test(UI.contextLine(m))) fail('mismatch copy');
 // Desk benchmark return matches the recorded forward note.
 const d9 = by('desk-9');
-if (Math.abs(d9.benchRet - (-0.0317)) > 0.0001) fail('desk-9 bench ' + d9.benchRet);
+// The QQQ benchmark moves every day (-3.17% on Dec 1, -7.43% on Dec 11), so trace it to the recorded path instead of a fixed snapshot.
+{
+  const pts = SIFT.strategies.find((s) => s.n === 9).benchmark.points;
+  const want = pts[pts.length - 1].equity / pts[0].equity - 1;
+  if (Math.abs(d9.benchRet - want) > 0.0001) fail('desk-9 bench ' + d9.benchRet + ' vs path ' + want);
+}
 // New-experiment forward benchmark path is the recorded forward/equity.csv column on identical dates.
 const n3 = by('neo-S-NEW-3');
 eq(n3.curve.map((p) => p.date), n3.benchCurve.map((p) => p.date), 'same dates');
@@ -315,7 +356,11 @@ for (const needle of ['Test window', 'Forward return', 'SPY, same dates', 'Diffe
 }
 // Trade log expands supported entries with fills, fees and matched P&L; deep link opens the entry.
 ctx.location.search = '?id=S-NEW-3&view=trades&trade=e1';
-const deep = FS.fromNewExperiment(NEO.strategies.find((s) => s.id === 'S-NEW-3'));
+const deepSrc = JSON.parse(JSON.stringify(NEO.strategies.find((s) => s.id === 'S-NEW-3')));
+    // Synthetic month-end rebalance so a closed trade exists to deep-link to (the real S-NEW-3 book has none yet).
+    { const fl = (side, symbol, price, qty, day) => ({ timestamp: day + 'T16:00:00-05:00', side, symbol, price, qty, fees: 2.5, pnl: null, reason: 'fixture' });
+      deepSrc.forward_fills = [fl('BUY', 'TLT', 80, 40, '2026-11-30'), fl('BUY', 'LQD', 100, 30, '2026-11-30'), fl('SELL', 'TLT', 82, 40, '2026-12-31'), fl('SELL', 'LQD', 104, 30, '2026-12-31')]; deepSrc.forward_ledger_complete = true; }
+    const deep = FS.fromNewExperiment(deepSrc);
 eq(deep.defaultView, 'trades', 'view param'); eq(deep.openTrade, 'e1', 'trade param');
 const dh = render(deep, 'deep', std);
 if (!/id="trade-e1"><details open>/.test(dh) || !/Realized P&amp;L = sell proceeds/.test(dh) || !/Closed for a gain/.test(dh)) fail('deep link entry');

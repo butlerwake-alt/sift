@@ -62,6 +62,8 @@ fi
 if [[ -f paper_tests/new_2026_12/update_daily.py ]]; then
   step new_2026_12 python3 paper_tests/new_2026_12/update_daily.py || true
 fi
+# History guard: a rebuilt forward ledger must never silently lose a recorded fill (paper only, read-only; FAILED shows in pipeline_status).
+step ledger_continuity python3 tools/check_ledger_continuity.py || true
 # Keep the last snapshot when the market data providers are unavailable.
 step refresh_markets python3 tools/refresh_markets.py || true
 # Bitcoin conditions board: non-fatal, bounded, keeps the previous data/btc_conditions.json if every feed fails.

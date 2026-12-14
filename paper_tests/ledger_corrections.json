@@ -1,0 +1,63 @@
+{
+  "note": "Documented, deliberate removals from forward trades.csv files. tools/check_ledger_continuity.py accepts a vanished fill only if it is listed here. Original rows stay in git history and are never edited.",
+  "corrections": [
+    {
+      "file": "paper_tests/new_2026_11/S-NEW-3/forward/trades.csv",
+      "commit": "e140e44",
+      "fixed_in": "0fd13b3",
+      "date_corrected": "2026-12-03",
+      "reason": "Phantom rebalances. Before the Dec 3, 2026 pipeline repair the engine treated the latest row of the still-running month as a month-end, so S-NEW-3 'rebalanced' on Dec 1, Dec 2 and Dec 3 (the date moved forward every run and the prices changed on every rebuild). The rules only rebalance at a completed month-end, so those sells and buys were not valid trades. The first real rebalance is Dec 31, 2026.",
+      "removed": [
+        {
+          "date": "2026-12-03",
+          "side": "SELL",
+          "symbol": "TLT"
+        },
+        {
+          "date": "2026-12-03",
+          "side": "SELL",
+          "symbol": "LQD"
+        },
+        {
+          "date": "2026-12-03",
+          "side": "SELL",
+          "symbol": "DBC"
+        },
+        {
+          "date": "2026-12-03",
+          "side": "BUY",
+          "symbol": "VNQ"
+        },
+        {
+          "date": "2026-12-03",
+          "side": "BUY",
+          "symbol": "LQD"
+        },
+        {
+          "date": "2026-12-03",
+          "side": "BUY",
+          "symbol": "TLT"
+        }
+      ]
+    },
+    {
+      "file": "paper_tests/new_2026_11/B-NEW-3/forward/trades.csv",
+      "commit": "e140e44",
+      "fixed_in": "0fd13b3",
+      "date_corrected": "2026-12-03",
+      "reason": "B-NEW-3 Frozen BTC Grid: earlier version counted untriggered grid orders; the ledger was recomputed from completed Coinbase candles (a grid order fills only when a later bar trades through its level). Same note is published on the strategy card.",
+      "removed": [
+        {
+          "date": "2026-11-27",
+          "side": "BUY",
+          "symbol": "BTC"
+        },
+        {
+          "date": "2026-12-01",
+          "side": "BUY",
+          "symbol": "BTC"
+        }
+      ]
+    }
+  ]
+}
