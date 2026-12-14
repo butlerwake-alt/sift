@@ -38,8 +38,12 @@ OUT_DIR = os.path.join(ROOT, "data")
 OUT_FILE = os.path.join(OUT_DIR, "xrp_news.json")
 TMP_FILE = OUT_FILE + ".tmp"
 
-LOOKBACK_DAYS = 16  # ~14 days, with a little slack for time zones
-MAX_ITEMS = 15
+LOOKBACK_DAYS = 14
+MAX_ITEMS = 20
+# Google News results are candidate stories; resolve at most this many
+# publisher links per run so a run stays quick.
+GNEWS_RESOLVE_LIMIT = 45
+GNEWS_PER_QUERY = 25
 REQUEST_TIMEOUT = 25
 SLEEP_BETWEEN = 0.35
 
@@ -721,7 +725,52 @@ def fetch_edgar_evernorth() -> list[dict]:
 RawItem = dict[str, Any]
 
 
-def ingest(raw: dict, default_source: str = "") -> RawItem | None:
+PRICE_CHATTER = re.compile(
+    r"(which benefits|protected like|\bmeans for|benefits more|what happens if|what happened to|what changes|\bexplained\b|here's what|here is what|did bitcoin creator|why hasn't|"
+    r"\bpredict|\bforecast|millionaire|\bretire|price (analysis|today)|"
+    r"\bworth \d|how much would|could xrp|will xrp|is xrp a buy|buy right now|"
+    r"rich list|support at \$|\btargets? \$)",
+    re.I,
+)
+
+_GNEWS_SESSION: requests.Session | None = None
+
+
+def resolve_google_news(url: str) -> str | None:
+    """Turn a news.google.com article link into the publisher URL, or None."""
+    global _GNEWS_SESSION
+    try:
+        m = re.search(r"/(?:rss/)?articles/([^?/]+)", url)
+        if not m:
+            return None
+        art = m.group(1)
+        if _GNEWS_SESSION is None:
+            _GNEWS_SESSION = requests.Session()
+            _GNEWS_SESSION.headers["User-Agent"] = "Mozilla/5.0"
+        r = _GNEWS_SESSION.get(f"https://news.google.com/rss/articles/{art}", timeout=REQUEST_TIMEOUT)
+        sig = re.search(r'data-n-a-sg="([^"]+)"', r.text)
+        ts = re.search(r'data-n-a-ts="([^"]+)"', r.text)
+        if not (sig and ts):
+            return None
+        inner = ('["garturlreq",[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,'
+                 'null,null,null,0,1],"X","X",1,[1,1,1],1,1,null,0,0,null,0],"%s",%s,"%s"]'
+                 % (art, ts.group(1), sig.group(1)))
+        rr = _GNEWS_SESSION.post(
+            "https://news.google.com/_/DotsSplashUi/data/batchexecute",
+            data={"f.req": json.dumps([[["Fbv4je", inner]]])},
+            headers={"Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        mm = re.search(r'garturlres\\",\\"(https?://[^\\"]+)', rr.text)
+        if not mm:
+            mm = re.search(r'"(https?://(?!news\.google)[^"\\]+)', rr.text.split("garturlres", 1)[-1]) if "garturlres" in rr.text else None
+        return mm.group(1) if mm else None
+    except Exception as exc:  # network hiccup: skip this candidate
+        log(f"  gnews resolve failed: {exc}")
+        return None
+
+
+def ingest(raw: dict, default_source: str = "", allow_other_publisher: bool = False) -> RawItem | None:
     title = normalize_title(raw.get("title") or "")
     url = clean_url(raw.get("url") or "")
     desc = strip_html(raw.get("desc") or "")
@@ -771,7 +820,7 @@ def ingest(raw: dict, default_source: str = "") -> RawItem | None:
     if dt is None and not is_primary(url):
         return None
 
-    if not (is_primary(url) or is_reputable(url)):
+    if not (is_primary(url) or is_reputable(url) or allow_other_publisher):
         return None
 
     src_name = display_name(url, raw.get("source") or default_source)
@@ -909,28 +958,56 @@ def collect_all() -> list[RawItem]:
         'site:xrpl.org OR site:pages.xrpl.foundation (quantum OR amendment OR vulnerability) when:16d',
         'Ripple (OCC OR "national trust" OR Robinhood OR Coinbase OR Aviva OR BNY) when:16d',
     ]
-    # Google News items usually have news.google.com links. We use them only
-    # to reinforce titles already found, unless the description contains a
-    # publisher URL — ingest() drops google links. So also try to attach
-    # publisher URLs when the source name is Ripple / CoinDesk etc and we
-    # can guess nothing; instead, we harvest titles for corroboration later.
+    # Google News results are candidate stories. Their links point at
+    # news.google.com, so resolve each to the publisher URL when possible.
+    # Items whose publisher link cannot be resolved are skipped, because every
+    # item needs a real source URL.
     gnews_meta: list[dict] = []
+    gnews_rows: list[dict] = []
+    seen_g: set[str] = set()
     for q in queries:
         rows = google_news(q)
-        for raw in rows:
+        for raw in rows[:GNEWS_PER_QUERY]:
             title = normalize_title(raw.get("title") or "")
+            src = (raw.get("source") or "").strip()
+            if src and title.endswith(" - " + src):
+                title = title[: -(len(src) + 3)].strip()
             if not title or is_spam(title, raw.get("desc") or ""):
                 continue
-            if not is_relevant(title, raw.get("desc") or ""):
+            if not is_relevant(title, ""):
                 continue
             dt = parse_date(raw.get("pub"))
-            src = (raw.get("source") or "").strip()
             gnews_meta.append({"title": title, "pub": dt, "source": src, "story": story_key(title, "")})
+            if dt is None or dt < cutoff():
+                continue
+            if MARKET_NOISE.search(title) or PRICE_CHATTER.search(title):
+                continue
+            key = title.lower()
+            if key in seen_g:
+                continue
+            seen_g.add(key)
+            gnews_rows.append({"title": title, "url": raw.get("url") or "", "pub": raw.get("pub"), "source": src, "desc": ""})
         time.sleep(SLEEP_BETWEEN)
-    # Corroboration: if Google News lists a reputable outlet for a story we
-    # already have, record the outlet name (no URL) only when we later find
-    # that outlet's real URL. For now, store on a module hook.
     collect_all.gnews_meta = gnews_meta  # type: ignore[attr-defined]
+    resolved = 0
+    attempted = 0
+    for row in gnews_rows:
+        if attempted >= GNEWS_RESOLVE_LIMIT:
+            break
+        url = row["url"]
+        if "news.google.com" in url:
+            attempted += 1
+            url = resolve_google_news(url) or ""
+            time.sleep(0.2)
+        if not url or "news.google.com" in url:
+            continue
+        row = dict(row, url=url)
+        it = ingest(row, row.get("source") or "", allow_other_publisher=True)
+        if it:
+            it["from_gnews"] = True
+            bag.append(it)
+            resolved += 1
+    log(f"  Google News candidates: {len(gnews_rows)}, resolved and kept: {resolved}")
 
     # Official foundation quantum page — no reliable pub date in HTML, but
     # it is the primary source behind recent coverage. Include it only if we
@@ -969,25 +1046,55 @@ def collect_all() -> list[RawItem]:
 # Merge, classify, summarize
 # ---------------------------------------------------------------------------
 
-def merge_items(bag: list[RawItem]) -> list[RawItem]:
-    groups: dict[str, list[RawItem]] = {}
-    for it in bag:
-        key = it.get("story") or it["fingerprint"]
-        groups.setdefault(key, []).append(it)
+def _tokens(title: str) -> set[str]:
+    return set(title_fingerprint(title).split())
 
-    # Also merge near-duplicate fingerprints into story groups when they
-    # share enough tokens and dates are close.
-    # (story keys already handle the main events.)
+
+def same_event(a: RawItem, b: RawItem) -> bool:
+    """Two reports are the same event only if their dates are close AND their
+    headlines overlap. A shared keyword such as "Evernorth" is not enough."""
+    da, db = a.get("date"), b.get("date")
+    if da and db and abs((da - db).days) > 3:
+        return False
+    ta, tb = _tokens(a.get("title") or ""), _tokens(b.get("title") or "")
+    if not ta or not tb:
+        return False
+    overlap = len(ta & tb) / max(1, min(len(ta), len(tb)))
+    return overlap >= 0.5
+
+
+def merge_items(bag: list[RawItem]) -> list[RawItem]:
+    # Group by story key only within clusters that are really the same event;
+    # otherwise fall back to the headline fingerprint.
+    groups: dict[str, list[RawItem]] = {}
+    clusters: dict[str, list[list[RawItem]]] = {}
+    for it in bag:
+        sk = it.get("story")
+        if sk:
+            placed = False
+            for idx, cl in enumerate(clusters.setdefault(sk, [])):
+                if any(same_event(it, m) for m in cl):
+                    cl.append(it)
+                    groups[f"{sk}#{idx}"].append(it)
+                    placed = True
+                    break
+            if not placed:
+                idx = len(clusters[sk])
+                clusters[sk].append([it])
+                groups[f"{sk}#{idx}"] = [it]
+        else:
+            groups.setdefault("fp:" + it["fingerprint"], []).append(it)
 
     merged: list[RawItem] = []
     for key, members in groups.items():
+        base_key = key.split("#", 1)[0] if "#" in key and not key.startswith("fp:") else key
+
         def member_score(m: RawItem) -> tuple:
             t = (m.get("title") or "").lower()
-            recap = 1 if ("banner year" in t or "900m" in t or "$900" in t) and key != "revenue_900m" else 0
+            recap = 1 if ("banner year" in t or "900m" in t or "$900" in t) and base_key != "revenue_900m" else 0
             return (0 if m.get("primary") else 1, recap, 0 if m.get("date") else 1)
 
         members_sorted = sorted(members, key=member_score)
-        # Drop the foundation quantum anchor if nothing else in the window cites it.
         if members_sorted and all(m.get("_anchor") for m in members_sorted):
             meta = getattr(collect_all, "gnews_meta", [])
             if not any(m.get("story") == "quantum_keys" for m in meta):
@@ -1013,14 +1120,11 @@ def merge_items(bag: list[RawItem]) -> list[RawItem]:
         official = [m for m in members_sorted if m.get("primary")]
         if official:
             canon["title"] = official[0]["title"]
-            if official[0].get("desc") and key not in {"quantum_keys", "evernorth_resale"}:
+            if official[0].get("desc") and base_key not in {"quantum_keys", "evernorth_resale"}:
                 canon["desc"] = official[0]["desc"]
         canon["primary"] = any(m.get("primary") for m in members)
-        canon["story"] = key if not key.startswith(" ") else canon.get("story")
-        # Reputable outlet count (unique hosts).
-        canon["reputable_hosts"] = {
-            registrable(s["url"]) for s in sources if is_reputable(s["url"]) or is_primary(s["url"])
-        }
+        canon["story"] = base_key if not base_key.startswith("fp:") else canon.get("story")
+        canon["from_gnews"] = all(m.get("from_gnews") for m in members)
         merged.append(canon)
     return merged
 
@@ -1030,6 +1134,8 @@ def classify(item: RawItem) -> str | None:
     if not sources:
         return None
     has_primary = any(is_primary(s["url"]) for s in sources)
+    if item.get("from_gnews") and not has_primary:
+        return "Rumor — unconfirmed" if RUMOR_PATTERNS.search(f"{item.get('title','')} {item.get('desc','')}") else "Reported"
     hosts = {registrable(s["url"]) for s in sources}
     # Don't count two pages from the same publisher as independent confirmation.
     reputable_hosts = {h for h in hosts if is_reputable("https://" + h + "/") or is_primary("https://" + h + "/")}
@@ -1072,19 +1178,21 @@ def summarize(item: RawItem) -> str:
         "token_print_bug": SUMMARY_OVERRIDES["xrp-ledger-closes-bug-that-let-approved-token-burners-create-new-tokens"],
         "restricted_tokens": SUMMARY_OVERRIDES["xrp-ledger-developers-tighten-the-rules-for-who-can-hold-restricted-tokens"],
     }
-    if story in story_fallback:
-        return story_fallback[story]
+    # Story-key fallback removed: a shared keyword (e.g. "Evernorth") could attach
+    # another event's summary. Known stories are matched by URL fragment above.
     # Generic neutral one-liner from the title, in our own words.
     title = normalize_title(item.get("title") or "")
     # Avoid just repeating the headline: turn it into a reportative sentence.
     src = (item.get("sources") or [{"name": item.get("source", "A source")}])[0]["name"]
-    lead = item.get("desc") or ""
+    lead = "" if item.get("from_gnews") else (item.get("desc") or "")
     if lead:
         sent = re.split(r"(?<=[.!?])\s+", lead.strip())[0].strip()
         sent = sent.rstrip(".")
         # Don't copy a very long lede; keep one sentence.
         if 40 <= len(sent) <= 260 and sent.lower() != title.lower():
             return sent + "."
+    if item.get("from_gnews"):
+        return f"{src} reported on this; open the source for details."
     lower = title[0].lower() + title[1:] if title else title
     return f"{src} reported that {lower}." if not lower.endswith(".") else f"{src} reported that {lower}"
 
@@ -1133,7 +1241,7 @@ def build() -> dict:
         title = (it.get("title") or "").lower()
         if "testnet" in title and "devnet" in title:
             continue
-        if re.search(r"\b(gpg key|clio version|xrpld \d|introducing xrp ledger version)\b", title):
+        if re.search(r"\b(gpg key|clio version)\b", title):
             continue
         # Vulnerability reports older than the window already date-filtered.
         it["status"] = status
@@ -1151,15 +1259,87 @@ def build() -> dict:
         kept.append(it)
 
     kept.sort(key=prefer_order)
-    kept = kept[:MAX_ITEMS]
+    fresh = [to_public(it) for it in kept]
+
+    # Never lose stories: start from what the file already holds, keep every
+    # previous item still inside the lookback window, and add new stories that
+    # are not duplicates. Existing items keep their text and labels.
+    previous = load_previous_items()
+    cutoff_day = cutoff().strftime("%Y-%m-%d")
+    merged_items: list[dict] = []
+    for it in previous:
+        d = (it.get("date") or "")[:10]
+        if d and d < cutoff_day:
+            continue
+        if any(is_duplicate(it, m) for m in merged_items):
+            log(f"  previous duplicate dropped: {it.get('headline','')[:80]}")
+            continue
+        merged_items.append(it)
+    kept_prev = len(merged_items)
+    added = 0
+    for it in fresh:
+        if len(merged_items) >= max(MAX_ITEMS, kept_prev):
+            break
+        if any(is_duplicate(it, m) for m in merged_items):
+            continue
+        merged_items.append(it)
+        added += 1
+    merged_items.sort(key=lambda x: x.get("date") or "", reverse=True)
+    log(f"  Previous in-window items kept: {kept_prev}; new items added: {added}")
     now = datetime.now(tz=ET_ZONE)
     payload = {
         "generated_at": now.isoformat(timespec="seconds"),
         "lookback_days": LOOKBACK_DAYS,
         "disclaimer": "Verification status as of last update; not financial advice.",
-        "items": [to_public(it) for it in kept],
+        "items": merged_items,
     }
     return payload
+
+
+def load_previous_items() -> list[dict]:
+    try:
+        with open(OUT_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        items = data.get("items") if isinstance(data, dict) else None
+        return [it for it in (items or []) if isinstance(it, dict) and it.get("headline")]
+    except FileNotFoundError:
+        return []
+    except Exception as exc:
+        log(f"  could not read previous {OUT_FILE}: {exc}")
+        return []
+
+
+def _norm_story_url(url: str) -> str:
+    try:
+        parts = urllib.parse.urlsplit(clean_url(url or ""))
+        host = parts.netloc.lower().removeprefix("www.")
+        return host + parts.path.rstrip("/").lower()
+    except Exception:
+        return (url or "").strip().lower()
+
+
+def is_duplicate(a: dict, b: dict) -> bool:
+    """True duplicate: a shared story URL, or a near-identical headline."""
+    ua = {_norm_story_url(s.get("url", "")) for s in a.get("sources") or [] if s.get("url")}
+    ub = {_norm_story_url(s.get("url", "")) for s in b.get("sources") or [] if s.get("url")}
+    if ua & ub:
+        return True
+    ha = normalize_title(a.get("headline") or "").lower()
+    hb = normalize_title(b.get("headline") or "").lower()
+    if not ha or not hb:
+        return False
+    if ha == hb:
+        return True
+    import difflib
+    if difflib.SequenceMatcher(None, ha, hb).ratio() >= 0.85:
+        return True
+    ta, tb = _tokens(ha), _tokens(hb)
+    if ta and tb and (len(ta & tb) / max(1, len(ta | tb)) >= 0.75
+                      or (len(ta & tb) >= 3 and len(ta & tb) / max(1, min(len(ta), len(tb))) >= 0.5)):
+        da, db = (a.get("date") or "")[:10], (b.get("date") or "")[:10]
+        if not da or not db or abs((datetime.fromisoformat(da) - datetime.fromisoformat(db)).days) <= 3:
+            return True
+    return False
 
 
 def atomic_write(payload: dict) -> None:
