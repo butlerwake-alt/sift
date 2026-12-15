@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261214-01",
+  "status": "rejected_for_forward",
+  "name": "BTC three red days with volatility filter",
+  "market": "BTC-USD spot",
+  "hypothesis": "Three bearish candles during elevated volatility may precede a rebound.",
+  "sources": [
+    {
+      "author": "Algotradekit",
+      "published_at": "2025-02-24",
+      "accessed_at": "2026-12-14",
+      "url": "https://www.tradingview.com/script/1v0u3Weg-3-Red-3-Green-Strategy-with-Volatility-Check/"
+    }
+  ],
+  "original_idea": "Daily Nasdaq reversal using candle direction and rising relative ATR.",
+  "proposed_adaptation": "BTC daily spot only. Rejected after losing money on holdout and lagging matched passive exposure over full history.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "Dip Guard",
+      "Uptrend Coin Dip",
+      "CAND-20261211-01"
+    ],
+    "difference": "Uses three close vs open comparisons and elevated ATR instead of trend deviation or compression. No exact match in indexed search."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Daily UTC",
+    "entry": [
+      "Flat and last three closes each below their own open, with Wilder ATR(12) above its 30-day SMA."
+    ],
+    "exit": [
+      "Three consecutive closes above their own opens or 22 completed holding days, whichever comes first."
+    ],
+    "position_sizing": "10% of cash per entry including costs, $10,000 initial cash. No borrowing.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC open",
+    "fees": "0.375% per fill including slippage",
+    "slippage": "Included",
+    "risk_and_failure_conditions": [
+      "10% peak closing drawdown permanently halts the run, exit next open. Gaps can overshoot."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "10% buy and hold after opening cost, rest cash at zero",
+    "metrics": {
+      "early": {
+        "start": "2021-01-01",
+        "end": "2024-12-31",
+        "allocation": 0.1,
+        "benchmark": 0.22081818871881165,
+        "maxDrawdown": -0.034676024403545114,
+        "position": "Long",
+        "halted": false,
+        "totalReturn": 0.041034162360047644,
+        "endingUSD": 10410.34,
+        "closed": 31
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": -0.03611526630981188,
+        "maxDrawdown": -0.040142686523462756,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": -0.03442009029694526,
+        "endingUSD": 9655.8,
+        "closed": 15
+      },
+      "continuous": {
+        "start": "2021-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": 0.10570781204366675,
+        "maxDrawdown": -0.04448909492602182,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": 0.008576680046813001,
+        "endingUSD": 10085.77,
+        "closed": 47
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-14-btc-red.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. Separate windows reset to cash. Only 15 holdout round trips. Open holdings marked at close."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}

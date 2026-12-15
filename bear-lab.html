@@ -135,11 +135,13 @@ const pct=x=>(x>0?'+':'')+x.toFixed(2)+'%';
 fetch('bear-lab.json',{cache:'no-store'}).then(r=>r.json()).then(data=>{
  document.querySelector('#now').innerHTML=['SPY','BTC'].map(asset=>{
  const b=data[asset], f=b.Selector.Forward, h=b.Selector.Holdout;
- const stale=Date.now()-Date.parse(b.asof)>(asset==='BTC'?3:6)*86400000;
+ const expected=new Date(Date.now()-86400000);
+ if(asset==='SPY')while([0,6].includes(expected.getUTCDay()))expected.setUTCDate(expected.getUTCDate()-1);
+ const stale=b.asof<expected.toISOString().slice(0,10);
  const label=b.condition==='Mixed' && b.close<b.sma20 && b.close<b.sma200?'Mixed · below both averages':b.condition;
  return '<section><small>'+asset+' · '+b.asof+'</small><h2>'+label+'</h2><p>Close $'+b.close+' · 20-day $'+b.sma20+' · 200-day $'+b.sma200+'</p><b>'+
- (stale?'Stale data · check the next update':'Next paper target · '+(b.next==='Cash'?'Cash':b.next+' · 10% long'))+
- '</b><p>'+(f?'Forward '+pct(f.net)+' · '+f.exposure+' · Drawdown '+pct(f.dd)+(f.halted?' · Halted':''):'Forward starts Dec 14, 2026')+
+ (stale?'Awaiting newer data · target hidden':'Next paper target · '+(b.next==='Cash'?'Cash':b.next+' · 10% long'))+
+ '</b><p>'+(f?'Forward '+pct(f.net)+' · '+f.exposure+' · Drawdown '+pct(f.dd)+(f.halted?' · Halted':''):'First forward mark pending · start Dec 14, 2026')+
  '</p><small>Selector holdout '+balance(h.net)+' ('+pct(h.net)+') · 10% buy & hold '+pct(h.hold)+' · '+h.entries+' entries</small></section>';
  }).join('');
  function render(){
