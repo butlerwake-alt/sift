@@ -1,7 +1,8 @@
 """SIFT Bear Lab v1. Daily paper proxies only. Run from repo root after UTC midnight."""
 import json
 import math
-from datetime import datetime, timezone
+import sys
+from datetime import datetime, timezone, timedelta
 from urllib.request import Request, urlopen
 import pandas as pd
 from common import CAPITAL, ROOT, HERE, max_drawdown, write_json
@@ -17,24 +18,56 @@ def get(url):
         return json.load(response)
 
 
-def load():
+def validate_closes(series, asset, today):
+    series = series[series.index < pd.Timestamp(today.date())]
+    if (series.empty or not series.index.is_monotonic_increasing
+            or not series.index.is_unique or not series.map(math.isfinite).all()
+            or not (series > 0).all()):
+        raise ValueError(f"{asset} has invalid daily closes")
+    gap = 1 if asset == "BTC" else 5
+    if (series.index.to_series().diff().max().days > gap
+            or (today.date() - series.index[-1].date()).days > gap):
+        raise ValueError(f"{asset} has missing or stale daily closes")
+    return series
+
+
+def load_spy(today):
+    expected = today.date() - timedelta(days=1)
+    while expected.weekday() >= 5:
+        expected -= timedelta(days=1)
+    url = SPY.format(int(today.timestamp()))
+    errors = []
+    for endpoint in (url, url.replace("query2", "query1")):
+        try:
+            result = get(endpoint)["chart"]["result"][0]
+            if result["meta"]["symbol"] != "SPY" or result["meta"]["dataGranularity"] != "1d":
+                raise ValueError("Unexpected instrument or interval")
+            series = pd.Series(result["indicators"]["adjclose"][0]["adjclose"],
+                               index=pd.to_datetime(result["timestamp"], unit="s").normalize())
+            series = validate_closes(series, "SPY", today)
+            if series.index[-1].date() < expected:
+                raise ValueError(f"Awaiting adjusted close for {expected}")
+            return series
+        except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+            errors.append(str(exc))
+    raise ValueError("Yahoo SPY unavailable: " + "; ".join(errors))
+
+
+def load(*, allow_missing_spy=False):
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    r = get(SPY.format(int(today.timestamp())))["chart"]["result"][0]
-    assert r["meta"]["symbol"] == "SPY" and r["meta"]["dataGranularity"] == "1d"
-    spy = pd.Series(r["indicators"]["adjclose"][0]["adjclose"],
-                    index=pd.to_datetime(r["timestamp"], unit="s").normalize())
     btc = pd.read_csv(HERE / "FED-PREREG/btc_usd_daily_coinbase.csv",
                       index_col=0, parse_dates=True)["close"]
     fresh = pd.Series({pd.Timestamp(t, unit="s"): c for t, _, _, _, c, _ in get(BTC)})
     btc = pd.concat([btc, fresh[fresh.index > btc.index[-1]].sort_index()])
-    for name, s in (("BTC", btc), ("SPY", spy)):
-        s = s[s.index < pd.Timestamp(today.date())]
-        assert s.index.is_monotonic_increasing and s.index.is_unique
-        assert s.map(math.isfinite).all() and (s > 0).all()
-        gap = 1 if name == "BTC" else 5
-        assert s.index.to_series().diff().max().days <= gap
-        assert (today.date() - s.index[-1].date()).days <= gap
-        yield name, s
+    yield "BTC", validate_closes(btc, "BTC", today)
+    try:
+        spy = load_spy(today)
+    except ValueError as exc:
+        if not allow_missing_spy:
+            raise
+        print(f"{exc}. Keeping the last verified SPY results.", file=sys.stderr)
+    else:
+        yield "SPY", spy
 
 
 def signals(s):
@@ -118,7 +151,7 @@ def route(s, models, item, first, asset):
 
 def build():
     report = json.loads(OUT.read_text()) if OUT.exists() else {}
-    for asset, s in load():
+    for asset, s in load(allow_missing_spy=True):
         first = "2017" if asset == "BTC" else "2006"
         windows = {"Full": (first, "2026-12-11"), "Early": (first, "2023"),
                    "Holdout": ("2024", "2026-12-11"),
