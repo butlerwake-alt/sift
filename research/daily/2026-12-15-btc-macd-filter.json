@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261215-01",
+  "status": "rejected_for_forward",
+  "name": "BTC MACD with 200-day entry filter",
+  "market": "BTC-USD spot",
+  "hypothesis": "A long-term trend filter may improve the risk and return of MACD entries.",
+  "sources": [
+    {
+      "url": "https://www.tradingview.com/script/3zO6NXsn-MacD-200-Day-Moving-Average-Signal-Crossover-Strategy/",
+      "author": "Gentleman-Goat",
+      "published_at": null,
+      "accessed_at": "2026-12-15"
+    }
+  ],
+  "original_idea": "Filter MACD trade entries with a 200-period moving average.",
+  "proposed_adaptation": "Test just the 200-day filter on the existing MACD long or cash state. Entry can occur while MACD is above its signal without a fresh crossover.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "macd_12_26_9_btc",
+      "CAND-20261213-01"
+    ],
+    "difference": "One entry filter added to the historical MACD state. The triple SMA candidate tested inverse exposure with other indicators."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Daily UTC",
+    "entry": [
+      "MACD (EMA12 minus EMA26) above EMA9 of MACD and close above SMA200."
+    ],
+    "exit": [
+      "MACD at or below its signal."
+    ],
+    "position_sizing": "10% of cash at each entry, $10,000 initial cash, no borrowing.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC open",
+    "fees": "0.375% per fill including slippage",
+    "slippage": "Included",
+    "risk_and_failure_conditions": [
+      "Permanent halt at 10% closing drawdown with next-open exit. Gaps can exceed threshold."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-04-11",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "Matched 10% buy-and-hold, cash at 0%, and identical MACD state without entry filter.",
+    "metrics": {
+      "early": {
+        "start": "2021-04-11",
+        "end": "2024-12-31",
+        "allocation": 0.1,
+        "benchmark": 0.05558321058448268,
+        "maxDrawdown": -0.047041376102336496,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": 0.03570548557585296,
+        "endingUSD": 10357.05,
+        "closed": 33,
+        "baseline": {
+          "start": "2021-04-11",
+          "end": "2024-12-31",
+          "allocation": 0.1,
+          "benchmark": 0.05558321058448268,
+          "maxDrawdown": -0.0674365244154046,
+          "position": "Cash",
+          "halted": false,
+          "totalReturn": 0.04697033406478357,
+          "endingUSD": 10469.7,
+          "closed": 49
+        }
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": -0.03611526630981188,
+        "maxDrawdown": -0.036806338549749906,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": -0.029622242583766223,
+        "endingUSD": 9703.78,
+        "closed": 18,
+        "baseline": {
+          "start": "2025-01-01",
+          "end": "2026-11-27",
+          "allocation": 0.1,
+          "benchmark": -0.03611526630981188,
+          "maxDrawdown": -0.03820567075447301,
+          "position": "Cash",
+          "halted": false,
+          "totalReturn": -0.020925285625157608,
+          "endingUSD": 9790.75,
+          "closed": 28
+        }
+      },
+      "continuous": {
+        "start": "2021-04-11",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": -0.00024043846181609485,
+        "maxDrawdown": -0.04856726781994769,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": 0.005025566436787754,
+        "endingUSD": 10050.26,
+        "closed": 51,
+        "baseline": {
+          "start": "2021-04-11",
+          "end": "2026-11-27",
+          "allocation": 0.1,
+          "benchmark": -0.00024043846181609485,
+          "maxDrawdown": -0.0674365244154046,
+          "position": "Cash",
+          "halted": false,
+          "totalReturn": 0.025062180783410826,
+          "endingUSD": 10250.62,
+          "closed": 77
+        }
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-15-btc-macd-filter.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. Original MACD record remains frozen. Matched baseline rerun uses same assumptions as variant. Only 18 holdout round trips."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
