@@ -4,10 +4,1378 @@
   "banner": "Paper only. Not financial advice. No trading, no wallet.",
   "why": "Tests whether a rug/safety checklist actually separates memecoins that survive 24h from ones that collapse. Paper only, includes 1.5% slippage + fees per side. Most memecoins go to zero; expect negative results — the point is to measure the checklist, not to find trades.",
   "why_v2": "v2 (started November 25, 2026): CLEAN no longer blocked by checks the free data can't run; wider new-pair feed for more samples.",
-  "generated_at": "2026-12-15T22:55:24Z",
+  "generated_at": "2026-12-16T00:00:38Z",
   "rules_sha256": "e935fb9ae3b07dfb1138a2e6850f966e39d7555653e1af065c479b4a3d34f0b8",
   "rules_sha256_v2": "577dfa0db7b960db3e1e0c89ed5918a5deacafcfa22ab9eda6c3ebf4c917834a",
   "audits": [
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C9, C10",
+      "mint": "5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+      "symbol": "LAST",
+      "name": "lastcountry",
+      "verdict": "CLEAN",
+      "score": 90,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "pass",
+          "value": 100.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Locked or burned LP is at least 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 17.417364571248974,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 3.0447764027546627,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "warn",
+          "value": 42035.4,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+          "fetched_at": "2026-12-15T23:10:06Z",
+          "detail": "Liquidity is under $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 1.0363283889385075e-13,
+          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "No dated creator-token list in the RugCheck report."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 82,
+            "m5_sells": 53
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+          "fetched_at": "2026-12-15T23:10:06Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 0.7404378214552496,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+          "fetched_at": "2026-12-15T23:10:06Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 97806.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+          "fetched_at": "2026-12-15T23:10:06Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "pass",
+          "value": [],
+          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
+          "fetched_at": "2026-12-15T23:10:07Z",
+          "detail": "No danger or warn items."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+          "fetched_at": "2026-12-15T23:10:06Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.0004089,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+      "price_fetched_at": "2026-12-15T23:10:06Z",
+      "audited_at": "2026-12-15T23:10:06Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "new_pairs",
+      "sources": [
+        "new_pairs"
+      ],
+      "pair_address": "4KqQxXeWxQvjEcxRZ9ma56pnjYmEaWsviXzh6Jv3DuVV",
+      "pair_url": "https://dexscreener.com/solana/4kqqxxewxqvjecxrz9ma56pnjymeawsvixzh6jv3duvv",
+      "liquidity_usd": 42035.4,
+      "age_seconds": 97806.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C9, C10",
+      "mint": "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+      "symbol": "HAMX",
+      "name": "HAMX",
+      "verdict": "CLEAN",
+      "score": 90,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "pass",
+          "value": 100.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Locked or burned LP is at least 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 16.02973428395594,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 2.2485447024469187,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "warn",
+          "value": 28215.41,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+          "fetched_at": "2026-12-15T23:09:55Z",
+          "detail": "Liquidity is under $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 0.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "No dated creator-token list in the RugCheck report."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 5,
+            "m5_sells": 13
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+          "fetched_at": "2026-12-15T23:09:55Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 0.59142787576009,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+          "fetched_at": "2026-12-15T23:09:55Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 90396.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+          "fetched_at": "2026-12-15T23:09:55Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "pass",
+          "value": [],
+          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
+          "fetched_at": "2026-12-15T23:09:56Z",
+          "detail": "No danger or warn items."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+          "fetched_at": "2026-12-15T23:09:55Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.0001311,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+      "price_fetched_at": "2026-12-15T23:09:55Z",
+      "audited_at": "2026-12-15T23:09:55Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "new_pairs",
+      "sources": [
+        "new_pairs"
+      ],
+      "pair_address": "H9kmtgWJ8h9dJ4SXwfvhYbHMWc9SZmUNRvuRgLuKAPhS",
+      "pair_url": "https://dexscreener.com/solana/h9kmtgwj8h9dj4sxwfvhybhmwc9szmunrvurglukaphs",
+      "liquidity_usd": 28215.41,
+      "age_seconds": 90396.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C10",
+      "mint": "2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+      "symbol": "Looksmaxing",
+      "name": "Looksmaxing",
+      "verdict": "TRAP",
+      "score": 30,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:41Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:41Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "fail",
+          "value": 60.08841247608817,
+          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "Locked or burned LP is under 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 16.828751107139617,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 2.322375668271428,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "warn",
+          "value": 32594.73,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+          "fetched_at": "2026-12-15T23:09:39Z",
+          "detail": "Liquidity is under $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 2.298967330389295e-12,
+          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "warn",
+          "value": 50,
+          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "Creator launched 3 or more coins in 7 days."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 466,
+            "m5_sells": 353
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+          "fetched_at": "2026-12-15T23:09:39Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 0.7371700885388528,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+          "fetched_at": "2026-12-15T23:09:39Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 22464.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+          "fetched_at": "2026-12-15T23:09:39Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "fail",
+          "value": [
+            "danger"
+          ],
+          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
+          "fetched_at": "2026-12-15T23:09:40Z",
+          "detail": "RugCheck lists a danger item."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+          "fetched_at": "2026-12-15T23:09:39Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 9.698e-05,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
+      "price_fetched_at": "2026-12-15T23:09:39Z",
+      "audited_at": "2026-12-15T23:09:39Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "new_pairs",
+      "sources": [
+        "new_pairs"
+      ],
+      "pair_address": "CwfY5yoi4YVXGXjrcUHbHrbWXjVRBxpi7xuH4ak8gQKM",
+      "pair_url": "https://dexscreener.com/solana/cwfy5yoi4yvxgxjrcuhbhrbwxjvrbxpi7xuh4ak8gqkm",
+      "liquidity_usd": 32594.73,
+      "age_seconds": 22464.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C9, C10",
+      "mint": "isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+      "symbol": "ISO",
+      "name": "Isotrace",
+      "verdict": "CLEAN",
+      "score": 90,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "pass",
+          "value": 100.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Locked or burned LP is at least 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 15.630736178143641,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 2.819026029495576,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "pass",
+          "value": 70963.27,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Liquidity is at least $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 0.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "No dated creator-token list in the RugCheck report."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 1,
+            "m5_sells": 0
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 0.016347893776597382,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 21112.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "warn",
+          "value": [
+            "warn"
+          ],
+          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "RugCheck lists a warn item and no danger item."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+          "fetched_at": "2026-12-15T23:09:28Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.0001045,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
+      "price_fetched_at": "2026-12-15T23:09:28Z",
+      "audited_at": "2026-12-15T23:09:28Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "profile",
+      "sources": [
+        "profile"
+      ],
+      "pair_address": "CXbPxWbn5oFWMjsXGgAj34PQhyNnSEg78BrthGfwxTri",
+      "pair_url": "https://dexscreener.com/solana/cxbpxwbn5ofwmjsxggaj34pqhynnseg78brthgfwxtri",
+      "liquidity_usd": 70963.27,
+      "age_seconds": 21112.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C10",
+      "mint": "63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+      "symbol": "DMR",
+      "name": "DeadManRolln",
+      "verdict": "TRAP",
+      "score": 75,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "fail",
+          "value": 0.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Locked or burned LP is under 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 16.973710427285614,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 2.7871098788174797,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "pass",
+          "value": 83088.17,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Liquidity is at least $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 1.442302827806335,
+          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "pass",
+          "value": 1,
+          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Creator launched fewer than 3 coins in 7 days."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 328,
+            "m5_sells": 217
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 6.999175815281525,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 14556.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "pass",
+          "value": [],
+          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "No danger or warn items."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+          "fetched_at": "2026-12-15T23:09:17Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.001281,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
+      "price_fetched_at": "2026-12-15T23:09:17Z",
+      "audited_at": "2026-12-15T23:09:17Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "new_pairs",
+      "sources": [
+        "new_pairs"
+      ],
+      "pair_address": "84ur2ZfNvubS6cw8WzRGFfiUQLioYw7c81NuR7ctfsh7",
+      "pair_url": "https://dexscreener.com/solana/84ur2zfnvubs6cw8wzrgffiuqlioyw7c81nur7ctfsh7",
+      "liquidity_usd": 83088.17,
+      "age_seconds": 14556.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C9, C10",
+      "mint": "BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+      "symbol": "ODALL",
+      "name": "Odall markets",
+      "verdict": "TRAP",
+      "score": 45,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "pass",
+          "value": 100.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Locked or burned LP is at least 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "warn",
+          "value": 61.40219991955732,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Top 10 non-pool wallets hold more than 25%. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "warn",
+          "value": 43.1163466728243,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Largest non-pool wallet holds more than 15%. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "pass",
+          "value": 56302.27,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Liquidity is at least $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "warn",
+          "value": 43.1163466728243,
+          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Creator holds more than 5%."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "No dated creator-token list in the RugCheck report."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 16,
+            "m5_sells": 21
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 1.6018549518518528,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 7375.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "fail",
+          "value": [
+            "danger",
+            "warn"
+          ],
+          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "RugCheck lists a danger item."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+          "fetched_at": "2026-12-15T23:09:06Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.0007648,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
+      "price_fetched_at": "2026-12-15T23:09:06Z",
+      "audited_at": "2026-12-15T23:09:06Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "profile,new_pairs",
+      "sources": [
+        "profile",
+        "new_pairs"
+      ],
+      "pair_address": "8MDKZJHMRtPwA5u1WfSkKpfquw7gVoZW4CWYECdZQeNb",
+      "pair_url": "https://dexscreener.com/solana/8mdkzjhmrtpwa5u1wfskkpfquw7gvozw4cwyecdzqenb",
+      "liquidity_usd": 56302.27,
+      "age_seconds": 7375.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C9, C10",
+      "mint": "EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+      "symbol": "Anthropig",
+      "name": "Anthropig",
+      "verdict": "CLEAN",
+      "score": 90,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "pass",
+          "value": 100.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Locked or burned LP is at least 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 21.01906672370101,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 2.204205778964129,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "warn",
+          "value": 43631.57,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Liquidity is under $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 0.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "No dated creator-token list in the RugCheck report."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 1488,
+            "m5_sells": 116
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 3.5457037186605938,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 5433.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "pass",
+          "value": [],
+          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "No danger or warn items."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+          "fetched_at": "2026-12-15T23:08:55Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.0004754,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
+      "price_fetched_at": "2026-12-15T23:08:55Z",
+      "audited_at": "2026-12-15T23:08:55Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "profile",
+      "sources": [
+        "profile"
+      ],
+      "pair_address": "2s651AAbtyWoLv4ugdnhayJjgnXnwb42wN8uzrYvTuz7",
+      "pair_url": "https://dexscreener.com/solana/2s651aabtywolv4ugdnhayjjgnxnwb42wn8uzryvtuz7",
+      "liquidity_usd": 43631.57,
+      "age_seconds": 5433.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "not_checked": "not checked (no free data): C8, C9, C10",
+      "mint": "9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+      "symbol": "BitBalls",
+      "name": "BitBalls",
+      "verdict": "CLEAN",
+      "score": 90,
+      "checks": [
+        {
+          "id": "C1",
+          "name": "Mint authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Mint authority is null."
+        },
+        {
+          "id": "C2",
+          "name": "Freeze authority revoked",
+          "status": "pass",
+          "value": null,
+          "source": "https://solana-rpc.publicnode.com getAccountInfo",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Freeze authority is null."
+        },
+        {
+          "id": "C3",
+          "name": "LP burned or locked",
+          "status": "pass",
+          "value": 100.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Locked or burned LP is at least 80%."
+        },
+        {
+          "id": "C4",
+          "name": "Top 10 holders ex pool and burn",
+          "status": "pass",
+          "value": 10.702513417704182,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C5",
+          "name": "Largest non-pool wallet",
+          "status": "pass",
+          "value": 1.0912759934296286,
+          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
+        },
+        {
+          "id": "C6",
+          "name": "Liquidity USD",
+          "status": "warn",
+          "value": 28648.07,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Liquidity is under $50,000."
+        },
+        {
+          "id": "C7",
+          "name": "Creator wallet holding",
+          "status": "pass",
+          "value": 0.0,
+          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Creator holds 5% or less."
+        },
+        {
+          "id": "C8",
+          "name": "Creator sold in last 6h",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "RugCheck did not include a 6h creator-sale percent."
+        },
+        {
+          "id": "C9",
+          "name": "Creator launches in 7 days",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "No dated creator-token list in the RugCheck report."
+        },
+        {
+          "id": "C10",
+          "name": "Bundled launch",
+          "status": "n/a",
+          "value": null,
+          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
+        },
+        {
+          "id": "C11",
+          "name": "Honeypot txns",
+          "status": "pass",
+          "value": {
+            "m5_buys": 907,
+            "m5_sells": 345
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
+        },
+        {
+          "id": "C12",
+          "name": "Wash trading",
+          "status": "pass",
+          "value": {
+            "volume_over_liquidity": 13.314992249041559,
+            "unique_traders_1h": null
+          },
+          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Wash condition was not met."
+        },
+        {
+          "id": "C13",
+          "name": "Coin age",
+          "status": "pass",
+          "value": 3246.0,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "Age is at least 3 minutes."
+        },
+        {
+          "id": "C14",
+          "name": "RugCheck risk list",
+          "status": "pass",
+          "value": [],
+          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "No danger or warn items."
+        },
+        {
+          "id": "D1",
+          "name": "Description talks to bots",
+          "status": "pass",
+          "value": null,
+          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+          "fetched_at": "2026-12-15T23:08:44Z",
+          "detail": "No instruction-like token text."
+        }
+      ],
+      "price_usd": 0.0002096,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+      "price_fetched_at": "2026-12-15T23:08:44Z",
+      "audited_at": "2026-12-15T23:08:44Z",
+      "run_id": "2026-12-15T23:08:38Z",
+      "feed": "profile",
+      "sources": [
+        "profile"
+      ],
+      "pair_address": "8QKm39V2nWb5rXUaHkyYfczfCVXXkcyXk5sXTjdUmMDv",
+      "pair_url": "https://dexscreener.com/solana/8qkm39v2nwb5rxuahkyyfczfcvxxkcyxk5sxtjdummdv",
+      "liquidity_usd": 28648.07,
+      "age_seconds": 3246.0,
+      "errors": [
+        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
+      ],
+      "rpc_largest_accounts": null
+    },
     {
       "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
       "rule_version": "v2",
@@ -343,1374 +1711,6 @@
       "pair_url": "https://dexscreener.com/solana/6hbk5ymffkvdsk2tywuu2wxdkizp5ehitpvbpt79t9gq",
       "liquidity_usd": 28005.3,
       "age_seconds": 143976.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C9, C10",
-      "mint": "5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-      "symbol": "LAST",
-      "name": "lastcountry",
-      "verdict": "CLEAN",
-      "score": 90,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "pass",
-          "value": 100.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Locked or burned LP is at least 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 18.138814655363326,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 3.0447764027546627,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "warn",
-          "value": 38211.23,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-          "fetched_at": "2026-12-15T22:54:50Z",
-          "detail": "Liquidity is under $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 1.0363283889385075e-13,
-          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "No dated creator-token list in the RugCheck report."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 9,
-            "m5_sells": 8
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-          "fetched_at": "2026-12-15T22:54:50Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 0.3951233707996314,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-          "fetched_at": "2026-12-15T22:54:50Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 96890.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-          "fetched_at": "2026-12-15T22:54:50Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "pass",
-          "value": [],
-          "source": "https://api.rugcheck.xyz/v1/tokens/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump/report",
-          "fetched_at": "2026-12-15T22:54:51Z",
-          "detail": "No danger or warn items."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-          "fetched_at": "2026-12-15T22:54:50Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.00034,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
-      "price_fetched_at": "2026-12-15T22:54:50Z",
-      "audited_at": "2026-12-15T22:54:50Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "new_pairs",
-      "sources": [
-        "new_pairs"
-      ],
-      "pair_address": "4KqQxXeWxQvjEcxRZ9ma56pnjYmEaWsviXzh6Jv3DuVV",
-      "pair_url": "https://dexscreener.com/solana/4kqqxxewxqvjecxrz9ma56pnjymeawsvixzh6jv3duvv",
-      "liquidity_usd": 38211.23,
-      "age_seconds": 96890.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C9, C10",
-      "mint": "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-      "symbol": "HAMX",
-      "name": "HAMX",
-      "verdict": "CLEAN",
-      "score": 90,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "pass",
-          "value": 100.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Locked or burned LP is at least 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 16.37742210853509,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 2.61530557949801,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "warn",
-          "value": 28872.92,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Liquidity is under $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 0.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "No dated creator-token list in the RugCheck report."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 47,
-            "m5_sells": 32
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 0.5805384422496929,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 89480.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "pass",
-          "value": [],
-          "source": "https://api.rugcheck.xyz/v1/tokens/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump/report",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "No danger or warn items."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-          "fetched_at": "2026-12-15T22:54:39Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.0001369,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
-      "price_fetched_at": "2026-12-15T22:54:39Z",
-      "audited_at": "2026-12-15T22:54:39Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "new_pairs",
-      "sources": [
-        "new_pairs"
-      ],
-      "pair_address": "H9kmtgWJ8h9dJ4SXwfvhYbHMWc9SZmUNRvuRgLuKAPhS",
-      "pair_url": "https://dexscreener.com/solana/h9kmtgwj8h9dj4sxwfvhybhmwc9szmunrvurglukaphs",
-      "liquidity_usd": 28872.92,
-      "age_seconds": 89480.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C10",
-      "mint": "2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-      "symbol": "Looksmaxing",
-      "name": "Looksmaxing",
-      "verdict": "TRAP",
-      "score": 30,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "fail",
-          "value": 60.08841247608817,
-          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Locked or burned LP is under 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 17.914261776851276,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 2.4775901144071204,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "warn",
-          "value": 32833.03,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-          "fetched_at": "2026-12-15T22:54:27Z",
-          "detail": "Liquidity is under $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 2.298967330389295e-12,
-          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "warn",
-          "value": 50,
-          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Creator launched 3 or more coins in 7 days."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 431,
-            "m5_sells": 321
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-          "fetched_at": "2026-12-15T22:54:27Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 0.6809950223905622,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-          "fetched_at": "2026-12-15T22:54:27Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 21552.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-          "fetched_at": "2026-12-15T22:54:27Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "fail",
-          "value": [
-            "danger"
-          ],
-          "source": "https://api.rugcheck.xyz/v1/tokens/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump/report",
-          "fetched_at": "2026-12-15T22:54:28Z",
-          "detail": "RugCheck lists a danger item."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-          "fetched_at": "2026-12-15T22:54:27Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 9.83e-05,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/2d4fEzEMtyiTHvGt54aMEAgeUJ7pkt2Bq1wVtmm7pump",
-      "price_fetched_at": "2026-12-15T22:54:27Z",
-      "audited_at": "2026-12-15T22:54:27Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "new_pairs",
-      "sources": [
-        "new_pairs"
-      ],
-      "pair_address": "CwfY5yoi4YVXGXjrcUHbHrbWXjVRBxpi7xuH4ak8gQKM",
-      "pair_url": "https://dexscreener.com/solana/cwfy5yoi4yvxgxjrcuhbhrbwxjvrbxpi7xuh4ak8gqkm",
-      "liquidity_usd": 32833.03,
-      "age_seconds": 21552.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C9, C10",
-      "mint": "isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-      "symbol": "ISO",
-      "name": "Isotrace",
-      "verdict": "CLEAN",
-      "score": 90,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "pass",
-          "value": 100.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Locked or burned LP is at least 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 15.630736178143641,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 2.819026029495576,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "pass",
-          "value": 70799.21,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Liquidity is at least $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 0.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "No dated creator-token list in the RugCheck report."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 0,
-            "m5_sells": 0
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 0.020021551087928805,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 20200.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "warn",
-          "value": [
-            "warn"
-          ],
-          "source": "https://api.rugcheck.xyz/v1/tokens/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc/report",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "RugCheck lists a warn item and no danger item."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-          "fetched_at": "2026-12-15T22:54:16Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.0001039,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/isouatHtvGjStvKwcXfDdveDsFvBD1JpYh3DzQGGnKc",
-      "price_fetched_at": "2026-12-15T22:54:16Z",
-      "audited_at": "2026-12-15T22:54:16Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "profile",
-      "sources": [
-        "profile"
-      ],
-      "pair_address": "CXbPxWbn5oFWMjsXGgAj34PQhyNnSEg78BrthGfwxTri",
-      "pair_url": "https://dexscreener.com/solana/cxbpxwbn5ofwmjsxggaj34pqhynnseg78brthgfwxtri",
-      "liquidity_usd": 70799.21,
-      "age_seconds": 20200.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C10",
-      "mint": "63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-      "symbol": "DMR",
-      "name": "DeadManRolln",
-      "verdict": "TRAP",
-      "score": 75,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "fail",
-          "value": 0.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Locked or burned LP is under 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 17.1800957656695,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 2.7871098788174797,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "pass",
-          "value": 87886.16,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-          "fetched_at": "2026-12-15T22:54:04Z",
-          "detail": "Liquidity is at least $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 1.442302827806335,
-          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "pass",
-          "value": 1,
-          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Creator launched fewer than 3 coins in 7 days."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 243,
-            "m5_sells": 202
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-          "fetched_at": "2026-12-15T22:54:04Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 7.237159639242402,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-          "fetched_at": "2026-12-15T22:54:04Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 13643.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-          "fetched_at": "2026-12-15T22:54:04Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "pass",
-          "value": [],
-          "source": "https://api.rugcheck.xyz/v1/tokens/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump/report",
-          "fetched_at": "2026-12-15T22:54:05Z",
-          "detail": "No danger or warn items."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-          "fetched_at": "2026-12-15T22:54:04Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.00144,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump",
-      "price_fetched_at": "2026-12-15T22:54:04Z",
-      "audited_at": "2026-12-15T22:54:04Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "new_pairs",
-      "sources": [
-        "new_pairs"
-      ],
-      "pair_address": "84ur2ZfNvubS6cw8WzRGFfiUQLioYw7c81NuR7ctfsh7",
-      "pair_url": "https://dexscreener.com/solana/84ur2zfnvubs6cw8wzrgffiuqlioyw7c81nur7ctfsh7",
-      "liquidity_usd": 87886.16,
-      "age_seconds": 13643.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C9, C10",
-      "mint": "BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-      "symbol": "ODALL",
-      "name": "Odall markets",
-      "verdict": "TRAP",
-      "score": 45,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "pass",
-          "value": 100.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Locked or burned LP is at least 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "warn",
-          "value": 62.4021999195574,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Top 10 non-pool wallets hold more than 25%. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "warn",
-          "value": 44.11634667282438,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Largest non-pool wallet holds more than 15%. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "pass",
-          "value": 52525.02,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-          "fetched_at": "2026-12-15T22:53:53Z",
-          "detail": "Liquidity is at least $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "warn",
-          "value": 44.11634667282438,
-          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Creator holds more than 5%."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "No dated creator-token list in the RugCheck report."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 31,
-            "m5_sells": 31
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-          "fetched_at": "2026-12-15T22:53:53Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 2.0916542249769727,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-          "fetched_at": "2026-12-15T22:53:53Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 6462.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-          "fetched_at": "2026-12-15T22:53:53Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "fail",
-          "value": [
-            "danger",
-            "warn"
-          ],
-          "source": "https://api.rugcheck.xyz/v1/tokens/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR/report",
-          "fetched_at": "2026-12-15T22:53:54Z",
-          "detail": "RugCheck lists a danger item."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-          "fetched_at": "2026-12-15T22:53:53Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.0006655,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/BEQpYhrErmd7DkJ6mpQM3bqiqFk6bAinVDQvwZqVYBqR",
-      "price_fetched_at": "2026-12-15T22:53:53Z",
-      "audited_at": "2026-12-15T22:53:53Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "profile,new_pairs",
-      "sources": [
-        "profile",
-        "new_pairs"
-      ],
-      "pair_address": "8MDKZJHMRtPwA5u1WfSkKpfquw7gVoZW4CWYECdZQeNb",
-      "pair_url": "https://dexscreener.com/solana/8mdkzjhmrtpwa5u1wfskkpfquw7gvozw4cwyecdzqenb",
-      "liquidity_usd": 52525.02,
-      "age_seconds": 6462.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C9, C10",
-      "mint": "EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-      "symbol": "Anthropig",
-      "name": "Anthropig",
-      "verdict": "CLEAN",
-      "score": 90,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:53:43Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:53:43Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "pass",
-          "value": 100.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Locked or burned LP is at least 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 21.01906672370101,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 2.204205778964129,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "warn",
-          "value": 41311.76,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Liquidity is under $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 0.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "No dated creator-token list in the RugCheck report."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 1156,
-            "m5_sells": 77
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 5.626253880251047,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 4520.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "pass",
-          "value": [],
-          "source": "https://api.rugcheck.xyz/v1/tokens/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump/report",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "No danger or warn items."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-          "fetched_at": "2026-12-15T22:53:42Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.0004279,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/EosYjDWQHJzA2C51gxPCasWikezu1MEcZBiPexfYpump",
-      "price_fetched_at": "2026-12-15T22:53:42Z",
-      "audited_at": "2026-12-15T22:53:42Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "profile",
-      "sources": [
-        "profile"
-      ],
-      "pair_address": "2s651AAbtyWoLv4ugdnhayJjgnXnwb42wN8uzrYvTuz7",
-      "pair_url": "https://dexscreener.com/solana/2s651aabtywolv4ugdnhayjjgnxnwb42wn8uzryvtuz7",
-      "liquidity_usd": 41311.76,
-      "age_seconds": 4520.0,
-      "errors": [
-        "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
-      ],
-      "rpc_largest_accounts": null
-    },
-    {
-      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
-      "rule_version": "v2",
-      "not_checked": "not checked (no free data): C8, C9, C10",
-      "mint": "9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-      "symbol": "BitBalls",
-      "name": "BitBalls",
-      "verdict": "CLEAN",
-      "score": 90,
-      "checks": [
-        {
-          "id": "C1",
-          "name": "Mint authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Mint authority is null."
-        },
-        {
-          "id": "C2",
-          "name": "Freeze authority revoked",
-          "status": "pass",
-          "value": null,
-          "source": "https://solana-rpc.publicnode.com getAccountInfo",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Freeze authority is null."
-        },
-        {
-          "id": "C3",
-          "name": "LP burned or locked",
-          "status": "pass",
-          "value": 100.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Locked or burned LP is at least 80%."
-        },
-        {
-          "id": "C4",
-          "name": "Top 10 holders ex pool and burn",
-          "status": "pass",
-          "value": 15.921798300623138,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Top 10 non-pool wallets hold 25% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C5",
-          "name": "Largest non-pool wallet",
-          "status": "pass",
-          "value": 1.6344536108919117,
-          "source": "RugCheck https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Largest non-pool wallet holds 15% or less. RugCheck holders after getTokenLargestAccounts was unavailable."
-        },
-        {
-          "id": "C6",
-          "name": "Liquidity USD",
-          "status": "warn",
-          "value": 31091.55,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Liquidity is under $50,000."
-        },
-        {
-          "id": "C7",
-          "name": "Creator wallet holding",
-          "status": "pass",
-          "value": 0.0,
-          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Creator holds 5% or less."
-        },
-        {
-          "id": "C8",
-          "name": "Creator sold in last 6h",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "RugCheck did not include a 6h creator-sale percent."
-        },
-        {
-          "id": "C9",
-          "name": "Creator launches in 7 days",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "No dated creator-token list in the RugCheck report."
-        },
-        {
-          "id": "C10",
-          "name": "Bundled launch",
-          "status": "n/a",
-          "value": null,
-          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Best effort: no public field counts first-20 buyers funded by one wallet within 24h. Insider clusters are not used as a substitute."
-        },
-        {
-          "id": "C11",
-          "name": "Honeypot txns",
-          "status": "pass",
-          "value": {
-            "m5_buys": 978,
-            "m5_sells": 376
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "DexScreener publishes a 5-minute bucket, not 10 minutes. This check uses m5 buys and sells."
-        },
-        {
-          "id": "C12",
-          "name": "Wash trading",
-          "status": "pass",
-          "value": {
-            "volume_over_liquidity": 10.045216143936216,
-            "unique_traders_1h": null
-          },
-          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Wash condition was not met."
-        },
-        {
-          "id": "C13",
-          "name": "Coin age",
-          "status": "pass",
-          "value": 2333.0,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "Age is at least 3 minutes."
-        },
-        {
-          "id": "C14",
-          "name": "RugCheck risk list",
-          "status": "pass",
-          "value": [],
-          "source": "https://api.rugcheck.xyz/v1/tokens/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump/report",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "No danger or warn items."
-        },
-        {
-          "id": "D1",
-          "name": "Description talks to bots",
-          "status": "pass",
-          "value": null,
-          "source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-          "fetched_at": "2026-12-15T22:53:31Z",
-          "detail": "No instruction-like token text."
-        }
-      ],
-      "price_usd": 0.0002474,
-      "price_source": "https://api.dexscreener.com/tokens/v1/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
-      "price_fetched_at": "2026-12-15T22:53:31Z",
-      "audited_at": "2026-12-15T22:53:31Z",
-      "run_id": "2026-12-15T22:53:24Z",
-      "feed": "profile",
-      "sources": [
-        "profile"
-      ],
-      "pair_address": "8QKm39V2nWb5rXUaHkyYfczfCVXXkcyXk5sXTjdUmMDv",
-      "pair_url": "https://dexscreener.com/solana/8qkm39v2nwb5rxuahkyyfczfcvxxkcyxk5sxtjdummdv",
-      "liquidity_usd": 31091.55,
-      "age_seconds": 2333.0,
       "errors": [
         "rpc getTokenLargestAccounts: getTokenLargestAccounts down after retries: unavailable https://api.mainnet-beta.solana.com: HTTP Error 429: Too Many Requests"
       ],
@@ -68446,6 +68446,227 @@
       "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
       "rule_version": "v2",
       "feed": "profile",
+      "mint": "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+      "symbol": "HAMX",
+      "name": "HAMX",
+      "t0": "2026-12-14T22:35:34Z",
+      "price_t0": 0.0003606,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump",
+      "verdict": "CLEAN",
+      "score": 90,
+      "graded_at": "2026-12-16T00:00:38Z",
+      "snapshot_count": 59,
+      "snapshot_sources": [
+        "https://api.dexscreener.com/latest/dex/search?q=pumpswap",
+        "https://api.dexscreener.com/token-profiles/latest/v1",
+        "https://api.dexscreener.com/tokens/v1/solana/Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump"
+      ],
+      "plan": {
+        "entry": "t0 price",
+        "stop_pct": -0.25,
+        "tp1_pct": 1.0,
+        "tp1_sell_fraction": 0.5,
+        "trail_from_peak": 0.35,
+        "dead_after_s": 2700,
+        "dead_if_gain_below": 0.05,
+        "slippage_per_side": 0.015,
+        "fee_per_side": 0.0025,
+        "horizon_s": 86400
+      },
+      "grade": "D",
+      "net_return": -0.7748278746449881,
+      "exit_reason": "stop_gap",
+      "fill_mid": 8.409e-05,
+      "stop": 0.00027045,
+      "doubled": false,
+      "fell_50": true,
+      "fell_90": false,
+      "low": 4.728e-05,
+      "high": 0.0004058,
+      "audit_verdict": "CLEAN",
+      "audit_flagged": false,
+      "trap_call": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "feed": "new_pairs",
+      "mint": "3maK8amcCxaCg21BBdMyJeBjcUcWcLDzMNmAG8nupump",
+      "symbol": "Vibed",
+      "name": "Vibed",
+      "t0": "2026-12-14T22:37:34Z",
+      "price_t0": 0.0001828,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/3maK8amcCxaCg21BBdMyJeBjcUcWcLDzMNmAG8nupump",
+      "verdict": "CLEAN",
+      "score": 90,
+      "graded_at": "2026-12-16T00:00:38Z",
+      "snapshot_count": 50,
+      "snapshot_sources": [
+        "https://api.dexscreener.com/latest/dex/search?q=pumpswap",
+        "https://api.dexscreener.com/tokens/v1/solana/3maK8amcCxaCg21BBdMyJeBjcUcWcLDzMNmAG8nupump"
+      ],
+      "plan": {
+        "entry": "t0 price",
+        "stop_pct": -0.25,
+        "tp1_pct": 1.0,
+        "tp1_sell_fraction": 0.5,
+        "trail_from_peak": 0.35,
+        "dead_after_s": 2700,
+        "dead_if_gain_below": 0.05,
+        "slippage_per_side": 0.015,
+        "fee_per_side": 0.0025,
+        "horizon_s": 86400
+      },
+      "grade": "C",
+      "net_return": -0.012745534147928783,
+      "exit_reason": "dead",
+      "fill_mid": 0.0001869,
+      "stop": 0.0001371,
+      "doubled": false,
+      "fell_50": true,
+      "fell_90": false,
+      "low": 3.478e-05,
+      "high": 0.0002981,
+      "audit_verdict": "CLEAN",
+      "audit_flagged": false,
+      "trap_call": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "feed": "boost,profile",
+      "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+      "symbol": "BI",
+      "name": "Butthole Intelligence",
+      "t0": "2026-12-14T23:56:48Z",
+      "price_t0": 0.0001797,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+      "verdict": "TRAP",
+      "score": 55,
+      "graded_at": "2026-12-16T00:00:38Z",
+      "snapshot_count": 58,
+      "snapshot_sources": [
+        "https://api.dexscreener.com/latest/dex/search?q=pumpswap",
+        "https://api.dexscreener.com/token-boosts/top/v1",
+        "https://api.dexscreener.com/tokens/v1/solana/DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump"
+      ],
+      "plan": {
+        "entry": "t0 price",
+        "stop_pct": -0.25,
+        "tp1_pct": 1.0,
+        "tp1_sell_fraction": 0.5,
+        "trail_from_peak": 0.35,
+        "dead_after_s": 2700,
+        "dead_if_gain_below": 0.05,
+        "slippage_per_side": 0.015,
+        "fee_per_side": 0.0025,
+        "horizon_s": 86400
+      },
+      "grade": "F",
+      "net_return": -0.20205239875366987,
+      "exit_reason": "dead",
+      "fill_mid": 0.0001485,
+      "stop": 0.000134775,
+      "doubled": false,
+      "fell_50": true,
+      "fell_90": true,
+      "low": 1.304e-06,
+      "high": 0.0001797,
+      "audit_verdict": "TRAP",
+      "audit_flagged": true,
+      "trap_call": "avoided loss"
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "feed": "profile",
+      "mint": "HWAZ8ny55YTUpwWCKWUZd4V8QbemXQPWS4vPFT3Upump",
+      "symbol": "HAMX",
+      "name": "Cupsey Hunter",
+      "t0": "2026-12-14T23:57:00Z",
+      "price_t0": 0.000235,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/HWAZ8ny55YTUpwWCKWUZd4V8QbemXQPWS4vPFT3Upump",
+      "verdict": "CLEAN",
+      "score": 90,
+      "graded_at": "2026-12-16T00:00:38Z",
+      "snapshot_count": 34,
+      "snapshot_sources": [
+        "https://api.dexscreener.com/token-profiles/latest/v1",
+        "https://api.dexscreener.com/tokens/v1/solana/HWAZ8ny55YTUpwWCKWUZd4V8QbemXQPWS4vPFT3Upump"
+      ],
+      "plan": {
+        "entry": "t0 price",
+        "stop_pct": -0.25,
+        "tp1_pct": 1.0,
+        "tp1_sell_fraction": 0.5,
+        "trail_from_peak": 0.35,
+        "dead_after_s": 2700,
+        "dead_if_gain_below": 0.05,
+        "slippage_per_side": 0.015,
+        "fee_per_side": 0.0025,
+        "horizon_s": 86400
+      },
+      "grade": "F",
+      "net_return": -0.054125638114453145,
+      "exit_reason": "dead",
+      "fill_mid": 0.0002302,
+      "stop": 0.00017625,
+      "doubled": false,
+      "fell_50": true,
+      "fell_90": true,
+      "low": 1.105e-06,
+      "high": 0.0002527,
+      "audit_verdict": "CLEAN",
+      "audit_flagged": false,
+      "trap_call": null
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "feed": "new_pairs",
+      "mint": "5Sig9zMJpaLF2KLBw8Fr42FuhxA2gsJSTV6FiCigpump",
+      "symbol": "XTC",
+      "name": "XTC",
+      "t0": "2026-12-14T23:57:44Z",
+      "price_t0": 0.01117,
+      "price_source": "https://api.dexscreener.com/tokens/v1/solana/5Sig9zMJpaLF2KLBw8Fr42FuhxA2gsJSTV6FiCigpump",
+      "verdict": "TRAP",
+      "score": 75,
+      "graded_at": "2026-12-16T00:00:38Z",
+      "snapshot_count": 32,
+      "snapshot_sources": [
+        "https://api.dexscreener.com/tokens/v1/solana/5Sig9zMJpaLF2KLBw8Fr42FuhxA2gsJSTV6FiCigpump"
+      ],
+      "plan": {
+        "entry": "t0 price",
+        "stop_pct": -0.25,
+        "tp1_pct": 1.0,
+        "tp1_sell_fraction": 0.5,
+        "trail_from_peak": 0.35,
+        "dead_after_s": 2700,
+        "dead_if_gain_below": 0.05,
+        "slippage_per_side": 0.015,
+        "fee_per_side": 0.0025,
+        "horizon_s": 86400
+      },
+      "grade": "F",
+      "net_return": -0.9998297886406978,
+      "exit_reason": "stop_gap",
+      "fill_mid": 1.969e-06,
+      "stop": 0.0083775,
+      "doubled": false,
+      "fell_50": true,
+      "fell_90": true,
+      "low": 1.359e-06,
+      "high": 0.01117,
+      "audit_verdict": "TRAP",
+      "audit_flagged": true,
+      "trap_call": "avoided loss"
+    },
+    {
+      "label": "memescan audit v2 — rule change started November 25, 2026, paper only, not original evidence.",
+      "rule_version": "v2",
+      "feed": "profile",
       "mint": "2Ts79qFEV7drBzp4Ya7qs8EKkr7fkTgNXiVdFEaNpump",
       "symbol": "SI",
       "name": "Super Inu",
@@ -75897,13 +76118,13 @@
       "verdict": "TRAP",
       "rule_version": "v2",
       "feed": "boost,profile",
-      "n": 1,
+      "n": 2,
       "note": "too few to trust",
-      "pct_doubled": 100.0,
+      "pct_doubled": 50.0,
       "pct_fell_50": 100.0,
-      "median_net": -0.0023758642735745017,
+      "median_net": -0.10221413151362219,
       "best": -0.0023758642735745017,
-      "worst": -0.0023758642735745017
+      "worst": -0.20205239875366987
     },
     {
       "verdict": "UNKNOWN",
@@ -75957,11 +76178,11 @@
       "verdict": "CLEAN",
       "rule_version": "v2",
       "feed": "new_pairs",
-      "n": 84,
+      "n": 85,
       "note": "",
-      "pct_doubled": 10.714285714285714,
-      "pct_fell_50": 61.904761904761905,
-      "median_net": -0.16256359606657644,
+      "pct_doubled": 10.588235294117647,
+      "pct_fell_50": 62.35294117647059,
+      "median_net": -0.1622508648757014,
       "best": 1.439841189563448,
       "worst": -0.999453341187749
     },
@@ -75969,13 +76190,13 @@
       "verdict": "TRAP",
       "rule_version": "v2",
       "feed": "new_pairs",
-      "n": 7,
+      "n": 8,
       "note": "too few to trust",
       "pct_doubled": 0.0,
-      "pct_fell_50": 57.142857142857146,
-      "median_net": -0.12149588235294106,
+      "pct_fell_50": 62.5,
+      "median_net": -0.21210668806171912,
       "best": -0.035902176255621976,
-      "worst": -0.42851279482065785
+      "worst": -0.9998297886406978
     },
     {
       "verdict": "UNKNOWN",
@@ -76005,10 +76226,10 @@
       "verdict": "CLEAN",
       "rule_version": "v2",
       "feed": "profile",
-      "n": 155,
+      "n": 157,
       "note": "",
-      "pct_doubled": 18.06451612903226,
-      "pct_fell_50": 83.87096774193549,
+      "pct_doubled": 17.8343949044586,
+      "pct_fell_50": 84.07643312101911,
       "median_net": -0.37748532671820556,
       "best": 1.9691195978923566,
       "worst": -0.999998843259126
