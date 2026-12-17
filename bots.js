@@ -312,7 +312,7 @@
     loadCopyDoc().then(function (copy) {
       var nCopy = copy && copy.bots ? copy.bots.length : 0;
       key.innerHTML = "<h2>Key takeaways</h2><ul>" +
-        "<li><b>" + ranked.length + " forward paper strategies</b>: " + elig + " Eligible, " + (ranked.length - elig) + " Research-only. " + early + " of " + ranked.length + " are under 90 days old, so none is proven.</li>" +
+        "<li><b>" + ranked.length + " forward paper strategies</b>: " + elig + " within the drawdown limit, " + (ranked.length - elig) + " with a recorded breach. " + early + " of " + ranked.length + " are under 90 days old, so none is proven.</li>" +
         "<li>New experiments: <b>" + inv + "</b> invested, <b>" + cash + "</b> in cash. Highest return so far: <b>" + E(byR[0].cleanName) + "</b> " + TV.pct(byR[0].ret) + "; lowest: <b>" + E(byR[byR.length - 1].cleanName) + "</b> " + TV.pct(byR[byR.length - 1].ret) + ".</li>" +
         (nCopy ? "<li>" + nCopy + " Follow the Money copy bots and the BTC/ETH paper lab are in the sections below the list.</li>" : "") +
         "</ul>";

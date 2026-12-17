@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-SP500-DEEP-DIP-SMA200",
+  "status": "pending",
+  "name": "S&P Deep Dip with SPY trend filter",
+  "market": "S&P 500 stocks",
+  "hypothesis": "Allowing new dip buys only above the SPY 200-day SMA may reduce drawdown during persistent selloffs.",
+  "sources": [
+    {
+      "url": "https://github.com/butlerwake-alt/sift/blob/main/engines/dipbuy_sp500/engine.py",
+      "author": "SIFT",
+      "published_at": null,
+      "accessed_at": null
+    }
+  ],
+  "original_idea": "S&P Deep Dip engine",
+  "proposed_adaptation": "Add one entry gate on the signal date. Existing portfolio exits and stop execution are held constant.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "8"
+    ],
+    "difference": "Same Deep Dip signals with a SPY trend gate. No change to the original engine or its recorded history."
+  },
+  "rules": {
+    "universe": [
+      "Point-in-time S&P 500 members"
+    ],
+    "timeframe": "Daily US sessions",
+    "entry": [
+      "Original: individual stock closes at least 20% below its 25-session SMA. Variant: also require SPY close strictly above its 200-session SMA, including that session. Queue at close, fill next open. Rank by largest dip first."
+    ],
+    "exit": [
+      "Existing close-based 15% position stop, or next-open exit on return to SMA25 or after 20 holding sessions."
+    ],
+    "position_sizing": "$1,000 per position and up to 10 positions, constrained by cash. $10,000 paper account.",
+    "signal_time": "Completed close",
+    "fill_time": "Next open for entries and scheduled exits",
+    "fees": "5 bps per side under the baseline rules",
+    "slippage": null,
+    "risk_and_failure_conditions": [
+      "Apply the same 10% account-level drawdown halt to both research arms, with next-open liquidation. Report a separate baseline comparison apart from the frozen live ledger."
+    ]
+  },
+  "backtest": {
+    "status": "not_run",
+    "data_sources": [],
+    "training_window": null,
+    "chronological_holdout": null,
+    "benchmark": "Matched SPY buy-and-hold and original entry logic under the same account-level guard",
+    "metrics": null,
+    "evidence_paths": [],
+    "bias_and_limitations": [
+      "Pending point-in-time S&P 500 membership and daily constituent OHLC including delisted securities. A current membership list can bias historical results."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}

@@ -266,7 +266,7 @@
     var byR = ranked.slice().sort(function (a, b) { return b.ret - a.ret; })[0];
     var early = ranked.filter(function (r) { return r.early; }).length;
     key.innerHTML = "<h2>Key takeaways</h2><ul>" +
-      "<li><b>" + elig.length + " of " + ranked.length + "</b> strategies are Eligible (inside the 10% drawdown limit); " + (ranked.length - elig.length) + " are Research-only.</li>" +
+      "<li><b>" + elig.length + " of " + ranked.length + "</b> strategies are within the drawdown limit; " + (ranked.length - elig.length) + " have a recorded breach.</li>" +
       "<li>Top by Sharpe: <b>" + E(bySh.cleanName) + "</b> (" + TV.pct(bySh.ret) + ", " + (bySh.days == null ? "—" : bySh.days) + " days). Top by return: <b>" + E(byR.cleanName) + "</b> (" + TV.pct(byR.ret) + ", " + byR.label.replace("-", " ") + ").</li>" +
       "<li>" + early + " of " + ranked.length + " have under 90 days of forward data, so the ranking is early and can change.</li></ul>";
   }
