@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261216-01",
+  "status": "rejected_for_forward",
+  "name": "Dip Guard with a Bollinger entry band",
+  "market": "BTC-USD spot",
+  "hypothesis": "A volatility-scaled dip threshold may improve Dip Guard.",
+  "sources": [
+    {
+      "url": "https://www.reddit.com/r/technicalanalysis/comments/1yk8k1n/i_tested_buying_below_the_lower_bollinger_band_on/",
+      "author": "r/technicalanalysis original poster",
+      "published_at": null,
+      "accessed_at": "2026-12-16"
+    }
+  ],
+  "original_idea": "Buy below the lower 20/2 Bollinger band in a longer uptrend and sell at the middle band.",
+  "proposed_adaptation": "Replace only the BTC Dip Guard entry threshold. Keep its 100-day trend filter and both exit conditions.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "Dip Guard",
+      "3",
+      "CAND-20261208-01"
+    ],
+    "difference": "Strategy 3 requires price to reenter its band and tracks multiple coins. This variant enters below the band with the original Dip Guard trend gate. The 65-day band experiment tested momentum."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Daily UTC",
+    "entry": [
+      "While flat, close strictly below SMA20 minus two population standard deviations of the last 20 closes, and above SMA100."
+    ],
+    "exit": [
+      "Close at or above SMA20 or at or below SMA100."
+    ],
+    "position_sizing": "10% of available cash per entry, including costs. Start with $10,000. Long-only spot.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC open",
+    "fees": "0.375% combined fees and slippage per fill",
+    "slippage": "Included",
+    "risk_and_failure_conditions": [
+      "Permanently halt at 10% closing drawdown and exit next open. Gaps can exceed the threshold."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "Matched 10% buy-and-hold, cash and original Dip Guard rerun on identical data.",
+    "metrics": {
+      "early": {
+        "start": "2021-01-01",
+        "end": "2024-12-31",
+        "allocation": 0.1,
+        "benchmark": 0.22081818871881165,
+        "maxDrawdown": -0.013903940172312335,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": -0.005693055287067206,
+        "endingUSD": 9943.07,
+        "closed": 7,
+        "baseline": {
+          "start": "2021-01-01",
+          "end": "2024-12-31",
+          "allocation": 0.1,
+          "benchmark": 0.22081818871881165,
+          "maxDrawdown": -0.02175834530356391,
+          "position": "Long",
+          "halted": false,
+          "totalReturn": 0.05597396274087729,
+          "endingUSD": 10559.74,
+          "closed": 22
+        }
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": -0.03611526630981188,
+        "maxDrawdown": -0.009952217883378411,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": 0.0021333113962849204,
+        "endingUSD": 10021.33,
+        "closed": 5,
+        "baseline": {
+          "start": "2025-01-01",
+          "end": "2026-11-27",
+          "allocation": 0.1,
+          "benchmark": -0.03611526630981188,
+          "maxDrawdown": -0.00786154189241095,
+          "position": "Cash",
+          "halted": false,
+          "totalReturn": -0.0029767354700088733,
+          "endingUSD": 9970.23,
+          "closed": 3
+        }
+      },
+      "continuous": {
+        "start": "2021-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": 0.10570781204366675,
+        "maxDrawdown": -0.013903940172312335,
+        "position": "Cash",
+        "halted": false,
+        "totalReturn": -0.003571888950506419,
+        "endingUSD": 9964.28,
+        "closed": 12,
+        "baseline": {
+          "start": "2021-01-01",
+          "end": "2026-11-27",
+          "allocation": 0.1,
+          "benchmark": 0.10570781204366675,
+          "maxDrawdown": -0.02175834530356391,
+          "position": "Cash",
+          "halted": false,
+          "totalReturn": 0.057757098050562616,
+          "endingUSD": 10577.57,
+          "closed": 26
+        }
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-16-btc-band-dip.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. Only five holdout round trips. The original stock claim is not replicated by this BTC-specific adaptation. Full-window returns lagged the baseline."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
