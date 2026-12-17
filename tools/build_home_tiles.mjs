@@ -82,9 +82,9 @@ tile("memescan.html", "Meme Coins", () => {
   const g = (b.graded || []).filter((x) => (x.rule_version || "v2") === "v2" && x.verdict !== "TRAP" && typeof x.net_return === "number")
     .sort((x, y) => String(x.graded_at).localeCompare(String(y.graded_at)));
   if (!g.length) return { v: "0 graded", s: "Paper audit book" };
-  let cum = 0; const series = g.map((x) => (cum += 100 * x.net_return));
+  let cum = 0; const series = g.map((x, i) => (cum += 100 * x.net_return) / (i + 1));
   const ret = cum / (100 * g.length);
-  return { v: pct(ret), s: g.length + " graded paper picks · cumulative P&L", sp: spark(series) };
+  return { v: pct(ret), s: g.length + " graded paper picks · avg. net return", sp: spark(series) };
 });
 tile("news.html", "XRP News", () => { const n = json("data/xrp_news.json"); const t = tick("XRP"); const items = ((n && n.items) || []).length;
   return t ? { v: "XRP " + Number(t.px).toFixed(2), s: items + " recent stories · price", sp: spark(t.spark) } : { v: items + " stories", s: "XRP research news" }; });

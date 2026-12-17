@@ -50,8 +50,7 @@
     var sub = esc(cat) + " · " + (r.days == null ? "—" : r.days + "d") + " · DD " + dd(r.maxDd) + (!fwdBreach && r.label === "research-only" && r.histDd != null ? " (backtest " + dd(r.histDd) + ")" : "");
     var color = r.ret > 0.00005 ? "#067647" : r.ret < -0.00005 ? "#c0162c" : "#5a6b7d";
     var chips = (r.newExp ? '<span class="tv-b info">New experiment</span> ' : "") + (r.viral ? '<span class="tv-b">Viral-claim check</span> ' : "");
-    var det = '<div class="tv-det"><h4>Why we picked this</h4><p>' + esc(r.why || "Note not recorded for this row.") + "</p>" +
-      "<h4>Category and label</h4><p>" + esc(r.family && r.category && r.family !== r.category ? r.category + " · " + r.family : cat || "—") + " · " +
+    var det = '<div class="tv-det"><p>' + esc(r.family && r.category && r.family !== r.category ? r.category + " · " + r.family : cat || "—") + " · " +
       (r.label === "eligible" ? "Eligible: drawdown inside the 10% limit." : "Research-only: broke the 10% drawdown limit in its " + where + ", still tracked for learning.") +
       (r.ddText ? " (" + esc(r.ddText) + ")" : "") + "</p>" + (chips ? '<p style="margin-top:.3rem">' + chips + "</p>" : "") +
       '<dl class="tv-kv"><div><dt>Return</dt><dd class="' + tone(r.ret) + '">' + pct(r.ret) + "</dd></div><div><dt>Benchmark</dt><dd>" + pct(r.benchRet) + (gap ? " (" + gap + ")" : "") + "</dd></div><div><dt>Max DD</dt><dd>" + dd(r.maxDd) + "</dd></div><div><dt>Days</dt><dd>" + (r.days == null ? "—" : r.days) + "</dd></div><div><dt>Sharpe</dt><dd>" + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</dd></div><div><dt>Value</dt><dd>" + money(r.equity) + "</dd></div></dl>" +
