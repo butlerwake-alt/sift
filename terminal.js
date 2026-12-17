@@ -42,17 +42,14 @@
 
   function dd(v) { return v == null || !isFinite(v) ? "—" : (v * 100).toFixed(1).replace("-", "−") + "%"; }
   function row(r, i) {
-    var badge = r.label === "eligible" ? '<span class="tv-b ok" title="Drawdown inside the 10% limit">Eligible</span>' : '<span class="tv-b warn" title="Has broken the 10% drawdown limit (forward or historical)">Research-only</span>';
+    var badge = r.label === "eligible" ? '<span class="tv-b ok" title="Drawdown inside the 10% limit">Within drawdown limit</span>' : '<span class="tv-b warn" title="See factsheet for drawdown details">' + (r.maxDd != null && r.maxDd < -0.10 ? "Forward breach" : "Backtest breach") + '</span>';
     var gap = r.gapPts == null ? "" : (r.gapPts > 0 ? "+" : "−") + Math.abs(r.gapPts).toFixed(1) + " pts";
     var fwdBreach = r.maxDd != null && r.maxDd < -0.10;
-    var where = r.label === "research-only" ? (fwdBreach ? "forward paper record" : "backtest record") : "";
     var cat = r.category || r.family || "";
     var sub = esc(cat) + " · " + (r.days == null ? "—" : r.days + "d") + " · DD " + dd(r.maxDd) + (!fwdBreach && r.label === "research-only" && r.histDd != null ? " (backtest " + dd(r.histDd) + ")" : "");
     var color = r.ret > 0.00005 ? "#067647" : r.ret < -0.00005 ? "#c0162c" : "#5a6b7d";
     var chips = (r.newExp ? '<span class="tv-b info">New experiment</span> ' : "") + (r.viral ? '<span class="tv-b">Viral-claim check</span> ' : "");
-    var det = '<div class="tv-det"><p>' + esc(r.family && r.category && r.family !== r.category ? r.category + " · " + r.family : cat || "—") + " · " +
-      (r.label === "eligible" ? "Eligible: drawdown inside the 10% limit." : "Research-only: broke the 10% drawdown limit in its " + where + ", still tracked for learning.") +
-      (r.ddText ? " (" + esc(r.ddText) + ")" : "") + "</p>" + (chips ? '<p style="margin-top:.3rem">' + chips + "</p>" : "") +
+    var det = '<div class="tv-det">' + (chips ? '<p>' + chips + '</p>' : '') +
       '<dl class="tv-kv"><div><dt>Return</dt><dd class="' + tone(r.ret) + '">' + pct(r.ret) + "</dd></div><div><dt>Benchmark</dt><dd>" + pct(r.benchRet) + (gap ? " (" + gap + ")" : "") + "</dd></div><div><dt>Max DD</dt><dd>" + dd(r.maxDd) + "</dd></div><div><dt>Days</dt><dd>" + (r.days == null ? "—" : r.days) + "</dd></div><div><dt>Sharpe</dt><dd>" + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</dd></div><div><dt>Value</dt><dd>" + money(r.equity) + "</dd></div></dl>" +
       (r.early ? '<p style="margin-top:.4rem;color:#8a5a00;font-size:.72rem">Under 90 days of forward data: too early to judge.</p>' : "") +
       '<a class="more" href="' + esc(r.href) + '">Full factsheet →</a></div>';
@@ -75,7 +72,7 @@
     if (!r) { host.hidden = true; return; }
     var ranked = rows.filter(function (x) { return x.ret != null; }).sort(sortSharpe);
     var pos = ranked.indexOf(r) + 1;
-    var badge = r.label === "eligible" ? '<span class="tv-b ok">Eligible</span>' : '<span class="tv-b warn">Research-only</span>';
+    var badge = r.label === "eligible" ? '<span class="tv-b ok">Within drawdown limit</span>' : '<span class="tv-b warn">Research-only</span>';
     host.innerHTML = "<h2>Key takeaways</h2><ul>" +
       "<li><b>" + esc(r.cleanName) + "</b> " + badge + " · " + esc(r.category || "") + (r.family ? " · " + esc(r.family) : "") + "</li>" +
       "<li>Forward return <b class=\"" + tone(r.ret) + "\">" + pct(r.ret) + "</b> in " + (r.days == null ? "—" : r.days) + " days vs benchmark " + pct(r.benchRet) + ". Max drawdown " + dd(r.maxDd) + (r.ddText ? " (" + esc(r.ddText) + ")" : "") + ".</li>" +
