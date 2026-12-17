@@ -1,4 +1,4 @@
-"""Forward SIFT Strategy. Historical paper comparison through 2026-12-11."""
+"""SIFT Stock Reserve. Historical paper comparison through 2026-12-11."""
 import json
 import pandas as pd
 from bear_lab import SPY, ROOT, get, signals
