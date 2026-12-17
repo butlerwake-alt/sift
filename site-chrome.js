@@ -546,6 +546,7 @@
     { href: "scoreboard.html", label: "Scoreboard", page: "scoreboard.html" },
     { href: "desk.html", label: "Live View", page: "desk.html" },
     { href: "rejected.html", label: "Rejected", page: "rejected.html" },
+    { href: "tests.html", label: "Every Test", page: "tests.html" },
     { href: "qqqi.html", label: "QQQ vs QQQI", page: "qqqi.html" },
     { href: "research.html", label: "Backtests", page: "research.html" },
     { href: "desk/", label: "Research Desk", page: "desk" },
@@ -613,6 +614,7 @@
       '<a href="desk.html">Live View</a>' +
       '<a href="leverage.html">Leverage Lab</a>' +
       '<a href="rejected.html">Rejected</a>' +
+      '<a href="tests.html">Every Test</a>' +
       '<a href="conditions.html">Bitcoin conditions</a>' +
       '<a href="qqqi.html">QQQ vs QQQI</a>' +
       '<a href="index.html#markets">Markets</a>' +
