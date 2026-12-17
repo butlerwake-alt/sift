@@ -236,7 +236,7 @@
       article.append(el("p", "story-lag", "Disclosure lag: " + story.disclosure_lag_days + " day" + (story.disclosure_lag_days === 1 ? "" : "s")));
     }
     var actions = el("div", "story-actions");
-    var follow = el("a", "btn-cta story-follow", "Follow " + (story.who_short || "trader") + "’s trades");
+    var follow = el("a", "btn-cta story-follow", "View " + (story.who_short || "trader") + "’s trades");
     follow.href = "#trader=" + encodeURIComponent(story.trader_id);
     actions.append(follow);
     if (story.source_url) {
