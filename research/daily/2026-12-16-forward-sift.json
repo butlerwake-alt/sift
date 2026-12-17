@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261216-FORWARD-SIFT",
+  "status": "historical_experiment",
+  "name": "Forward SIFT Strategy",
+  "market": "SPY / BIL",
+  "hypothesis": "A monthly trend signal may reduce trading and improve the SPY sleeve of Reserve Trend.",
+  "sources": [
+    {
+      "author": "Meb Faber",
+      "url": "https://www.onlineinvestingai.com/blog/wp-content/uploads/2011/04/A-Quantitative-Approach-to-Tactical-Asset-Allocation.pdf",
+      "published_at": null,
+      "accessed_at": "2026-12-16"
+    }
+  ],
+  "original_idea": "Use a ten-month moving average to time market exposure.",
+  "proposed_adaptation": "Replace the daily trend signal in the SPY Reserve Trend sleeve with the existing Faber month-end rule.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "faber_10m_sma",
+      "Reserve Trend"
+    ],
+    "difference": "Faber already exists standalone. This experiment combines the monthly signal with the same financed 90/10 starting mix, costs and risk halt as Reserve Trend."
+  },
+  "rules": {
+    "universe": [
+      "SPY",
+      "BIL"
+    ],
+    "timeframe": "Completed calendar months for signals, daily closes for marks.",
+    "entry": [
+      "On the last SPY session of a completed month, compare adjusted close with the mean of the latest ten month-end closes including that month. Enter when strictly above."
+    ],
+    "exit": [
+      "At or below the ten-month mean, move the SPY sleeve to cash. A 10% closing drawdown triggers permanent exit to cash at the next close."
+    ],
+    "position_sizing": "Start with $9,000 in BIL and $1,000 in the SPY/cash sleeve. Sleeves drift independently. No leverage.",
+    "signal_time": "Completed month-end close",
+    "fill_time": "Next trading session close",
+    "fees": 0.0005,
+    "slippage": "Included in combined 0.05% cost per side",
+    "risk_and_failure_conditions": [
+      "Daily equity marks can exceed 10% drawdown before a halt is executed. Monthly timing can miss fast recoveries."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "Yahoo Finance SPY and BIL dividend-adjusted daily closes"
+    ],
+    "training_window": [
+      "2008-01-01",
+      "2019-12-31"
+    ],
+    "chronological_holdout": [
+      "2020-01-01",
+      "2026-12-11"
+    ],
+    "benchmark": "Reserve Trend, fixed 90% BIL and 10% SPY, BIL alone, and cash.",
+    "metrics": {
+      "early": {
+        "variant": {
+          "name": "Forward SIFT Strategy",
+          "ending": 11790.64,
+          "profit": 1790.64,
+          "return_pct": 17.906,
+          "drawdown_pct": -4.022,
+          "entries": 9,
+          "halted": false
+        },
+        "baseline": {
+          "name": "Reserve Trend",
+          "ending": 10867.84,
+          "profit": 867.84,
+          "return_pct": 8.678,
+          "drawdown_pct": -3.261,
+          "entries": 143,
+          "halted": false
+        },
+        "fixed_mix": {
+          "name": "Fixed mix",
+          "ending": 12380.5,
+          "profit": 2380.5,
+          "return_pct": 23.805,
+          "drawdown_pct": -4.13,
+          "entries": 1,
+          "halted": false
+        },
+        "bills": {
+          "name": "Bills only",
+          "ending": 10599.88,
+          "profit": 599.88,
+          "return_pct": 5.999,
+          "drawdown_pct": -0.78,
+          "entries": 0,
+          "halted": false
+        },
+        "cash": {
+          "ending": 10000,
+          "drawdown_pct": 0
+        },
+        "totalReturn": 0.17906
+      },
+      "holdout": {
+        "variant": {
+          "name": "Forward SIFT Strategy",
+          "ending": 12553.87,
+          "profit": 2553.87,
+          "return_pct": 25.539,
+          "drawdown_pct": -2.616,
+          "entries": 8,
+          "halted": false
+        },
+        "baseline": {
+          "name": "Reserve Trend",
+          "ending": 12107.99,
+          "profit": 2107.99,
+          "return_pct": 21.08,
+          "drawdown_pct": -1.407,
+          "entries": 79,
+          "halted": false
+        },
+        "fixed_mix": {
+          "name": "Fixed mix",
+          "ending": 13269.05,
+          "profit": 3269.05,
+          "return_pct": 32.69,
+          "drawdown_pct": -3.26,
+          "entries": 1,
+          "halted": false
+        },
+        "bills": {
+          "name": "Bills only",
+          "ending": 12091.77,
+          "profit": 2091.77,
+          "return_pct": 20.918,
+          "drawdown_pct": -0.209,
+          "entries": 0,
+          "halted": false
+        },
+        "cash": {
+          "ending": 10000,
+          "drawdown_pct": 0
+        },
+        "totalReturn": 0.25539
+      },
+      "continuous": {
+        "variant": {
+          "name": "Forward SIFT Strategy",
+          "ending": 15343.66,
+          "profit": 5343.66,
+          "return_pct": 53.437,
+          "drawdown_pct": -5.724,
+          "entries": 16,
+          "halted": false
+        },
+        "baseline": {
+          "name": "Reserve Trend",
+          "ending": 13188.27,
+          "profit": 3188.27,
+          "return_pct": 31.883,
+          "drawdown_pct": -3.261,
+          "entries": 221,
+          "halted": false
+        },
+        "fixed_mix": {
+          "name": "Fixed mix",
+          "ending": 18390.76,
+          "profit": 8390.76,
+          "return_pct": 83.908,
+          "drawdown_pct": -7.828,
+          "entries": 1,
+          "halted": false
+        },
+        "bills": {
+          "name": "Bills only",
+          "ending": 12827.76,
+          "profit": 2827.76,
+          "return_pct": 28.278,
+          "drawdown_pct": -0.78,
+          "entries": 0,
+          "halted": false
+        },
+        "cash": {
+          "ending": 10000,
+          "drawdown_pct": 0
+        },
+        "totalReturn": 0.53437
+      },
+      "2022": {
+        "variant": {
+          "name": "Forward SIFT Strategy",
+          "ending": 9897.7,
+          "profit": -102.3,
+          "return_pct": -1.023,
+          "drawdown_pct": -1.848,
+          "entries": 3,
+          "halted": false
+        },
+        "baseline": {
+          "name": "Reserve Trend",
+          "ending": 10010.95,
+          "profit": 10.95,
+          "return_pct": 0.109,
+          "drawdown_pct": -1.152,
+          "entries": 6,
+          "halted": false
+        },
+        "fixed_mix": {
+          "name": "Fixed mix",
+          "ending": 9935.97,
+          "profit": -64.03,
+          "return_pct": -0.64,
+          "drawdown_pct": -2.268,
+          "entries": 1,
+          "halted": false
+        },
+        "bills": {
+          "name": "Bills only",
+          "ending": 10136.49,
+          "profit": 136.49,
+          "return_pct": 1.365,
+          "drawdown_pct": -0.072,
+          "entries": 0,
+          "halted": false
+        },
+        "cash": {
+          "ending": 10000,
+          "drawdown_pct": 0
+        },
+        "totalReturn": -0.01023
+      }
+    },
+    "evidence_paths": [
+      "paper_tests/new_2026_12/forward_sift.py"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. Eight holdout entries. The risk sleeve can drift above 10%. Holdout underperformed the fixed mix."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
