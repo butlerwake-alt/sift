@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261217-01",
+  "status": "rejected_for_forward",
+  "name": "BTC Williams %R recovery",
+  "market": "BTC-USD spot",
+  "hypothesis": "A daily rebound out of the lower end of the 14-bar range may precede further recovery.",
+  "sources": [
+    {
+      "url": "https://www.tradingview.com/script/TJuVmOfk-Williams-R-Zone-Scalper-v1-0-BullByte/",
+      "author": "BullByte",
+      "published_at": null,
+      "accessed_at": "2026-12-17"
+    }
+  ],
+  "original_idea": "The posted intraday strategy uses a Williams %R cross above -80 for long entries with optional filters.",
+  "proposed_adaptation": "Isolate the long recovery crossover on daily bars with an overbought exit. No shorts or other filters. This does not replicate the intraday claim.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "S-NEW-6"
+    ],
+    "difference": "Existing SPY test uses a 2-day oversold dip. This BTC adaptation requires a 14-day crossover out of oversold."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Completed UTC daily candles",
+    "entry": [
+      "Buy when Williams %R(14) crosses from at or below -80 to above -80. Use rolling high and low including the current session. Flat ranges are neutral at -50."
+    ],
+    "exit": [
+      "Exit at %R >= -20 or a 10% account drawdown halt."
+    ],
+    "position_sizing": "10% of available cash including costs from a $10,000 account. Spot only.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC open",
+    "fees": "0.375% per fill including slippage",
+    "slippage": "Included",
+    "risk_and_failure_conditions": [
+      "Drawdown halt is permanent. Next-open exit can exceed threshold."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "10% BTC buy and hold after entry cost, and idle cash.",
+    "metrics": {
+      "early": {
+        "start": "2021-01-01",
+        "end": "2024-12-31",
+        "allocation": 0.1,
+        "benchmark": 0.22081818871881165,
+        "maxDrawdown": -0.054178883622470475,
+        "position": "Long",
+        "halted": false,
+        "totalReturn": 0.06088428553435077,
+        "endingUSD": 10608.84,
+        "closed": 35
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": -0.03611526630981188,
+        "maxDrawdown": -0.06915531260206909,
+        "position": "Long",
+        "halted": false,
+        "totalReturn": -0.05950483740720447,
+        "endingUSD": 9404.95,
+        "closed": 18
+      },
+      "continuous": {
+        "start": "2021-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.1,
+        "benchmark": 0.10570781204366675,
+        "maxDrawdown": -0.0691553126020692,
+        "position": "Long",
+        "halted": false,
+        "totalReturn": -0.0009668217746486851,
+        "endingUSD": 9990.33,
+        "closed": 53
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-17-btc-williams.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. Open holdings are marked at the closing price of the last session. 18 holdout round trips."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
