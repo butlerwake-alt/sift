@@ -75,7 +75,11 @@
     <section class="tv-key" id="pk-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Every account starts with the same simulated $10,000. Compare the ending balance, gain or loss, and the largest decline from a peak.</li><li>Strategies target 10% exposure, so compare them with the 10% benchmark first. The fully invested account takes more market risk.</li><li>A halt stops a run after a 10% closing drawdown, but the next close can produce a larger loss. It is not a guaranteed stop-loss.</li><li>Historical tests do not predict forward returns. Paper only, not financial advice.</li></ul></section>
 <div id="mkt" role="group" aria-label="Market"><button type="button" value="SPY" aria-pressed="true">Stocks · SPY</button><button type="button" value="BTC" aria-pressed="false">Bitcoin</button></div>
 <section class="b10-box"><h2>Forward paper accounts</h2><aside id="forward" aria-live="polite">Checking daily marks…</aside></section>
-<p><a href="data/deep-dip-pair/status.json">S&amp;P Deep Dip comparison status</a> · Original entry rule vs. SPY 200-day filter</p>
+<section class="b10-box" aria-labelledby="deep-dip-title">
+<h2 id="deep-dip-title">S&amp;P Deep Dip comparison</h2>
+<p id="deep-dip-status" aria-live="polite">Checking forward marks…</p>
+<p><a href="data/deep-dip-pair/status.json">View paper account record</a></p>
+</section>
 <h2>Historical comparisons</h2>
 <label>Test period<select id="period"><option value="Holdout">2024 – Dec 11, 2026</option><option value="Full">Full history</option><option value="Early">Through 2023</option><option id="crisis">2008</option><option value="Crash">2020 crash</option><option value="Rebound">2020 rebound</option><option>2022</option><option>2023</option></select></label>
 <small id="dates"></small>
@@ -149,6 +153,23 @@
 
 const el=id=>document.getElementById(id), buttons=document.querySelectorAll('#mkt button');
 const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+fetch('data/deep-dip-pair/status.json',{cache:'no-store'})
+  .then(response => {
+    if (!response.ok) throw Error('Paper record unavailable');
+    return response.json();
+  })
+  .then(record => {
+    const {as_of: date, baseline, filtered, spy_equity: spy} = record;
+    if (!date) {
+      el('deep-dip-status').textContent = 'First verified session pending. Both accounts started with $10,000 in simulated cash.';
+      return;
+    }
+    if (![baseline?.equity, filtered?.equity, spy].every(Number.isFinite)) throw Error('Incomplete paper record');
+    el('deep-dip-status').textContent = 'Through ' + date + ' · Original ' + money(baseline.equity) +
+      ' · SPY 200-day filter ' + money(filtered.equity) + ' · SPY benchmark ' + money(spy);
+  })
+  .catch(() => { el('deep-dip-status').textContent = 'Paper account data temporarily unavailable.'; });
+
 let market='SPY', books, reserves;
 function forward(){
  const box=el('forward'), book=books?.[market];

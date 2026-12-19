@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-20261218-01",
+  "status": "rejected_for_forward",
+  "name": "BTC momentum with volume confirmation",
+  "market": "BTC-USD spot",
+  "hypothesis": "On-balance volume above its nine-day average may improve the entries of SIFT\u2019s 60-day momentum rule.",
+  "sources": [
+    {
+      "url": "https://www.youtube.com/watch?v=3EB6mXibyU0",
+      "author": "Wall Street Invest",
+      "published_at": "2021-12-10",
+      "accessed_at": "2026-12-18"
+    }
+  ],
+  "original_idea": "Use on-balance volume and its nine-period average as trend confirmation in a multi-indicator intraday setup.",
+  "proposed_adaptation": "Daily Bitcoin spot test of an on-balance volume entry gate only. Use the sign of the daily close change to weight volume.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "60-day momentum",
+      "CAND-20261215-01"
+    ],
+    "difference": "Only a volume-confirmation gate changes the original 60-day Momentum entry. The MACD experiment filters on price instead."
+  },
+  "rules": {
+    "universe": [
+      "BTC-USD"
+    ],
+    "timeframe": "Completed UTC daily candles",
+    "entry": [
+      "When flat, close exceeds the close 60 days ago and OBV exceeds its 9-day SMA. OBV starts at zero and adds volume on up closes, subtracts it on down closes, and stays flat on ties."
+    ],
+    "exit": [
+      "Exit if close is at or below its level 60 days ago or at the account drawdown halt."
+    ],
+    "position_sizing": "25% of cash per entry including costs from a $10,000 paper account.",
+    "signal_time": "Completed UTC close",
+    "fill_time": "Next UTC open",
+    "fees": "0.375% per fill including slippage",
+    "slippage": "Included",
+    "risk_and_failure_conditions": [
+      "Permanent halt at 10% drawdown from peak daily marks. Gaps or costs can push realized drawdown past the trigger."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "data/crypto-paper/BTC-USD.csv"
+    ],
+    "training_window": [
+      "2021-01-01",
+      "2024-12-31"
+    ],
+    "chronological_holdout": [
+      "2025-01-01",
+      "2026-11-27"
+    ],
+    "benchmark": "Identical 60-day momentum replay, cash and matched 25% BTC buy-and-hold.",
+    "metrics": {
+      "early": {
+        "start": "2021-01-01",
+        "end": "2024-12-31",
+        "allocation": 0.25,
+        "benchmark": 0.5520454717970293,
+        "maxDrawdown": -0.10794384535208623,
+        "position": "Cash",
+        "halted": true,
+        "totalReturn": 0.20564475257482107,
+        "endingUSD": 12056.45,
+        "closed": 6,
+        "baseline": {
+          "start": "2021-01-01",
+          "end": "2024-12-31",
+          "allocation": 0.25,
+          "benchmark": 0.5520454717970293,
+          "maxDrawdown": -0.1112370541344957,
+          "position": "Cash",
+          "halted": true,
+          "totalReturn": 0.25812479451704706,
+          "endingUSD": 12581.25,
+          "closed": 7
+        }
+      },
+      "holdout": {
+        "start": "2025-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.25,
+        "benchmark": -0.09028816577453003,
+        "maxDrawdown": -0.10105428560077723,
+        "position": "Cash",
+        "halted": true,
+        "totalReturn": -0.05055318322584623,
+        "endingUSD": 9494.47,
+        "closed": 11,
+        "baseline": {
+          "start": "2025-01-01",
+          "end": "2026-11-27",
+          "allocation": 0.25,
+          "benchmark": -0.09028816577453003,
+          "maxDrawdown": -0.09182042792467893,
+          "position": "Cash",
+          "halted": false,
+          "totalReturn": -0.008792618544257724,
+          "endingUSD": 9912.07,
+          "closed": 15
+        }
+      },
+      "continuous": {
+        "start": "2021-01-01",
+        "end": "2026-11-27",
+        "allocation": 0.25,
+        "benchmark": 0.26426953010916665,
+        "maxDrawdown": -0.10794384535208623,
+        "position": "Cash",
+        "halted": true,
+        "totalReturn": 0.20564475257482107,
+        "endingUSD": 12056.45,
+        "closed": 6,
+        "baseline": {
+          "start": "2021-01-01",
+          "end": "2026-11-27",
+          "allocation": 0.25,
+          "benchmark": 0.26426953010916665,
+          "maxDrawdown": -0.1112370541344957,
+          "position": "Cash",
+          "halted": true,
+          "totalReturn": 0.25812479451704706,
+          "endingUSD": 12581.25,
+          "closed": 7
+        }
+      }
+    },
+    "evidence_paths": [
+      "research/daily/2026-12-18-btc-obv.mjs"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. Only 11 closed holdout trades. Volume is specific to the stored data venue. The daily BTC adaptation does not reproduce the original intraday setup."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
