@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "candidate_id": "CAND-STOCK-RELATIVE-ROTATION-01",
+  "status": "rejected_for_forward",
+  "name": "SIFT Stock Momentum Rotation",
+  "market": "SPY, QQQ and BIL",
+  "hypothesis": "A monthly relative strength rule in a 25% equity sleeve may improve a matched passive portfolio under a 10% account drawdown halt.",
+  "sources": [
+    {
+      "author": "Meb Faber",
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=1585517",
+      "published_at": "2010-04-01",
+      "accessed_at": null
+    }
+  ],
+  "original_idea": "Rank assets by relative strength.",
+  "proposed_adaptation": "Rotate a 25% stock sleeve between SPY and QQQ only when its 12-month return exceeds BIL. Rebalance entire portfolio monthly.",
+  "duplicate_check": {
+    "existing_strategy_ids": [
+      "SIFT Stock Reserve",
+      "Sector rotation"
+    ],
+    "difference": "Ranks broad equity ETFs against Treasury bills, using a 12-month lookback and a 25% sleeve. No sector universe or 200-day condition."
+  },
+  "rules": {
+    "universe": [
+      "SPY",
+      "QQQ",
+      "BIL"
+    ],
+    "timeframe": "Completed US calendar months, marked daily",
+    "entry": [
+      "Compare rolling 12-month adjusted returns at month-end. Hold 25% in the higher-return equity ETF if its return is above BIL, otherwise 100% BIL. Keep 75% in BIL when an equity qualifies. Ties favor SPY."
+    ],
+    "exit": [
+      "Rebalance at the first close of the new month. If daily closing drawdown reaches 10%, liquidate at the next close and stop."
+    ],
+    "position_sizing": "$10,000 paper account, monthly target 25% equity or zero. Fully funded.",
+    "signal_time": "Completed month-end close",
+    "fill_time": "First trading session close of the following month",
+    "fees": 0.0005,
+    "slippage": "Combined 5 bps per side",
+    "risk_and_failure_conditions": [
+      "Closing loss can overshoot the halt threshold. Momentum can lag sharp reversals."
+    ]
+  },
+  "backtest": {
+    "status": "completed",
+    "data_sources": [
+      "https://query2.finance.yahoo.com/v8/finance/chart/SPY?period1=1104537600&period2=1797120000&interval=1d",
+      "https://query2.finance.yahoo.com/v8/finance/chart/QQQ?period1=1104537600&period2=1797120000&interval=1d",
+      "https://query2.finance.yahoo.com/v8/finance/chart/BIL?period1=1104537600&period2=1797120000&interval=1d"
+    ],
+    "training_window": [
+      "2009-01-01",
+      "2019-12-31"
+    ],
+    "chronological_holdout": [
+      "2020-01-01",
+      "2026-12-11"
+    ],
+    "benchmark": "Fully invested SPY, BIL, and an initial 25% SPY / 75% BIL buy-and-hold mix, all after opening costs. Passive benchmarks run without halts.",
+    "metrics": {
+      "early": {
+        "rotation": {
+          "start": "2009-01-02",
+          "end": "2019-12-31",
+          "ending": 15035.9,
+          "totalReturn": 0.5035898042049385,
+          "cagr": 0.03779928832922952,
+          "drawdown": -0.05551740049379095,
+          "halted": false,
+          "rebalances": 132
+        },
+        "SPY": {
+          "start": "2009-01-02",
+          "end": "2019-12-31",
+          "ending": 43245.82,
+          "totalReturn": 3.324582206145056,
+          "cagr": 0.14248765291396914,
+          "drawdown": -0.2713173544056736,
+          "halted": false,
+          "rebalances": 1
+        },
+        "BIL": {
+          "start": "2009-01-02",
+          "end": "2019-12-31",
+          "ending": 10441.26,
+          "totalReturn": 0.044126304915160564,
+          "cagr": 0.003935829865411744,
+          "drawdown": -0.004446565627789223,
+          "halted": false,
+          "rebalances": 1
+        },
+        "fixed": {
+          "start": "2009-01-02",
+          "end": "2019-12-31",
+          "ending": 18642.4,
+          "totalReturn": 0.8642402802226345,
+          "cagr": 0.05829664318007821,
+          "drawdown": -0.10534537483407824,
+          "halted": false,
+          "rebalances": 1
+        },
+        "totalReturn": 0.5035898042049385
+      },
+      "holdout": {
+        "rotation": {
+          "start": "2020-01-02",
+          "end": "2026-12-11",
+          "ending": 15827.85,
+          "totalReturn": 0.5827847993916941,
+          "cagr": 0.06839704837745675,
+          "drawdown": -0.07413422356780819,
+          "halted": false,
+          "rebalances": 84
+        },
+        "SPY": {
+          "start": "2020-01-02",
+          "end": "2026-12-11",
+          "ending": 23864.5,
+          "totalReturn": 1.3864496929532901,
+          "cagr": 0.13351299745014678,
+          "drawdown": -0.33717268149506374,
+          "halted": false,
+          "rebalances": 1
+        },
+        "BIL": {
+          "start": "2020-01-02",
+          "end": "2026-12-11",
+          "ending": 12091.77,
+          "totalReturn": 0.20917737438048634,
+          "cagr": 0.027744476054274658,
+          "drawdown": -0.002085157155478079,
+          "halted": false,
+          "rebalances": 1
+        },
+        "fixed": {
+          "start": "2020-01-02",
+          "end": "2026-12-11",
+          "ending": 15034.95,
+          "totalReturn": 0.5034954540236871,
+          "cagr": 0.060515089868244276,
+          "drawdown": -0.08485826261175955,
+          "halted": false,
+          "rebalances": 1
+        },
+        "totalReturn": 0.5827847993916941
+      },
+      "continuous": {
+        "rotation": {
+          "start": "2009-01-02",
+          "end": "2026-12-11",
+          "ending": 23918.96,
+          "totalReturn": 1.3918961833090324,
+          "cagr": 0.049815701041093785,
+          "drawdown": -0.07413422356780819,
+          "halted": false,
+          "rebalances": 216
+        },
+        "SPY": {
+          "start": "2009-01-02",
+          "end": "2026-12-11",
+          "ending": 104221.2,
+          "totalReturn": 9.422119910886096,
+          "cagr": 0.13958351092443322,
+          "drawdown": -0.33717268149506374,
+          "halted": false,
+          "rebalances": 1
+        },
+        "BIL": {
+          "start": "2009-01-02",
+          "end": "2026-12-11",
+          "ending": 12635.8,
+          "totalReturn": 0.263580267480539,
+          "cagr": 0.013126953480102399,
+          "drawdown": -0.004446565627789223,
+          "halted": false,
+          "rebalances": 1
+        },
+        "fixed": {
+          "start": "2009-01-02",
+          "end": "2026-12-11",
+          "ending": 35532.15,
+          "totalReturn": 2.5532151783319277,
+          "cagr": 0.0732341958225673,
+          "drawdown": -0.19840676225876963,
+          "halted": false,
+          "rebalances": 1
+        },
+        "totalReturn": 1.3918961833090324
+      },
+      "2022": {
+        "rotation": {
+          "start": "2022-01-03",
+          "end": "2022-12-30",
+          "ending": 9772.36,
+          "totalReturn": -0.022763600048519406,
+          "cagr": -0.02302801563825352,
+          "drawdown": -0.04727749657132119,
+          "halted": false,
+          "rebalances": 12
+        },
+        "SPY": {
+          "start": "2022-01-03",
+          "end": "2022-12-30",
+          "ending": 8131.29,
+          "totalReturn": -0.18687051741826455,
+          "cagr": -0.18884490950728194,
+          "drawdown": -0.24534110127396314,
+          "halted": false,
+          "rebalances": 1
+        },
+        "BIL": {
+          "start": "2022-01-03",
+          "end": "2022-12-30",
+          "ending": 10136.5,
+          "totalReturn": 0.013649668431153117,
+          "cagr": 0.013811183097357294,
+          "drawdown": -0.0007183554942750137,
+          "halted": false,
+          "rebalances": 1
+        },
+        "fixed": {
+          "start": "2022-01-03",
+          "end": "2022-12-30",
+          "ending": 9635.2,
+          "totalReturn": -0.0364803780312013,
+          "cagr": -0.03690108958386018,
+          "drawdown": -0.05731491366601804,
+          "halted": false,
+          "rebalances": 1
+        },
+        "totalReturn": -0.022763600048519406
+      }
+    },
+    "evidence_paths": [
+      "paper_tests/new_2026_12/stock_momentum_rotation.py"
+    ],
+    "bias_and_limitations": [
+      "Retrospective split. ETF universe limited to two equity funds. The rotation fell short of the annual target and underperformed the passive mix over the continuous test."
+    ]
+  },
+  "registration": {
+    "owner_reviewed": false,
+    "frozen_rules_hash": null,
+    "frozen_at": null
+  },
+  "forward_test": {
+    "status": "not_started",
+    "start_date": null,
+    "initial_paper_capital": 10000,
+    "metrics": null
+  }
+}
