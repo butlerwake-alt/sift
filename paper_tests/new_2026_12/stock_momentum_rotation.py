@@ -39,7 +39,7 @@ def signals(panel):
     return choice.reindex(panel.index).ffill().shift(1).fillna("BIL")
 
 
-def replay(panel, start, end, strategy, choices):
+def replay(panel, start, end, strategy, choices, stock_weights=None):
     window = panel.loc[start:end]
     holdings = np.zeros(3)
     cash = peak = 10000.
@@ -59,8 +59,9 @@ def replay(panel, start, end, strategy, choices):
         elif i == 0 or (strategy == "rotation" and day in fill_days and not halted):
             weights = np.zeros(3)
             if strategy == "rotation":
-                weights[2] = .75
-                weights[ASSETS.index(choice)] += .25
+                stock_weight = .25 if stock_weights is None else stock_weights.at[day]
+                weights[2] = 1 - stock_weight
+                weights[ASSETS.index(choice)] += stock_weight
             else:
                 weights = np.array({"SPY":[1,0,0],"BIL":[0,0,1],"fixed":[.25,0,.75]}[strategy])
             net = equity
