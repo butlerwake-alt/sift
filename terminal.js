@@ -31,6 +31,7 @@
         ddText: strip(r.ddBadge),
         viral: !!(s && (s.viral_claim_check || s.viral_prompt_check)),
         newExp: !!(s && s.experiment_label),
+        experimental: !!(s && (s.id === "MSH-V1" || s.badge === "Experimental")),
         early: r.days != null && r.days < 90,
         cleanName: strip(r.name)
       });
@@ -48,7 +49,7 @@
     var cat = r.category || r.family || "";
     var sub = esc(cat) + " · " + (r.days == null ? "—" : r.days + "d") + " · DD " + dd(r.maxDd) + (!fwdBreach && r.label === "research-only" && r.histDd != null ? " (backtest " + dd(r.histDd) + ")" : "");
     var color = r.ret > 0.00005 ? "#067647" : r.ret < -0.00005 ? "#c0162c" : "#5a6b7d";
-    var chips = (r.newExp ? '<span class="tv-b info">New experiment</span> ' : "") + (r.viral ? '<span class="tv-b">Viral-claim check</span> ' : "");
+    var chips = (r.experimental ? '<span class="tv-b info">Experimental</span> ' : (r.newExp ? '<span class="tv-b info">New experiment</span> ' : "")) + (r.viral ? '<span class="tv-b">Viral-claim check</span> ' : "");
     var det = '<div class="tv-det">' + (chips ? '<p>' + chips + '</p>' : '') +
       '<dl class="tv-kv"><div><dt>Return</dt><dd class="' + tone(r.ret) + '">' + pct(r.ret) + "</dd></div><div><dt>Benchmark</dt><dd>" + pct(r.benchRet) + (gap ? " (" + gap + ")" : "") + "</dd></div><div><dt>Max DD</dt><dd>" + dd(r.maxDd) + "</dd></div><div><dt>Days</dt><dd>" + (r.days == null ? "—" : r.days) + "</dd></div><div><dt>Sharpe</dt><dd>" + (r.sharpe == null ? "—" : r.sharpe.toFixed(2)) + "</dd></div><div><dt>Value</dt><dd>" + money(r.equity) + "</dd></div></dl>" +
       (r.early ? '<p style="margin-top:.4rem;color:#8a5a00;font-size:.72rem">Under 90 days of forward data: too early to judge.</p>' : "") +

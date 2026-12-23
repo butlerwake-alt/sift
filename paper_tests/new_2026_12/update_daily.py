@@ -437,6 +437,14 @@ def main() -> int:
     )
     (ROOT / "new_experiments_data.js").write_text(js)
     print(f"Wrote board.json and merged new_experiments_data.js ({len(merged_strategies)} strategies)")
+    # Keep Momentum Shield on the Paper Bot list after this rebuild. Non-fatal if its data feed is down.
+    shield = ROOT / "paper_tests" / "momentum_shield" / "update_daily.py"
+    if shield.exists():
+        try:
+            import subprocess
+            subprocess.run([sys.executable, str(shield)], check=False)
+        except Exception as err:
+            print(f"    Momentum Shield refresh skipped: {err}", file=sys.stderr)
     return 0
 
 
