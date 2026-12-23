@@ -162,13 +162,167 @@ def complete_crypto_rows(frame: pd.DataFrame) -> pd.DataFrame:
     return frame[[pd.Timestamp(i).date() < today_utc for i in frame.index]]
 
 
+# ---------------------------------------------------------------- missing completed sessions ----
+# Data note (Dec 23, 2026): Yahoo's daily history can publish a completed session as an all-null row
+# (Dec 22, 2026 for SPY, QQQ, BIL and the other ETFs here), and yfinance drops that row, so the
+# S-NEW stock trackers stopped at Dec 21. When a completed NYSE session is missing after the last
+# Yahoo row, it is restored from Nasdaq's official daily history (api.nasdaq.com historical), and
+# only if Nasdaq's close for the previous session matches Yahoo's adjusted close within 1 cent
+# (so no dividend/split adjustment separates the two sources). Restored rows are kept in
+# cache/official_gap_fills.json so a filled session never becomes a hole again; Yahoo's own row
+# wins once it appears. Data handling only: no trading rule changes.
+GAP_FILLS = CACHE / "official_gap_fills.json"
+_GAP_MEMO: dict[str, dict[str, dict]] = {}
+
+
+def _num(v) -> float | None:
+    try:
+        x = float(str(v).replace("$", "").replace(",", ""))
+        return x if x == x and x > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _nasdaq_daily(ticker: str) -> dict[str, dict]:
+    if ticker in _GAP_MEMO:
+        return _GAP_MEMO[ticker]
+    rows: dict[str, dict] = {}
+    try:
+        now = _now_et().date()
+        r = requests.get(
+            f"https://api.nasdaq.com/api/quote/{ticker}/historical",
+            params={"assetclass": "etf", "fromdate": (now - pd.Timedelta(days=20)).isoformat(),
+                    "todate": now.isoformat(), "limit": 20},
+            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=20)
+        data = (r.json() or {}).get("data") or {}
+        for row in ((data.get("tradesTable") or {}).get("rows") or []):
+            d = datetime.strptime(row["date"], "%m/%d/%Y").date().isoformat()
+            rows[d] = {k: _num(row.get(k)) for k in ("open", "high", "low", "close", "volume")}
+    except Exception:  # noqa: BLE001
+        rows = {}
+    _GAP_MEMO[ticker] = rows
+    return rows
+
+
+def _gap_store() -> dict:
+    try:
+        return json.loads(GAP_FILLS.read_text())
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _missing_sessions(frame: pd.DataFrame) -> list[pd.Timestamp]:
+    """Weekdays after the last row, up to the latest completed stock session (holidays drop out later)."""
+    if frame.empty:
+        return []
+    now = _now_et()
+    last_done = now.date()
+    if not (now.weekday() < 5 and (now.hour, now.minute) >= STOCK_DONE):
+        last_done = last_done - pd.Timedelta(days=1)
+        last_done = pd.Timestamp(last_done).date()
+    start = pd.Timestamp(frame.index[-1]).normalize() + pd.Timedelta(days=1)
+    out = []
+    d = start
+    while d.date() <= last_done and len(out) < 5:
+        if d.weekday() < 5:
+            out.append(d)
+        d = d + pd.Timedelta(days=1)
+    return out
+
+
+def _restore_missing_sessions(frame: pd.DataFrame, tickers: list[str], ohlc: bool = False) -> pd.DataFrame:
+    missing = _missing_sessions(frame)
+    if not missing:
+        return frame
+    store = _gap_store()
+    changed = False
+    frame = frame.copy()
+    for day in missing:
+        ds = day.date().isoformat()
+        vals: dict[str, dict] = {}
+        for t in tickers:
+            saved = (store.get(t) or {}).get(ds)
+            nq = _nasdaq_daily(t)
+            row = nq.get(ds)
+            if row and row.get("close"):
+                # adjustment check against the previous session both sources have
+                prev = pd.Timestamp(frame.index[-1]).date().isoformat()
+                y_prev = None
+                if prev in nq and nq[prev].get("close"):
+                    idx = [i for i in frame.index if pd.Timestamp(i).date().isoformat() == prev]
+                    if idx:
+                        y_prev = frame.at[idx[-1], "Close"] if ohlc else frame.at[idx[-1], t]
+                if y_prev is None or pd.isna(y_prev) or abs(float(y_prev) - nq[prev]["close"]) > 0.011:
+                    row = saved
+            else:
+                row = saved
+            if not row or not row.get("close"):
+                vals = {}
+                break
+            vals[t] = row
+            if not saved:
+                store.setdefault(t, {})[ds] = dict(row, source="nasdaq official daily history",
+                                                   filled_et=_now_et().isoformat(timespec="seconds"))
+                changed = True
+        if not vals:
+            break  # a real market holiday, or no official data yet: leave the gap as is
+        if ohlc:
+            t = tickers[0]
+            v = vals[t]
+            new = {c: np.nan for c in frame.columns}
+            for col, k in (("Close", "close"), ("Open", "open"), ("High", "high"), ("Low", "low"), ("Volume", "volume")):
+                if col in new and v.get(k) is not None:
+                    new[col] = v[k]
+            if pd.isna(new.get("Open", np.nan)):
+                continue
+            frame.loc[day] = new
+        else:
+            frame.loc[day] = {c: (vals[c]["close"] if c in vals else np.nan) for c in frame.columns}
+    frame = frame.sort_index()
+    if changed:
+        try:
+            GAP_FILLS.write_text(json.dumps(store, indent=1, sort_keys=True) + "\n")
+        except Exception:  # noqa: BLE001
+            pass
+    return frame
+
+
+def _apply_recorded_gaps(frame: pd.DataFrame, tickers: list[str], ohlc: bool = False) -> pd.DataFrame:
+    """Re-apply recorded gap fills to sessions Yahoo still lacks (interior holes included)."""
+    store = _gap_store()
+    if frame.empty or not store:
+        return frame
+    have = {pd.Timestamp(i).date().isoformat() for i in frame.index}
+    first = pd.Timestamp(frame.index[0])
+    frame = frame.copy()
+    days = sorted({d for t in tickers for d in (store.get(t) or {})})
+    for ds in days:
+        if ds in have or pd.Timestamp(ds) < first:
+            continue
+        if ohlc:
+            v = (store.get(tickers[0]) or {}).get(ds)
+            if not v:
+                continue
+            new = {c: np.nan for c in frame.columns}
+            for col, k in (("Close", "close"), ("Open", "open"), ("High", "high"), ("Low", "low"), ("Volume", "volume")):
+                if col in new and v.get(k) is not None:
+                    new[col] = v[k]
+            frame.loc[pd.Timestamp(ds)] = new
+        else:
+            if not all((store.get(c) or {}).get(ds) for c in frame.columns):
+                continue
+            frame.loc[pd.Timestamp(ds)] = {c: store[c][ds]["close"] for c in frame.columns}
+    return frame.sort_index()
+
+
 def load_yahoo(tickers: list[str] | str, start: str = "2005-01-01") -> pd.DataFrame:
     if isinstance(tickers, str):
         tickers = [tickers]
     key = f"yf_{'_'.join(tickers)}_{start}"
     path = _cache_path(key)
     if _cache_ok(path, 6 * 3600, _stock_boundary()):
-        return complete_stock_rows(pd.read_pickle(path))
+        cached = complete_stock_rows(pd.read_pickle(path))
+        return _restore_missing_sessions(_apply_recorded_gaps(cached, list(cached.columns)), list(cached.columns))
     raw = yf.download(tickers, start=start, progress=False, auto_adjust=True, threads=True)
     if isinstance(raw.columns, pd.MultiIndex):
         # Close panel: columns = tickers
@@ -185,21 +339,23 @@ def load_yahoo(tickers: list[str] | str, start: str = "2005-01-01") -> pd.DataFr
     close = _official_fill(close, [c for c in close.columns])
     close = complete_stock_rows(close)
     close.to_pickle(path)
-    return close
+    cols = [c for c in close.columns]
+    return _restore_missing_sessions(_apply_recorded_gaps(close, cols), cols)
 
 
 def load_yahoo_ohlc(ticker: str, start: str = "2005-01-01") -> pd.DataFrame:
     key = f"yf_ohlc_{ticker}_{start}"
     path = _cache_path(key)
     if _cache_ok(path, 6 * 3600, _stock_boundary()):
-        return complete_stock_rows(pd.read_pickle(path), ohlc=True)
+        cached = complete_stock_rows(pd.read_pickle(path), ohlc=True)
+        return _restore_missing_sessions(_apply_recorded_gaps(cached, [ticker], ohlc=True), [ticker], ohlc=True)
     raw = flatten_yf(yf.download(ticker, start=start, progress=False, auto_adjust=True))
     raw = raw.sort_index()
     raw.index = pd.to_datetime(raw.index).tz_localize(None)
     raw = _official_fill(raw, [ticker], ohlc=True)
     raw = complete_stock_rows(raw, ohlc=True)
     raw.to_pickle(path)
-    return raw
+    return _restore_missing_sessions(_apply_recorded_gaps(raw, [ticker], ohlc=True), [ticker], ohlc=True)
 
 
 def load_yahoo_ohlc_panel(tickers: list[str], start: str = "2005-01-01") -> dict[str, pd.DataFrame]:

@@ -20,3 +20,5 @@ Frozen rules. No parameter tuning. Paper only.
 - Site: homepage `#paper-bots`, `bots.html` (list + `?id=` detail), `scoreboard.html`.
 - Does not modify existing desk strategies, `data.js` inputs, or `memescan/data/`.
 - Checks: `python3 paper_tests/new_2026_11/test_new_bots.py`.
+
+- Data note (Dec 23, 2026): Yahoo daily history published the Dec 22, 2026 session as an all-null row, which yfinance drops, so the S-NEW stock trackers stopped at Dec 21. `common.py` in `paper_tests/new_2026_11` (shared by the Dec trackers) now restores a completed session that is missing after the last Yahoo row from Nasdaq official daily history (api.nasdaq.com historical), only when Nasdaq close for the prior session matches Yahoo adjusted close within 1 cent. Restored rows are recorded in `paper_tests/new_2026_11/cache/official_gap_fills.json` (gitignored) and re-applied while Yahoo still lacks the session; Yahoo wins once it posts the row. Data handling only; no trading rule changed, and earlier forward rows were verified unchanged.
