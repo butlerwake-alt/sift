@@ -148,20 +148,23 @@
 #income .track span{display:block;height:100%;background:#087969}
 #income .route:last-child span{background:#3761af}
 #income p{font-size:15px;margin:10px 0}
+#income .total hr{border:0;border-top:1px solid #688095;margin:15px 0}
+#income summary{cursor:pointer;font-weight:700;padding:14px 0;color:#115d66}
+#income h3{margin:20px 0 8px;font-size:19px}
 </style>
 <b>QQQI · Monthly income calculator</b>
 <h2 id="income-title">What would it cost to collect $1,500 a month?</h2>
-<p>QQQI sells options on the Nasdaq-100. Its monthly payouts can fall and may include your own capital coming back. QQQ is the index tracker in the comparison below.</p>
+<p>QQQI is a fund that holds Nasdaq-100 stocks and uses options to help pay investors each month. A payout can include money you originally invested. The amount can change. QQQ is a separate fund that tracks the index.</p>
 <div class="fields">
 <label>Goal ($/month)<input type="number" value="1500" min="1" max="1000000" required></label>
 <label>Share price ($)<input type="number" value="49.48" min="0.01" max="10000" step="0.01" required></label>
-<label>Monthly $/share<input type="number" value="0.5838" min="0.0001" max="100" step="0.0001" required></label>
+<label>Monthly payout per share ($)<input type="number" value="0.5838" min="0.0001" max="100" step="0.0001" required></label>
 <label>Loan rate (%/year)<input type="number" value="7.49" min="0" max="40" step="0.01" required></label>
 </div>
-<small>Illustrative inputs from 2026. Nov 6 close, <a href="https://neosfunds.com/qqqi-lp/">November NEOS distribution</a> and Nov 4 HELOC rate from the study below. Edit any value.</small>
+<small>Illustrative inputs from 2026. Nov 6 close, <a href="https://neosfunds.com/qqqi-lp/">November NEOS distribution</a> and Nov 4 home equity line of credit rate from the study below. Edit any value.</small>
 <div id="projection" aria-live="polite"></div>
-<p>Each loan covers its starting shares. The smaller loan starts with just enough shares to reach the goal under flat assumptions. Each month the lender receives at least the scheduled 10-year payment. You cover any shortfall. Extra payments reduce principal. Reinvested payouts buy fractional shares that start paying the following month.</p>
-<small>Fixed price and payout except where shown. Fixed loan rate throughout. Figures are gross, before taxes and loan fees. After payoff all payouts go to you. Cash distributions measure income received, not investment profit. A falling share price can leave you owing more than the shares are worth. A HELOC puts your home at risk.</small>
+<p>All figures are examples. A high payout can coincide with a falling account value. Borrowing against your home puts it at risk if you cannot make payments.</p>
+<small>Fixed price and payout except where shown. Fixed loan rate throughout. Figures are gross, before taxes and loan fees. After payoff all payouts go to you. Cash distributions measure income received, not investment profit. A falling share price can leave you owing more than the shares are worth.</small>
 <script>
 (()=>{
  const panel=document.getElementById('income');
@@ -229,18 +232,25 @@
        '<div class="track" aria-hidden="true"><span style="background:#b47c17;width:'+plan.shares/full.shares*100+'%"></span></div><strong>'+money(monthly)+'/mo</strong>'+money(monthly*12)+'/year · '+plan.shares.toLocaleString('en-US',{maximumFractionDigits:2})+' shares'+
        '<small>'+money(plan.pocket)+' paid from your pocket · '+money(plan.interest)+' loan interest</small></div>';
    }
-   output.innerHTML='<div class="total">'+shares.toLocaleString('en-US')+' whole shares × '+money(price)+'<strong>'+money(cost)+'</strong>Estimated monthly payout '+money(income)+'</div>'+
+   output.innerHTML=
+    '<div class="total">Buy enough shares for income right away<strong>'+money(cost)+'</strong>'+shares.toLocaleString('en-US')+' shares × '+money(price)+' pay about '+money(income)+' a month before taxes.</div>'+
+    '<h3>What if you borrow less and wait 10 years?</h3>'+
+    '<p>Borrow <b>'+money(start*price)+'</b> to buy '+start.toLocaleString('en-US')+' shares. The fund pays about '+money(start*payout)+' in the first month. Reinvesting means every payout buys more shares, including fractions of a share.</p>'+
+    '<div class="total">Years 1–10 · You pay the lender<strong>'+money(smaller.minimum)+' a month</strong>All 120 payments come from your own budget. You keep $0 of the fund payouts during this time.<hr>Year 11 · You start taking cash<strong>'+money(smaller.shares*payout)+' a month</strong>Estimated first payout after the last loan payment, if the price and payout per share stay flat.</div>'+
+    '<p>You pay '+money(smaller.pocket)+' in total, including '+money(smaller.interest)+' in interest. The loan is still due if the fund loses value or stops paying.</p>'+
+    '<details><summary>Compare all six ways to fund the purchase</summary>'+
     '<b>Time until debt-free income</b><small>First bar shows payoff time on a 0–10 year scale. Gold compares monthly cash after payoff. Full purchase payment is '+money(direct.minimum)+'/month before extra payments.</small>'+
     route('Buy with cash',{months:0,pocket:cost,interest:0,shares})+
     route('Loan · all payouts to debt',direct)+route('Loan · scheduled payment + $250',fast)+route('Loan · pay 75%, reinvest 25%',split)+
     '<h3>Reinvest every payout for 10 years</h3><p>You pay the entire loan bill from other income for 120 months. Cash to spend from the fund is $0 until you turn off reinvestment. The first cash payout is in month 121.</p>'+
     route('Smaller loan · '+start.toLocaleString('en-US')+' shares · '+money(start*price)+' borrowed · '+money(smaller.minimum)+'/mo',smaller)+
     route('Full loan · '+money(cost)+' borrowed · '+money(full.minimum)+'/mo',full)+
-    '<h3>What if QQQI rises or falls?</h3><p>Both loans keep the same payments. Prices move gradually in equal dollar steps over 10 years. The first three examples hold the payout per share flat. Lower prices buy more shares, but the fund can also cut its payout.</p>'+
+    '</details>'+
+    '<h3>What if QQQI rises or falls?</h3><p>These examples reinvest every payout. Your monthly loan bill stays the same in each scenario. Prices move gradually in equal dollar steps over 10 years. The first three examples hold the payout per share flat. Lower prices buy more shares, but the fund can also cut its payout.</p>'+
     scenario('Price down 25%',-.25,1)+scenario('Flat price',0,1)+scenario('Price up 25%',.25,1)+
     scenario('Price down 25%, payout cut 25% from month one',-.25,.75)+
     '<p>With a full loan, an immediate 25% drop before the first payment would leave you owing '+money(cost*.25)+' more than the shares are worth.</p>'+
-    '<p><b>If payouts drop 25%</b> the initial shares pay '+money(income*.75)+'/month. Even using all of it, you would need '+money(Math.max(0,direct.minimum-income*.75))+' more each month for the scheduled payment.</p>';
+    '<p><b>If payouts drop 25%</b> the full purchase pays '+money(income*.75)+'/month. Even using all of it, you would need '+money(Math.max(0,direct.minimum-income*.75))+' more each month for the scheduled payment.</p>';
  }
  panel.addEventListener('input',draw);
  draw();
