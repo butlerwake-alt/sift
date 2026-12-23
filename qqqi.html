@@ -160,8 +160,8 @@
 </div>
 <small>Illustrative inputs from 2026. Nov 6 close, <a href="https://neosfunds.com/qqqi-lp/">November NEOS distribution</a> and Nov 4 HELOC rate from the study below. Edit any value.</small>
 <div id="projection" aria-live="polite"></div>
-<p>All loans finance the full purchase. Each month the lender receives at least the scheduled 10-year payment. You cover any shortfall. Extra payments reduce principal. Reinvested payouts buy fractional shares that start paying the following month.</p>
-<small>Fixed price, payout and rate throughout. Figures are gross, before taxes and loan fees. After payoff all payouts go to you. Cash distributions measure income received, not investment profit. A falling share price can leave you owing more than the shares are worth. A HELOC puts your home at risk.</small>
+<p>Each loan covers its starting shares. The smaller loan starts with just enough shares to reach the goal under flat assumptions. Each month the lender receives at least the scheduled 10-year payment. You cover any shortfall. Extra payments reduce principal. Reinvested payouts buy fractional shares that start paying the following month.</p>
+<small>Fixed price and payout except where shown. Fixed loan rate throughout. Figures are gross, before taxes and loan fees. After payoff all payouts go to you. Cash distributions measure income received, not investment profit. A falling share price can leave you owing more than the shares are worth. A HELOC puts your home at risk.</small>
 <script>
 (()=>{
  const panel=document.getElementById('income');
@@ -203,18 +203,43 @@
    const direct=project(shares,price,payout,apr/1200,0);
    const split=project(shares,price,payout,apr/1200,.25);
    const fast=project(shares,price,payout,apr/1200,0,250);
+   const full=project(shares,price,payout,apr/1200,1);
+   const start=Math.ceil(goal/(payout*(1+payout/price)**120));
+   const smaller=project(start,price,payout,apr/1200,1);
+   function scenario(label,change,distributionFactor){
+     const distribution=payout*distributionFactor;
+     let units=1;
+     for(let month=1;month<=120;month++){
+       const quote=price*(1+change*month/120);
+       units+=units*distribution/quote;
+     }
+     const finalPrice=price*(1+change);
+     function result(initial){
+       const count=units*initial;
+       return money(count*distribution)+'/mo · '+money(count*finalPrice)+' in shares';
+     }
+     return '<div class="route"><b>'+label+' · ends at '+money(finalPrice)+'</b>'+
+       '<small>Smaller loan</small>'+result(start)+'<small>Full loan</small>'+result(shares)+'</div>';
+   }
    function route(label,plan){
      const monthly=plan.shares*payout;
      const duration=plan.months ? Math.floor(plan.months/12)+' yr '+plan.months%12+' mo' : 'Immediately';
      return '<div class="route"><b>'+label+' · '+duration+'</b>'+
        '<div class="track" aria-hidden="true"><span style="width:'+plan.months/120*100+'%"></span></div>'+
-       '<div class="track" aria-hidden="true"><span style="background:#b47c17;width:'+plan.shares/split.shares*100+'%"></span></div><strong>'+money(monthly)+'/mo</strong>'+money(monthly*12)+'/year · '+plan.shares.toLocaleString('en-US',{maximumFractionDigits:2})+' shares'+
+       '<div class="track" aria-hidden="true"><span style="background:#b47c17;width:'+plan.shares/full.shares*100+'%"></span></div><strong>'+money(monthly)+'/mo</strong>'+money(monthly*12)+'/year · '+plan.shares.toLocaleString('en-US',{maximumFractionDigits:2})+' shares'+
        '<small>'+money(plan.pocket)+' paid from your pocket · '+money(plan.interest)+' loan interest</small></div>';
    }
    output.innerHTML='<div class="total">'+shares.toLocaleString('en-US')+' whole shares × '+money(price)+'<strong>'+money(cost)+'</strong>Estimated monthly payout '+money(income)+'</div>'+
-    '<b>Time until debt-free income</b><small>First bar shows payoff time on a 0–10 year scale. Gold compares monthly cash after payoff. Loan payment starts at '+money(direct.minimum)+'/month before extra payments.</small>'+
+    '<b>Time until debt-free income</b><small>First bar shows payoff time on a 0–10 year scale. Gold compares monthly cash after payoff. Full purchase payment is '+money(direct.minimum)+'/month before extra payments.</small>'+
     route('Buy with cash',{months:0,pocket:cost,interest:0,shares})+
     route('Loan · all payouts to debt',direct)+route('Loan · scheduled payment + $250',fast)+route('Loan · pay 75%, reinvest 25%',split)+
+    '<h3>Reinvest every payout for 10 years</h3><p>You pay the entire loan bill from other income for 120 months. Cash to spend from the fund is $0 until you turn off reinvestment. The first cash payout is in month 121.</p>'+
+    route('Smaller loan · '+start.toLocaleString('en-US')+' shares · '+money(start*price)+' borrowed · '+money(smaller.minimum)+'/mo',smaller)+
+    route('Full loan · '+money(cost)+' borrowed · '+money(full.minimum)+'/mo',full)+
+    '<h3>What if QQQI rises or falls?</h3><p>Both loans keep the same payments. Prices move gradually in equal dollar steps over 10 years. The first three examples hold the payout per share flat. Lower prices buy more shares, but the fund can also cut its payout.</p>'+
+    scenario('Price down 25%',-.25,1)+scenario('Flat price',0,1)+scenario('Price up 25%',.25,1)+
+    scenario('Price down 25%, payout cut 25% from month one',-.25,.75)+
+    '<p>With a full loan, an immediate 25% drop before the first payment would leave you owing '+money(cost*.25)+' more than the shares are worth.</p>'+
     '<p><b>If payouts drop 25%</b> the initial shares pay '+money(income*.75)+'/month. Even using all of it, you would need '+money(Math.max(0,direct.minimum-income*.75))+' more each month for the scheduled payment.</p>';
  }
  panel.addEventListener('input',draw);
