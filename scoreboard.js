@@ -131,7 +131,8 @@
       var fam = familyOf(s);
       var labels = "";
       if (s.viral_claim_check || s.viral_prompt_check) labels += ' <span class="viral-claim">Viral-claim check</span>';
-      if (s.experiment_label) labels += ' <span class="chip chip-new">New experiment</span>';
+      if (s.id === "MSH-V1" || s.badge === "Experimental") labels += ' <span class="chip chip-new">Experimental</span>';
+      else if (s.experiment_label) labels += ' <span class="chip chip-new">New experiment</span>';
       var histDd = s.backtest && s.backtest.max_drawdown != null ? s.backtest.max_drawdown : null;
       var fwdBreach = s.max_drawdown != null && s.max_drawdown < -0.10;
       var histBreach = (histDd != null && histDd < -0.10) || !!(s.backtest && s.backtest.over_10pct_dd);
@@ -168,7 +169,7 @@
         cashBeat: cashBeat,
         sharpe: forwardSharpe(s.equity_curve),
         trades: s.forward_trades,
-        href: "bots.html?id=" + encodeURIComponent(s.id),
+        href: s.id === "MSH-V1" ? "momentum-shield.html" : ("bots.html?id=" + encodeURIComponent(s.id)),
         src: s
       });
     });

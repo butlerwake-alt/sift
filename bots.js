@@ -141,6 +141,7 @@
       "crypto-paper-lab",
       "fm-copy-bots",
       "bots-rows-panel",
+      "momentum-shield-card",
       "more-directory",
       "more-fm-copy",
       "more-crypto-lab"
@@ -319,6 +320,25 @@
     });
   }
   var termBound = false;
+  function renderMomentumShieldCard(board) {
+    var host = document.getElementById("ms-card-body");
+    if (!host) return;
+    var s = ((board && board.strategies) || []).filter(function (x) { return x.id === "MSH-V1"; })[0];
+    if (!s) {
+      host.innerHTML = "<p class=\"tv-note\">Momentum Shield is not in the current paper board.</p>";
+      return;
+    }
+    host.innerHTML =
+      '<p><span class="chip chip-new">Experimental</span> Copy trading disabled.</p>' +
+      '<dl class="bot-facts">' +
+      "<div><dt>Forward return</dt><dd>" + pct(s.return) + "</dd></div>" +
+      "<div><dt>Account balance</dt><dd>" + money(s.equity) + "</dd></div>" +
+      "<div><dt>Market mode</dt><dd>" + esc(s.market_mode || "Not reported") + "</dd></div>" +
+      "<div><dt>Strategy status</dt><dd>" + esc(s.status || "Not reported") + "</dd></div>" +
+      "</dl>" +
+      '<p class="meta"><a href="momentum-shield.html">Open Momentum Shield detail page →</a></p>';
+  }
+
   function renderTerminalRows(board) {
     if (!window.SiftScore || !window.TV || !document.getElementById("bots-rows")) return;
     termRows = SiftScore.collect(typeof SIFT !== "undefined" ? SIFT : null, board, { onUpdate: function (rows) { termRows = rows; paintTerminalRows(); } });
@@ -385,6 +405,10 @@
         });
       return;
     }
+    if (id === "MSH-V1") {
+      location.replace("momentum-shield.html");
+      return;
+    }
     if (id) {
       if (id === "memescan-v2") {
         hideIndexSections(true);
@@ -421,6 +445,7 @@
     mount.className = "";
     openHashSection();
     renderTerminalRows(board);
+    renderMomentumShieldCard(board);
     renderDirectory(document.getElementById("dir-mount") || mount, board);
     renderFmCopyBots();
     if (rawHash && SECTION_HASHES[rawHash]) {
