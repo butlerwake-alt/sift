@@ -134,13 +134,95 @@
 
   <main id="main" class="tv qqqi-page">
     <nav class="tv-seg" aria-label="Learn pages"><a href="qqqi.html" aria-current="page">QQQ vs QQQI</a><a href="prompts.html">Prompt Library</a><a href="methodology.html">Methodology</a><a href="disclaimer.html">Disclaimer</a><a href="desk/">Research Desk</a></nav>
-    <section class="tv-key" id="qqqi-key" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Educational only, not financial advice. SIFT does not recommend leverage.</li><li>QQQ tracks the Nasdaq-100. QQQI holds similar stocks and also sells call options for monthly income. It launched January 29, 2024, so its record is short.</li><li>Yield is not total return: the payout comes with capped upside and a higher expense ratio (0.68% vs 0.18%).</li><li>In the 20-year scenario model, borrowing to buy helped only when the return beat the loan rate.</li></ul></section>
-    <p class="preview"><span>Educational</span><span>Not financial advice</span><span>No leverage recommended</span></p>
-
-    <div class="callout advice">
-      <p><b>Educational only — not financial advice, and SIFT does not recommend leverage.</b> This page condenses a 20-year scenario model of financing 5,000 shares of QQQI. The figures are hypothetical, dated, and can be wrong. Nothing here is a recommendation to buy QQQ, QQQI, or any security, or to borrow money. Read the fund prospectus, and consult a licensed financial advisor and a tax professional before acting.</p>
-    </div>
-
+    <section id="income" aria-labelledby="income-title">
+<style>
+#income{background:white;color:#14253b;border:1px solid #cdd9e3;border-radius:16px;padding:clamp(14px,3vw,28px);margin:16px 0;line-height:1.5;font-variant-numeric:tabular-nums}
+#income h2{font-size:clamp(22px,4vw,32px);line-height:1.18;margin:6px 0;text-transform:none;letter-spacing:-.03em}
+#income .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:12px}
+#income label,#income small{display:block;font-size:13px;color:#42566d}
+#income input{display:block;width:100%;box-sizing:border-box;padding:10px;background:#f6f9fc;color:#14253b;font:inherit;font-size:16px;border:1px solid #bccbd9;border-radius:8px}
+#income .total{background:#10263e;color:white;padding:16px;border-radius:12px;margin:16px 0}
+#income strong{display:block;font-size:23px;color:inherit}
+#income .route{padding:14px 0;border-bottom:1px solid #dbe3ec}
+#income .track{background:#edf2f7;height:12px;border-radius:6px;margin:8px 0;overflow:hidden}
+#income .track span{display:block;height:100%;background:#087969}
+#income .route:last-child span{background:#3761af}
+#income p{font-size:15px;margin:10px 0}
+</style>
+<b>QQQI · Monthly income calculator</b>
+<h2 id="income-title">What would it cost to collect $1,500 a month?</h2>
+<p>QQQI sells options on the Nasdaq-100. Its monthly payouts can fall and may include your own capital coming back. QQQ is the index tracker in the comparison below.</p>
+<div class="fields">
+<label>Goal ($/month)<input type="number" value="1500" min="1" max="1000000" required></label>
+<label>Share price ($)<input type="number" value="49.48" min="0.01" max="10000" step="0.01" required></label>
+<label>Monthly $/share<input type="number" value="0.5838" min="0.0001" max="100" step="0.0001" required></label>
+<label>Loan rate (%/year)<input type="number" value="7.49" min="0" max="40" step="0.01" required></label>
+</div>
+<small>Illustrative inputs from 2026. Nov 6 close, <a href="https://neosfunds.com/qqqi-lp/">November NEOS distribution</a> and Nov 4 HELOC rate from the study below. Edit any value.</small>
+<div id="projection" aria-live="polite"></div>
+<p>All loans finance the full purchase. Each month the lender receives at least the scheduled 10-year payment. You cover any shortfall. Extra payments reduce principal. Reinvested payouts buy fractional shares that start paying the following month.</p>
+<small>Fixed price, payout and rate throughout. Figures are gross, before taxes and loan fees. After payoff all payouts go to you. Cash distributions measure income received, not investment profit. A falling share price can leave you owing more than the shares are worth. A HELOC puts your home at risk.</small>
+<script>
+(()=>{
+ const panel=document.getElementById('income');
+ const inputs=Array.from(panel.querySelectorAll('input'));
+ const output=document.getElementById('projection');
+ const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+ const money=n=>dollars.format(n);
+ function project(shares,price,payout,rate,reinvest,extra=0){
+   let debt=shares*price;
+   const minimum=rate ? debt*rate/(1-(1+rate)**-120) : debt/120;
+   let interest=0, pocket=0, months=0;
+   while(debt>0.000001 && months<120){
+     months++;
+     const charge=debt*rate;
+     interest+=charge;
+     const income=shares*payout;
+     const payment=Math.min(debt+charge,Math.max(minimum+extra,income*(1-reinvest)));
+     pocket+=Math.max(0,payment-income*(1-reinvest));
+     debt=Math.max(0,debt+charge-payment);
+     shares+=income*reinvest/price;
+   }
+   return {months,interest,pocket,shares,minimum};
+ }
+ function draw(){
+   if(inputs.some(input=>!input.checkValidity())){
+     output.textContent='Enter a valid value in each field to see the comparison.';
+     return;
+   }
+   const [goal,price,payout,apr]=inputs.map(input=>input.valueAsNumber);
+   const title=panel.querySelector('h2');
+   title.textContent='What would it cost to collect '+goal.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})+' a month?';
+   if(payout>=price/10){
+     output.textContent='Use a monthly payout below 10% of the share price. Check that you entered dollars per share.';
+     return;
+   }
+   const shares=Math.ceil(Math.round(goal*10000)/Math.round(payout*10000));
+   const cost=shares*price;
+   const income=shares*payout;
+   const direct=project(shares,price,payout,apr/1200,0);
+   const split=project(shares,price,payout,apr/1200,.25);
+   const fast=project(shares,price,payout,apr/1200,0,250);
+   function route(label,plan){
+     const monthly=plan.shares*payout;
+     const duration=plan.months ? Math.floor(plan.months/12)+' yr '+plan.months%12+' mo' : 'Immediately';
+     return '<div class="route"><b>'+label+' · '+duration+'</b>'+
+       '<div class="track" aria-hidden="true"><span style="width:'+plan.months/120*100+'%"></span></div>'+
+       '<div class="track" aria-hidden="true"><span style="background:#b47c17;width:'+plan.shares/split.shares*100+'%"></span></div><strong>'+money(monthly)+'/mo</strong>'+money(monthly*12)+'/year · '+plan.shares.toLocaleString('en-US',{maximumFractionDigits:2})+' shares'+
+       '<small>'+money(plan.pocket)+' paid from your pocket · '+money(plan.interest)+' loan interest</small></div>';
+   }
+   output.innerHTML='<div class="total">'+shares.toLocaleString('en-US')+' whole shares × '+money(price)+'<strong>'+money(cost)+'</strong>Estimated monthly payout '+money(income)+'</div>'+
+    '<b>Time until debt-free income</b><small>First bar shows payoff time on a 0–10 year scale. Gold compares monthly cash after payoff. Loan payment starts at '+money(direct.minimum)+'/month before extra payments.</small>'+
+    route('Buy with cash',{months:0,pocket:cost,interest:0,shares})+
+    route('Loan · all payouts to debt',direct)+route('Loan · scheduled payment + $250',fast)+route('Loan · pay 75%, reinvest 25%',split)+
+    '<p><b>If payouts drop 25%</b> the initial shares pay '+money(income*.75)+'/month. Even using all of it, you would need '+money(Math.max(0,direct.minimum-income*.75))+' more each month for the scheduled payment.</p>';
+ }
+ panel.addEventListener('input',draw);
+ draw();
+})();
+</script>
+</section>
+<h2>Separate study · 5,000 shares over 20 years</h2>
     <dl class="hero-facts qqqi-facts">
       <div><dt>QQQI price / NAV</dt><dd>$49.48 / $49.50<small> Close, November 6, 2026</small></dd></div>
       <div><dt>Distribution rate</dt><dd>14.1–15.4%<small> Sponsor on NAV vs. on that price</small></dd></div>
