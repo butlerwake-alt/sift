@@ -2,7 +2,7 @@
 window.DESK_VIEW = {
 "builtFrom": "data.js, data/markets.json, and the paper-test ledgers the site build already reads",
 "asOf": "December 25, 2026",
-"builtAt": "2026-12-25 10:36 EST",
+"builtAt": "2026-12-25 17:32 EST",
 "lastUpdatedET": "Dec 25, 2026, 10:34 AM ET",
 "ddLimit": 10,
 "capital": 10000,
