@@ -557,6 +557,7 @@
     { href: "memescan.html", label: "Meme Coins", page: "memescan.html" },
     { href: "news.html", label: "XRP News", page: "news.html" },
     { href: "small-cap-alerts.html", label: "Small-Cap Alerts", page: "small-cap-alerts.html" },
+    { href: "buy-signals.html", label: "Buy Signals", page: "buy-signals.html", also: ["buy-signal.html"] },
     { href: "follow_money.html", label: "Follow the Money", page: "follow_money.html" },
     { href: "updates.html", label: "Updates", page: "updates.html" },
     { href: "leverage.html", label: "Leverage Lab", page: "leverage.html" },
@@ -608,6 +609,7 @@
       '<a href="memescan.html">Meme Coins</a>' +
       '<a href="news.html">XRP News</a>' +
       '<a href="small-cap-alerts.html">Small-Cap Alerts</a>' +
+      '<a href="buy-signals.html">Buy Signals</a>' +
       '<a href="scoreboard.html">Scoreboard</a>' +
       '<a href="index.html#leaderboard">Strategies</a>' +
       '<a href="research.html">Backtests</a>' +
