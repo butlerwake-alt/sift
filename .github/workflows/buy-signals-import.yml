@@ -1,0 +1,65 @@
+name: buy-signals-import
+
+# Authenticated import for ChatGPT Early AI Stock Alerts or a manual review payload.
+# repository_dispatch and workflow_dispatch both require a token with write access.
+# Imported alerts are validated and queued. A permanent buy signal is recorded only
+# after the SIFT scanner rescoring and buy gates pass.
+on:
+  repository_dispatch:
+    types: [buy_signal_import]
+  workflow_dispatch:
+    inputs:
+      payload_json:
+        description: "Buy Signals import JSON"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buy-signals-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Write payload
+        env:
+          EVENT_PATH: ${{ github.event_path }}
+          DISPATCH_JSON: ${{ github.event.client_payload.payload }}
+          MANUAL_JSON: ${{ github.event.inputs.payload_json }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          raw = os.environ.get("MANUAL_JSON") or ""
+          if not raw:
+              event = json.loads(Path(os.environ["EVENT_PATH"]).read_text())
+              payload = (event.get("client_payload") or {}).get("payload")
+              raw = json.dumps(payload) if not isinstance(payload, str) else payload
+          Path("/tmp/buy_signal_payload.json").write_text(raw)
+          PY
+      - name: Validate and queue import
+        run: python -m tools.buy_signals.import_cli --payload /tmp/buy_signal_payload.json
+      - name: Rescore with the SIFT scanner
+        run: python -m tools.buy_signals.update --skip-backtest
+      - name: Publish validated research files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/buy_signals
+          if git diff --cached --quiet; then
+            echo "No Buy Signals changes."
+            exit 0
+          fi
+          git commit -m "Buy Signals: imported alert reviewed"
+          git pull --rebase origin main
+          git push origin main

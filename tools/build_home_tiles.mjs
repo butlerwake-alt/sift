@@ -90,6 +90,8 @@ tile("news.html", "XRP News", () => { const n = json("data/xrp_news.json"); cons
   return t ? { v: "XRP " + Number(t.px).toFixed(2), s: items + " recent stories · price", sp: spark(t.spark) } : { v: items + " stories", s: "XRP research news" }; });
 tile("small-cap-alerts.html", "Small-Cap Alerts", () => { const f = json("data/small_cap_alerts/feed.json") || {};
   return { v: (f.alert_count ?? ((f.alerts || []).length)) + " alerts", s: f.last_alert_published_at ? "Last alert " + fmtDay(f.last_alert_published_at) : "No alerts published yet" }; });
+tile("buy-signals.html", "Buy Signals", () => { const s = json("data/buy_signals/summary.json") || {};
+  return { v: (s.signal_count ?? 0) + " signals", s: s.latest_signal ? "Latest " + s.latest_signal.ticker : "No qualifying signals yet" }; });
 tile("follow_money.html", "Follow the Money", () => { const st = (json("data/trade_stories.json") || {}).stories || [];
   const latest = [...st].sort((a, b) => String(b.public_date).localeCompare(String(a.public_date)))[0];
   return { v: st.length + " stories", s: latest ? "Latest: " + latest.ticker + " · " + fmtDay(latest.public_date) : "Public filings" }; });
