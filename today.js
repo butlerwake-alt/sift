@@ -60,36 +60,84 @@
       li('<a href="bear-lab.html" style="text-decoration:underline">Bear Lab →</a> current conditions and the selected paper strategy.');
   }
 
-  // Bear Lab quotes returns in percentage points. Keep each account on its own clock.
+  // Bear Lab stores percentage points. Historical matches never change the forward positions.
   function paintMarkets(data) {
-    var cards = ["SPY", "BTC"].map(function (symbol) {
-      var m = data && data[symbol];
-      var f = m && m.Selector && m.Selector.Forward;
-      var title = symbol === "SPY" ? "US stocks · SPY" : "Bitcoin · BTC";
-      var stamp = m && Date.parse(m.asof + "T00:00:00Z");
-      var age = Math.floor(Date.now() / 86400000) - stamp / 86400000;
-      if (!m || !Number.isFinite(age) || age < 0 || ![m.close,m.sma20,m.sma200].every(x => Number.isFinite(x) && x > 0)) {
-        return '<div><b>' + title + '</b><br>Market data unavailable</div>';
+    const box = document.createElement("section");
+    box.id = "market-match";
+    box.setAttribute("aria-labelledby","match-title");
+    const conditions = ["Uptrend","Downtrend","Failed rally","Mixed"];
+    const pct = v => Number.isFinite(v) ? TV.pct(v/100) : "—";
+    const date = iso => new Date(iso+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+    box.innerHTML = `<style>
+      #market-match{scroll-margin-top:90px;background:#fff;border:1px solid #d7e1ea;border-radius:16px;margin:14px 0;padding:clamp(12px,2vw,22px);color:#182f47;font:500 14px/1.45 var(--sans)}
+      #market-match h2{font:800 1.4rem/1.2 var(--sans);margin:0;letter-spacing:-.035em;text-transform:none;color:#14283e}
+      #market-match .match-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+      #market-match select{background:white;border:1px solid #bccbd9;border-radius:8px;color:#183654;padding:8px;font:600 16px var(--sans);max-width:100%}
+      #market-match .match-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:10px;margin:12px 0}
+      #market-match .match-card{padding:12px;border-radius:10px;background:#f3f7fb;font-variant-numeric:tabular-nums}
+      #market-match .match-result{font-size:1.06rem;margin:6px 0 3px;color:#125b59;font-weight:750}
+      #market-match small{display:block;font-size:.79rem;color:#425972}
+      #market-match summary,#market-match a{cursor:pointer;color:#174e89;font-weight:700}
+      #market-match details{margin-top:8px;border-top:1px solid #d7e1ea;padding-top:8px}
+      #market-match .test{margin:8px 0}
+      #market-match .delay{color:#884700}
+    </style>
+    <div class="match-head"><h2 id="match-title">Market Match</h2>
+    <select aria-label="Explore market conditions"><option value="">Latest readings</option>${conditions.map(c=>'<option>'+c+'</option>').join("")}</select></div>
+    <div class="match-grid" aria-live="polite"></div>
+    <small class="match-note"></small>
+    <small>Bear Lab · <a href="bear-lab.html">See paper accounts and rules →</a></small>`;
+    const select = box.querySelector("select");
+    function card(symbol) {
+      const m = data && data[symbol];
+      const title = symbol === "SPY" ? "US stocks · SPY" : "Bitcoin · BTC";
+      const state = select.value || m?.condition;
+      const match = conditions.includes(state) && m?.selection?.[state];
+      const stamp = Date.parse(m?.asof+"T00:00:00Z");
+      const age = Math.floor(Date.now()/86400000)-stamp/86400000;
+      const valid = Number.isFinite(age) && age>=0 && [m?.close,m?.sma20,m?.sma200].every(v=>Number.isFinite(v)&&v>0);
+      const tests = ["Chameleon","Bull Trap"].map(name=>[name,match?.tests?.[name]]);
+      if ((!select.value && !valid) || !match || !["Cash","Chameleon","Bull Trap"].includes(match.winner) ||
+          tests.some(([,t])=>!t || !Number.isInteger(t.entries) || !Number.isFinite(t.net) || !Number.isFinite(t.dd))) {
+        return '<div class="match-card"><b>'+title+'</b><br>Match data unavailable</div>';
       }
-      var date = new Date(stamp).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
-      var lag = age > (symbol === "SPY" ? 4 : 1);
-      function vs(avg) { return m.close > avg ? "above" : m.close < avg ? "below" : "at"; }
-      var trend = vs(m.sma20) === vs(m.sma200) ? vs(m.sma20) + " the 20- and 200-day averages" :
-        vs(m.sma20) + " the 20-day average, " + vs(m.sma200) + " the 200-day";
-      var account = "Paper results pending";
-      if (f && f.end === m.asof && Number.isFinite(f.net) && Number.isFinite(f.hold)) {
-        account = '<b>' + (f.halted ? "Halted" : TV.esc(f.exposure || "Paper account")) + '</b> · ' +
-          TV.pct(f.net / 100) + ' vs ' + TV.pct(f.hold / 100) + ' benchmark';
-      }
-      return '<div style="padding:.65rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--panel)">' +
-        '<small>' + title + ' · ' + (lag ? '<strong>Delayed · </strong>' : '') + date + '</small><br>' +
-        '<b>' + TV.esc(m.condition || "Trend") + '</b> · Close ' + trend + '<br>' + account + '</div>';
-    });
-    var box = document.createElement("section");
-    box.className = "tv-key";
-    box.innerHTML = '<h2>Bear Lab · Market conditions</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.5rem;font-size:.86rem;line-height:1.5">' +
-      cards.join("") + '</div><div style="margin-top:.4rem;font-size:.8rem">Paper returns since inception · Benchmarks started with 10% in each respective asset and 90% cash. <a href="bear-lab.html">See rules and balances →</a></div>';
+      const delayed = age > (symbol==="SPY"?4:1);
+      const f = m.Selector?.Forward;
+      const period = tests[0][1];
+      const inactive = tests.every(([,t])=>t.entries===0);
+      const chosen = match.tests[match.winner];
+      const vs = avg => m.close>avg?"above":m.close<avg?"below":"at";
+      const caption = select.value ? "Historical scenario" :
+        (delayed?'<b class="delay">Delayed · </b>':'')+date(m.asof);
+      const result = chosen ? match.winner+" · "+pct(chosen.net)+" historical return" :
+        inactive ? "Cash · No historical entries" : "Cash · No historical match";
+      const live = !select.value && f && f.end===m.asof ?
+        `<small>Paper account · ${f.halted?"Halted":TV.esc(f.exposure)} · ${pct(f.net)} vs ${pct(f.hold)} benchmark</small>` : "";
+      const stats = tests.map(([name,t])=>{
+        const reason = !t.entries ? "No entries" : t.halted ? "10% halt triggered" :
+          m[name]?.Early?.halted ? "10% halt in the broader test" : t.entries<10 ? "Fewer than 10 entries" :
+          t.net<=0 ? "No positive return" : name===match.winner ? "Qualified" : "Lower return";
+        return `<div class="test"><b>${name}</b> · ${reason}<small>${t.entries} entries · ${pct(t.net)} total · ${pct(t.dd)} max drawdown</small></div>`;
+      }).join("");
+      return `<div class="match-card"><div class="match-head"><b>${title}</b><small>${caption}</small></div>
+        <div class="match-result">${state} · ${result}</div>
+        ${select.value?"":`<small>Close ${vs(m.sma20)} the 20-day average and ${vs(m.sma200)} the 200-day.</small>`}
+        ${live}
+        <details><summary>Compare historical tests</summary>
+        <small>${date(period.start)} – ${date(period.end)} · Only trades triggered in this condition count.</small>
+        ${stats}
+        <small>Chameleon follows trends. Bull Trap tests failed rallies. A match requires 10+ entries, positive net return and no 10% halt in either the condition test or the broader test. These periods were used to select the rules.</small></details></div>`;
+    }
+    function render() {
+      box.querySelector(".match-grid").innerHTML = ["SPY","BTC"].map(card).join("");
+      box.querySelector(".match-note").textContent = select.value ?
+        "Historical scenario only. Paper positions stay unchanged." :
+        "Paper returns are since inception. Each benchmark started with 10% in the asset and 90% cash.";
+    }
+    select.onchange = render;
+    render();
     byId("tv-key").before(box);
+    if (location.hash==="#market-match") box.scrollIntoView();
   }
 
   // Only compare paired forward marks. Never substitute a historical test or fill gaps.
