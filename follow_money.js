@@ -490,7 +490,7 @@
   }
 
   function listText(section, cards, title) {
-    var lines = [title || ("SIFT Follow the Money: " + section.title), NFA, "Disclosure lag: " + section.lag, ""];
+    var lines = [title || ("SIFT Paper Trail: " + section.title), NFA, "Disclosure lag: " + section.lag, ""];
     linesFor(cards || section.cards || []).forEach(function (line) { lines.push(line); });
     lines.push("");
     lines.push("Source: " + section.source_url);
@@ -565,7 +565,7 @@
     var trader = findTrader(doc, traderId);
     clear(mount);
     var back = el("p");
-    var backLink = el("a", "back", "← Back to Follow the Money");
+    var backLink = el("a", "back", "← Back to Paper Trail");
     backLink.href = "#trade-stories";
     backLink.addEventListener("click", function () {
       history.replaceState(null, "", location.pathname + location.search);
@@ -640,6 +640,250 @@
 
   var currentDoc = null;
   var currentStories = null;
+  var freshFilter = "all";
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function shortDay(value) {
+    var s = String(value || "");
+    if (s.indexOf(" to ") >= 0) {
+      return s.split(" to ").map(function (part) { return shortDay(part); }).join(" to ");
+    }
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (!m) return s || "—";
+    return MONTHS[+m[2] - 1] + " " + (+m[3]) + ", " + m[1];
+  }
+
+  function datesConsistent(card) {
+    var trade = parseDay(card.trade_date);
+    var pub = parseDay(card.public_date);
+    if (trade == null || pub == null) return false;
+    if (trade > pub) return false;
+    var tradeYear = new Date(trade).getUTCFullYear();
+    var pubYear = new Date(pub).getUTCFullYear();
+    return tradeYear >= pubYear - 1;
+  }
+
+  function parseDay(value) {
+    var s = String(value || "").trim();
+    if (!s || s === "—") return null;
+    if (s.indexOf(" to ") >= 0) s = s.split(" to ").pop().trim();
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (!m) return null;
+    return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  }
+
+  function cardTicker(card) {
+    var perf = card.performance || {};
+    return String(perf.ticker || (card.tickers && card.tickers[0]) || card.what || "").toUpperCase();
+  }
+
+  function insiderKey(card) {
+    return String(card.who || card.entity || "").trim().toLowerCase().replace(/\s+/g, " ");
+  }
+
+  function leaderboardIndex(doc) {
+    var board = (doc.performance && doc.performance.leaderboard) || {};
+    var map = {};
+    (board.traders || []).forEach(function (row) {
+      if (row && row.id) map[row.id] = row;
+    });
+    return map;
+  }
+
+  function slugOf(sectionId, card) {
+    var who = card.who || card.entity || "";
+    var key = (sectionId === "congress" || sectionId === "insiders") ? who : (card.entity || who);
+    return (sectionId + "-" + String(key || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).slice(0, 80);
+  }
+
+  function clusterCounts(doc) {
+    var buys = [];
+    (doc.sections || []).forEach(function (section) {
+      if (section.id !== "insiders") return;
+      (section.cards || []).forEach(function (card) {
+        var perf = card.performance || {};
+        var kind = perf.action_kind || "";
+        if (kind !== "buy") return;
+        var day = parseDay(card.trade_date);
+        var ticker = cardTicker(card);
+        var who = insiderKey(card);
+        if (day == null || !ticker || !who) return;
+        buys.push({ card: card, ticker: ticker, day: day, who: who });
+      });
+    });
+    var counts = {};
+    buys.forEach(function (row) {
+      var peers = {};
+      buys.forEach(function (other) {
+        if (other.ticker !== row.ticker) return;
+        if (Math.abs(other.day - row.day) / 86400000 <= 7) peers[other.who] = true;
+      });
+      counts[row.card.id] = Object.keys(peers).length;
+    });
+    return counts;
+  }
+
+  function freshBuyRows(doc) {
+    var lb = leaderboardIndex(doc);
+    var clusters = clusterCounts(doc);
+    var rows = [];
+    (doc.sections || []).forEach(function (section) {
+      (section.cards || []).forEach(function (card) {
+        var perf = card.performance || {};
+        var kind = perf.action_kind || "";
+        var days = perf.days_since_disclosure;
+        var lag = perf.disclosure_lag_days;
+        var consistent = datesConsistent(card);
+        var isFresh = typeof card.is_fresh_buy === "boolean"
+          ? card.is_fresh_buy
+          : (kind === "buy" && consistent && days != null && days <= 5);
+        if (!isFresh || !consistent) return;
+        var stats = card.leaderboard_stats || lb[slugOf(section.id, card)] || null;
+        var clusterCount = card.cluster_count != null ? card.cluster_count : (clusters[card.id] || 0);
+        var isCluster = typeof card.is_cluster_buy === "boolean" ? card.is_cluster_buy : clusterCount >= 2;
+        var isFast = typeof card.is_fast_filer === "boolean"
+          ? card.is_fast_filer
+          : (consistent && lag != null && lag <= 7);
+        rows.push({
+          section: section,
+          card: card,
+          stats: stats,
+          clusterCount: clusterCount,
+          isCluster: isCluster,
+          isFast: isFast
+        });
+      });
+    });
+    rows.sort(function (a, b) {
+      var as = a.stats || {};
+      var bs = b.stats || {};
+      var ae = as.eligible && as.avg_return != null ? 1 : 0;
+      var be = bs.eligible && bs.avg_return != null ? 1 : 0;
+      if (ae !== be) return be - ae;
+      var aa = as.avg_return, ba = bs.avg_return;
+      if (aa == null && ba != null) return 1;
+      if (ba == null && aa != null) return -1;
+      if (aa != null && ba != null && aa !== ba) return ba - aa;
+      var aw = as.win_rate, bw = bs.win_rate;
+      if (aw != null && bw != null && aw !== bw) return bw - aw;
+      var ad = (a.card.performance || {}).days_since_disclosure;
+      var bd = (b.card.performance || {}).days_since_disclosure;
+      if (ad == null && bd != null) return 1;
+      if (bd == null && ad != null) return -1;
+      if (ad != null && bd != null && ad !== bd) return ad - bd;
+      var al = (a.card.performance || {}).disclosure_lag_days;
+      var bl = (b.card.performance || {}).disclosure_lag_days;
+      if (al != null && bl != null && al !== bl) return al - bl;
+      return String(a.card.id).localeCompare(String(b.card.id));
+    });
+    var collapsed = [];
+    var seen = {};
+    rows.forEach(function (row) {
+      var card = row.card;
+      var perf = card.performance || {};
+      var key = [
+        row.section.id, card.who || card.entity, cardTicker(card), card.trade_date, card.public_date,
+        card.detail || "", card.source_url || "", perf.return_from_trade, perf.return_from_disclosure
+      ].join("|");
+      if (seen[key] != null) {
+        collapsed[seen[key]].dupCount += 1;
+        return;
+      }
+      row.dupCount = 1;
+      seen[key] = collapsed.length;
+      collapsed.push(row);
+    });
+    return collapsed;
+  }
+
+  function shortDetail(text) {
+    return String(text || "").replace(/\s*This filing lists \d+ trades; the newest \d+ are shown\.?\s*$/i, "").trim();
+  }
+
+  function freshBuyCard(row) {
+    var card = row.card;
+    var perf = card.performance || {};
+    var ticker = cardTicker(card);
+    var article = el("article", "fm-fresh-card");
+    article.id = "fresh-" + card.id;
+    var title = el("h3", "", (card.who || card.entity || "Filer") + " · $" + ticker);
+    article.append(title);
+    article.append(el("p", "fm-fresh-who", (row.section.title || row.section.id) + (card.action ? " · " + card.action : "")));
+    var detail = shortDetail(card.detail);
+    if (detail) article.append(el("p", "fm-fresh-who", detail));
+    if (row.dupCount > 1) article.append(el("p", "fm-fresh-who", row.dupCount + " identical filings"));
+    var days = perf.days_since_disclosure;
+    article.append(el("p", "fm-fresh-dates",
+      "Bought " + shortDay(card.trade_date) + " · Disclosed " + shortDay(card.public_date) +
+      (days != null ? " (" + days + "d ago)" : "")));
+    var lagRow = el("p", "fm-fresh-lag");
+    if (perf.disclosure_lag_days != null) lagRow.append(document.createTextNode(perf.disclosure_lag_days + "d lag"));
+    var badges = el("span", "fm-fresh-badges");
+    if (row.isFast) badges.append(el("span", "chip chip-fast", "Fast Filer"));
+    if (row.isCluster) badges.append(el("span", "chip chip-cluster", "Cluster Buy (" + row.clusterCount + "x)"));
+    lagRow.append(badges);
+    article.append(lagRow);
+    var moves = el("dl", "fm-fresh-moves");
+    var tradeMove = el("div");
+    tradeMove.append(el("dt", "", "Move since trade"));
+    tradeMove.append(el("dd", "tone-" + tone(perf.return_from_trade), pct(perf.return_from_trade)));
+    var discMove = el("div");
+    discMove.append(el("dt", "", "Move since disclosure"));
+    discMove.append(el("dd", "tone-" + tone(perf.return_from_disclosure), pct(perf.return_from_disclosure)));
+    moves.append(tradeMove);
+    moves.append(discMove);
+    article.append(moves);
+    if (row.stats && row.stats.avg_return != null) {
+      article.append(el("p", "fm-fresh-track",
+        "Filer track record: avg " + pct(row.stats.avg_return) +
+        " · win rate " + winRatePct(row.stats.win_rate) +
+        " · " + (row.stats.trade_count != null ? row.stats.trade_count : row.stats.n_scored) + " trades"));
+    }
+    if (card.source_url) {
+      var filing = el("a", "text-btn", "Official filing");
+      filing.href = card.source_url;
+      filing.target = "_blank";
+      filing.rel = "noopener noreferrer";
+      article.append(filing);
+    }
+    article.append(el("p", "story-disclaimer", "Research only, not financial advice. Disclosures are delayed; SIFT places no orders."));
+    return article;
+  }
+
+  function renderFreshBuys(doc) {
+    var host = document.getElementById("fm-fresh-buys");
+    var grid = document.getElementById("fm-fresh-buys-grid");
+    if (!host || !grid) return;
+    host.hidden = false;
+    host.querySelectorAll(".fm-fresh-filter").forEach(function (btn) {
+      var on = btn.getAttribute("data-fresh-filter") === freshFilter;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    clear(grid);
+    var rows = freshBuyRows(doc).filter(function (row) {
+      if (freshFilter === "fast") return row.isFast;
+      if (freshFilter === "cluster") return row.isCluster;
+      return true;
+    });
+    if (!rows.length) {
+      grid.append(el("p", "meta", freshFilter === "all"
+        ? "No buys were disclosed in the last 5 days."
+        : "No freshly disclosed buys match this filter."));
+      return;
+    }
+    var limit = 8;
+    rows.slice(0, limit).forEach(function (row) { grid.append(freshBuyCard(row)); });
+    if (rows.length > limit) {
+      var more = el("button", "tv-showall", "Show all " + rows.length + " freshly disclosed buys");
+      more.type = "button";
+      more.addEventListener("click", function () {
+        rows.slice(limit).forEach(function (row) { grid.append(freshBuyCard(row)); });
+        more.remove();
+      });
+      grid.append(more);
+    }
+  }
 
   function renderKey(doc, storiesDoc) {
     var host = document.getElementById("fm-key");
@@ -665,11 +909,14 @@
     currentDoc = doc;
     currentStories = storiesDoc;
     var traderId = traderIdFromHash();
+    var buysHost = document.getElementById("fm-fresh-buys");
     if (traderId) {
+      if (buysHost) buysHost.hidden = true;
       renderTrader(root, doc, traderId);
       if (window.siftChrome) window.siftChrome.refresh();
       return;
     }
+    renderFreshBuys(doc);
     clear(root);
     var rows = loadFollow();
 
@@ -684,6 +931,9 @@
 
     var jump = el("nav", "fm-jump");
     jump.setAttribute("aria-label", "Streams");
+    var freshLink = el("a", "", "Freshly Disclosed Buys");
+    freshLink.href = "#fm-fresh-buys";
+    jump.append(freshLink);
     var storyLink = el("a", "", "Story cards");
     storyLink.href = "#trade-stories";
     jump.append(storyLink);
@@ -871,6 +1121,15 @@
         openCardFromHash();
       }
     });
+    var freshHost = document.getElementById("fm-fresh-buys");
+    if (freshHost) {
+      freshHost.addEventListener("click", function (event) {
+        var btn = event.target.closest(".fm-fresh-filter");
+        if (!btn || !currentDoc) return;
+        freshFilter = btn.getAttribute("data-fresh-filter") || "all";
+        renderFreshBuys(currentDoc);
+      });
+    }
 
     Promise.all([
       fetch(qsVersion(DATA_URL), { cache: "no-store" }).then(function (res) {
@@ -888,6 +1147,11 @@
     }).catch(function () {
       clear(root);
       root.append(el("p", "fm-error", "The feed could not be loaded. Try again in a minute."));
+      var grid = document.getElementById("fm-fresh-buys-grid");
+      if (grid) {
+        clear(grid);
+        grid.append(el("p", "fm-error", "Freshly disclosed buys could not be loaded."));
+      }
     });
   }
 

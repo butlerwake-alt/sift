@@ -1,4 +1,4 @@
-/* Shared renderers for trade-story cards, hero tiles and Follow the Money copy-bot cards.
+/* Shared renderers for trade-story cards, hero tiles and Paper Trail copy-bot cards.
    Every figure comes from data/trade_stories.json or data/follow_money_bots.json. Paper only. */
 (function () {
   "use strict";
@@ -309,7 +309,7 @@
       (opts.isNew ? '<span class="chip chip-new-story">New</span>' : "") + "</a>";
   }
 
-  /* ---------- Follow the Money copy bots ---------- */
+  /* ---------- Paper Trail copy bots ---------- */
   function holdingsOf(bot) {
     var d = bot.latest_decision || {};
     var positions = d.positions || {};

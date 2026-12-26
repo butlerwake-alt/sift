@@ -71,7 +71,7 @@ def test_nav_chrome_primary_and_more():
     assert "Paper Bots" in chrome
     assert "Scoreboard" in chrome
     assert "Meme Coins" in chrome
-    assert "Follow the Money" in chrome
+    assert "Paper Trail" in chrome
     assert "methodology.html" in chrome
     assert "disclaimer.html" in chrome
     assert "normalizeTabbar" in chrome

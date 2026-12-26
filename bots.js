@@ -202,7 +202,7 @@
           if (fresh) fresh.innerHTML = window.SiftFresh.badge(doc.as_of);
         }
         if (!bots.length) {
-          mount.innerHTML = "<p class=\"meta\">No Follow the Money copy bots published yet.</p>";
+          mount.innerHTML = "<p class=\"meta\">No Paper Trail copy bots published yet.</p>";
           return;
         }
         if (window.SiftCards) {
@@ -214,7 +214,7 @@
         mount.innerHTML = bots.map(botCard).join("");
       })
       .catch(function () {
-        mount.innerHTML = "<p class=\"meta\">Follow the Money copy bots could not be loaded.</p>";
+        mount.innerHTML = "<p class=\"meta\">Paper Trail copy bots could not be loaded.</p>";
       });
   }
 
@@ -315,7 +315,7 @@
       key.innerHTML = "<h2>Key takeaways</h2><ul>" +
         "<li><b>" + ranked.length + " forward paper strategies</b>: " + elig + " within the drawdown limit, " + (ranked.length - elig) + " with a recorded breach. " + early + " of " + ranked.length + " are under 90 days old, so none is proven.</li>" +
         "<li>New experiments: <b>" + inv + "</b> invested, <b>" + cash + "</b> in cash. Highest return so far: <b>" + E(byR[0].cleanName) + "</b> " + TV.pct(byR[0].ret) + "; lowest: <b>" + E(byR[byR.length - 1].cleanName) + "</b> " + TV.pct(byR[byR.length - 1].ret) + ".</li>" +
-        (nCopy ? "<li>" + nCopy + " Follow the Money copy bots and the BTC/ETH paper lab are in the sections below the list.</li>" : "") +
+        (nCopy ? "<li>" + nCopy + " Paper Trail copy bots and the BTC/ETH paper lab are in the sections below the list.</li>" : "") +
         "</ul>";
     });
   }
@@ -395,13 +395,13 @@
           else {
             hideIndexSections(true);
             mount.className = "bot-detail-mount";
-            mount.innerHTML = "<p>Unknown Follow the Money copy bot id.</p>";
+            mount.innerHTML = "<p>Unknown Paper Trail copy bot id.</p>";
           }
         })
         .catch(function () {
           hideIndexSections(true);
           mount.className = "bot-detail-mount";
-          mount.innerHTML = "<p>Could not load Follow the Money copy bots.</p>";
+          mount.innerHTML = "<p>Could not load Paper Trail copy bots.</p>";
         });
       return;
     }

@@ -1098,7 +1098,7 @@
     if (s.note) notes += '<p class="meta">' + esc(s.note) + "</p>";
     if (s.data_failure) notes += '<p class="meta lab-warn">Data note recorded by the updater: ' + esc(s.data_failure) + "</p>";
     var isCopy = /^FM-COPY-/.test(String(s.id));
-    if (isCopy) notes += '<p class="meta">This bot paper-copies public disclosures. <a href="follow_money.html">Open Follow the Money →</a></p>';
+    if (isCopy) notes += '<p class="meta">This bot paper-copies public disclosures. <a href="follow_money.html">Open Paper Trail →</a></p>';
     var lab = null;
     if (global.SiftLab) {
       try { lab = global.SiftLab.normalizeNeo(s, { source: isCopy ? "copy" : "new" }); } catch (err) { lab = null; }

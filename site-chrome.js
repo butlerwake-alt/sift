@@ -557,7 +557,7 @@
     { href: "memescan.html", label: "Meme Coins", page: "memescan.html" },
     { href: "news.html", label: "XRP News", page: "news.html" },
     { href: "small-cap-alerts.html", label: "Small-Cap Alerts", page: "small-cap-alerts.html" },
-    { href: "follow_money.html", label: "Follow the Money", page: "follow_money.html" },
+    { href: "follow_money.html", label: "Paper Trail", page: "follow_money.html" },
     { href: "updates.html", label: "Updates", page: "updates.html" },
     { href: "leverage.html", label: "Leverage Lab", page: "leverage.html" },
     { href: "videos.html", label: "Videos", page: "videos.html", videos: true },
@@ -602,7 +602,7 @@
     if (!foot || foot.dataset.siftFoot === "1") return;
     foot.innerHTML =
       '<a href="index.html">Home</a>' +
-      '<a href="follow_money.html">Follow the Money</a>' +
+      '<a href="follow_money.html">Paper Trail</a>' +
       '<a href="bots.html">Paper Bots</a>' +
       '<a href="prompts.html">Prompt Library</a>' +
       '<a href="memescan.html">Meme Coins</a>' +

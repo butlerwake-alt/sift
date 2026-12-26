@@ -310,7 +310,7 @@ const stocks = L.homeSelection(list, 'stocks', 6), crypto = L.homeSelection(list
 if (!stocks.some((s) => s.source === 'copy')) fail('copy bots in stocks');
 if (stocks.some((s) => s.family !== 'stocks') || crypto.some((s) => s.family !== 'crypto')) fail('family filter');
 if (all.some((s) => s.viral || s.notStarted || s.source === 'copy') ) fail('all view excludes viral checks, unstarted and copy');
-// Experiments stay labeled; copy bots keep their Follow the Money link.
+// Experiments stay labeled; copy bots keep their Paper Trail link.
 if (!by('neo-S-NEW-1').experiment) fail('New experiment label');
 const copyHtml = UI.cardHtml(by('copy-FM-COPY-1'));
 if (!/follow_money\.html/.test(copyHtml) || !/bots\.html\?id=FM-COPY-1/.test(copyHtml)) fail('copy bot links');

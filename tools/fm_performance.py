@@ -665,6 +665,91 @@ def build_leaderboard(doc: dict) -> dict:
     }
 
 
+FRESH_BUY_MAX_DAYS = 5
+FAST_FILER_MAX_LAG = 7
+CLUSTER_WINDOW_DAYS = 7
+
+
+def card_ticker(card: dict) -> str:
+    perf = card.get("performance") or {}
+    ticker = (perf.get("ticker") or "").strip().upper()
+    if is_equity_ticker(ticker):
+        return ticker
+    for t in card.get("tickers") or []:
+        if is_equity_ticker(t):
+            return str(t).strip().upper()
+    what = str(card.get("what") or "").strip().upper()
+    return what if is_equity_ticker(what) else ""
+
+
+def insider_key(card: dict) -> str:
+    return re.sub(r"\s+", " ", (card.get("who") or card.get("entity") or "").strip().lower())
+
+
+def dates_consistent(card: dict) -> bool:
+    trade_d = parse_date(card.get("trade_date"))
+    public_d = parse_date(card.get("public_date"))
+    if not trade_d or not public_d:
+        return False
+    if trade_d > public_d:
+        return False
+    if trade_d.year < public_d.year - 1:
+        return False
+    return True
+
+
+def annotate_buy_signals(doc: dict, leaderboard: dict | None = None) -> dict:
+    """Stamp freshness, fast-filer, cluster, and leaderboard stats onto open-market buy cards."""
+    board = leaderboard if leaderboard is not None else ((doc.get("performance") or {}).get("leaderboard") or {})
+    by_id = {row.get("id"): row for row in (board.get("traders") or []) if row.get("id")}
+    insider_buys: list[tuple[dict, str, dt.date, str]] = []
+
+    for section in doc.get("sections", []):
+        sid = section.get("id") or ""
+        for card in section.get("cards") or []:
+            perf = card.get("performance") or {}
+            kind = perf.get("action_kind") or action_kind(card.get("action", ""))
+            days = perf.get("days_since_disclosure")
+            lag = perf.get("disclosure_lag_days")
+            is_buy = kind == "buy"
+            consistent = dates_consistent(card)
+            card["is_fresh_buy"] = bool(is_buy and consistent and days is not None and days <= FRESH_BUY_MAX_DAYS)
+            card["is_fast_filer"] = bool(is_buy and consistent and lag is not None and lag <= FAST_FILER_MAX_LAG)
+            card["is_cluster_buy"] = False
+            card["cluster_count"] = 0
+            card.pop("leaderboard_stats", None)
+            if not is_buy:
+                continue
+            who = card.get("who") or card.get("entity") or "Unknown"
+            person_key = who if sid in ("congress", "insiders") else (card.get("entity") or who)
+            row = by_id.get(trader_slug(person_key, sid))
+            if row:
+                card["leaderboard_stats"] = {
+                    "avg_return": row.get("avg_return"),
+                    "win_rate": row.get("win_rate"),
+                    "trade_count": row.get("trade_count"),
+                    "n_scored": row.get("n_scored"),
+                    "eligible": bool(row.get("eligible")),
+                }
+            ticker = card_ticker(card)
+            trade_d = parse_date(card.get("trade_date"))
+            if sid == "insiders" and ticker and trade_d and insider_key(card):
+                insider_buys.append((card, ticker, trade_d, insider_key(card)))
+            elif sid == "insiders":
+                card["cluster_count"] = 1
+
+    for card, ticker, trade_d, who in insider_buys:
+        peers = {
+            other_who
+            for _, other_ticker, other_d, other_who in insider_buys
+            if other_ticker == ticker and abs((other_d - trade_d).days) <= CLUSTER_WINDOW_DAYS
+        }
+        count = len(peers) if peers else 1
+        card["cluster_count"] = count
+        card["is_cluster_buy"] = count >= 2
+    return doc
+
+
 def _bot_meta(bot_id: str, name: str, rules: list[str], why: str) -> dict:
     return {
         "id": bot_id,
@@ -672,12 +757,12 @@ def _bot_meta(bot_id: str, name: str, rules: list[str], why: str) -> dict:
         "display_name": name,
         "category": "Stock Strategy",
         "family": "Stock Strategy",
-        "experiment_label": f"Follow the Money copy bot, forward from {FORWARD_START.isoformat()}",
+        "experiment_label": f"Paper Trail copy bot, forward from {FORWARD_START.isoformat()}",
         "source": "data/follow_money.json disclosures + Yahoo daily prices",
         "why": why,
         "why_fail": "Disclosure lag, amount ranges, and sparse filers can make copy returns differ sharply from the original trade.",
         "rules": rules,
-        "badge": "Follow the Money",
+        "badge": "Paper Trail",
         "viral_prompt_check": False,
         "viral_claim_check": False,
         "forward_start": FORWARD_START.isoformat(),
@@ -1014,6 +1099,7 @@ def enrich(doc: dict) -> tuple[dict, dict, dict]:
         section["cards"] = [enrich_card(c, sid, price_map) for c in section.get("cards") or []]
 
     leaderboard = build_leaderboard(doc)
+    annotate_buy_signals(doc, leaderboard)
     doc["performance"] = {
         "as_of": dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds"),
         "price_source": "Yahoo Finance public daily chart API (adjusted close)",
