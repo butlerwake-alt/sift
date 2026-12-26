@@ -160,10 +160,10 @@ def test_homepage_structure_and_lazy_loading():
 
 def test_nav_labels_everywhere():
     chrome = read("site-chrome.js")
-    primary = ("Dashboard", "Paper Bots", "Scoreboard", "Backtests", "Follow the Money")
+    primary = ("Dashboard", "Paper Bots", "Scoreboard", "Backtests", "Paper Trail")
     order = [chrome.index(f'label: "{label}"') for label in primary]
     assert order == sorted(order)
-    for label in ("Follow the Money", "Paper Bots", "Meme Coins", "XRP News"):
+    for label in ("Paper Trail", "Paper Bots", "Meme Coins", "XRP News"):
         assert label in chrome
         for page in CONTENT_PAGES:
             assert f">{label}</a>" in read(page), (page, label)
@@ -192,6 +192,23 @@ def test_every_page_has_share_meta():
         if page in CONTENT_PAGES:
             assert 'rel="stylesheet" href="factsheet.css' in html, page
     assert all(len(v) == 1 for v in titles.values()), titles
+
+
+def test_paper_trail_page_has_explainer_and_fresh_buys():
+    html = read("follow_money.html")
+    js = read("follow_money.js")
+    assert "<title>Paper Trail:" in html
+    assert "<h1>Paper Trail</h1>" in html
+    assert "Paper Trail tracks public stock buys filed by members of Congress and corporate insiders" in html
+    assert 'id="fm-fresh-buys"' in html
+    assert "Freshly Disclosed Buys" in html
+    assert 'data-fresh-filter="fast"' in html
+    assert 'data-fresh-filter="cluster"' in html
+    assert "renderFreshBuys" in js
+    assert "Bought " in js and "Disclosed " in js
+    assert "Show all " in js
+    assert "Follow the Money" not in html
+    assert "Follow the Money" not in js
 
 
 def test_stories_file_shape_the_ui_depends_on():

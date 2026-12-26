@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for Follow the Money return math (no network)."""
+"""Unit tests for Paper Trail return math (no network)."""
 
 from __future__ import annotations
 
@@ -137,10 +137,71 @@ class ReturnMathTests(unittest.TestCase):
         self.assertFalse(any("bob" in i for i in ids))
         self.assertEqual(board["min_trades"], 3)
 
+    def test_annotate_fresh_fast_cluster_and_leaderboard(self):
+        alice_buys = [
+            _priced("i1", "Alice Insider", "open-market buy", 0.10, "AAA",
+                    section_trade="2026-12-10", public="2026-12-12", days=2, lag=2),
+            _priced("i2", "Bob Insider", "open-market buy", 0.04, "AAA",
+                    section_trade="2026-12-14", public="2026-12-16", days=4, lag=2),
+            _priced("i3", "Cara Insider", "open-market buy", 0.02, "BBB",
+                    section_trade="2026-12-01", public="2026-12-20", days=6, lag=19),
+        ]
+        congress = [
+            _priced("c1", "Rep. Dana", "buy", 0.08, "AAA",
+                    section_trade="2026-12-11", public="2026-12-12", days=2, lag=1),
+        ]
+        doc = {
+            "sections": [
+                {"id": "congress", "cards": congress},
+                {"id": "funds", "cards": []},
+                {"id": "insiders", "cards": alice_buys},
+                {"id": "crypto", "cards": []},
+                {"id": "social", "cards": []},
+            ],
+        }
+        # Give Alice enough scored trades to land on the leaderboard.
+        doc["sections"][2]["cards"].extend([
+            _priced("i4", "Alice Insider", "open-market buy", 0.05, "CCC",
+                    section_trade="2026-11-01", public="2026-11-03", days=20, lag=2),
+            _priced("i5", "Alice Insider", "open-market buy", 0.07, "DDD",
+                    section_trade="2026-10-01", public="2026-10-03", days=40, lag=2),
+        ])
+        board = fm.build_leaderboard(doc)
+        fm.annotate_buy_signals(doc, board)
+        by_id = {c["id"]: c for s in doc["sections"] for c in s["cards"]}
+        self.assertTrue(by_id["i1"]["is_fresh_buy"])
+        self.assertTrue(by_id["i1"]["is_fast_filer"])
+        self.assertTrue(by_id["i1"]["is_cluster_buy"])
+        self.assertEqual(by_id["i1"]["cluster_count"], 2)
+        self.assertTrue(by_id["i2"]["is_cluster_buy"])
+        self.assertFalse(by_id["i3"]["is_fresh_buy"])
+        self.assertFalse(by_id["i3"]["is_fast_filer"])
+        self.assertFalse(by_id["i3"]["is_cluster_buy"])
+        self.assertTrue(by_id["c1"]["is_fresh_buy"])
+        self.assertTrue(by_id["c1"]["is_fast_filer"])
+        self.assertFalse(by_id["c1"]["is_cluster_buy"])
+        future = _priced("bad-date", "Rep. Dana", "buy", 0.01, "EEE",
+                         section_trade="2028-02-23", public="2026-12-22", days=2, lag=0)
+        doc["sections"][0]["cards"].append(future)
+        fm.annotate_buy_signals(doc, board)
+        self.assertFalse(future["is_fresh_buy"])
+        self.assertFalse(future["is_fast_filer"])
+        stats = by_id["i1"].get("leaderboard_stats") or {}
+        self.assertIsNotNone(stats.get("avg_return"))
+        self.assertIsNotNone(stats.get("win_rate"))
+        self.assertGreaterEqual(stats.get("trade_count") or 0, 3)
 
-def _priced(cid, who, action, ret, ticker):
+    def test_paper_trail_page_copy(self):
+        html = (ROOT / "follow_money.html").read_text(encoding="utf-8")
+        self.assertIn("<h1>Paper Trail</h1>", html)
+        self.assertIn("Freshly Disclosed Buys", html)
+        self.assertIn("Paper Trail tracks public stock buys filed by members of Congress", html)
+        self.assertNotIn("Follow the Money", html)
+
+
+def _priced(cid, who, action, ret, ticker, section_trade="2026-11-01", public="2026-11-05", days=6, lag=None):
     """Minimal card already carrying performance for leaderboard tests."""
-    kind = "buy" if action == "buy" else "sell"
+    kind = "buy" if action == "buy" or str(action).startswith("open-market buy") or str(action).startswith("buy") else "sell"
     score = ret if kind == "buy" else -ret
     return {
         "id": cid,
@@ -148,8 +209,8 @@ def _priced(cid, who, action, ret, ticker):
         "entity": who,
         "what": ticker,
         "action": action,
-        "trade_date": "2026-11-01",
-        "public_date": "2026-11-05",
+        "trade_date": section_trade,
+        "public_date": public,
         "tickers": [ticker],
         "source_url": "https://example.com",
         "performance": {
@@ -161,7 +222,8 @@ def _priced(cid, who, action, ret, ticker):
             "win_score_trade": score,
             "win_score_disclosure": score,
             "days_since_trade": 10,
-            "days_since_disclosure": 6,
+            "days_since_disclosure": days,
+            "disclosure_lag_days": lag if lag is not None else 4,
         },
     }
 

@@ -1,5 +1,5 @@
 'use strict';
-const categories = ['Site sections','Design improvements','Follow the Money','Bot strategies','Backtests','Paper trading','Small-cap alerts','Crypto news','XRP research'];
+const categories = ['Site sections','Design improvements','Paper Trail','Bot strategies','Backtests','Paper trading','Small-cap alerts','Crypto news','XRP research'];
 const statuses = ['Planned','In progress','Tested','Confirmed','Archived'];
 const evidence = ['Experimental','Confirmed','Speculative'];
 const confidence = ['Unrated','Low','Medium','High'];
@@ -11,7 +11,7 @@ const seed = [
   [0,'SIFT website','In progress','Track the public stock and crypto research site and its section inventory.'],
   [1,'Compact Paper Bots list','Planned','Show strategy names and dated forward returns in a compact list. Open each row for the description, backtest, and forward history.'],
   [1,'YouTube Shorts landing experience','Planned','Put the latest verified results, dates, and sources first for visitors arriving on a phone.'],
-  [2,'Follow the Money activity review','Planned','Track reported buys and sells with original disclosures. Record disclosure lag and document how any estimated return was calculated.'],
+  [2,'Paper Trail activity review','Planned','Track reported buys and sells with original disclosures. Record disclosure lag and document how any estimated return was calculated.'],
   [3,'EMA 13/80 crypto trend','In progress','Track the simulated strategy and explain why it was selected.'],
   [3,'30-day breakout','In progress','Track breakout entries and simulated performance.'],
   [3,'Halving ±500 days','In progress','Track the rules and simulated results for the halving window.'],
@@ -51,7 +51,7 @@ const sectionLinks = [
  ['Paper Bots','bots.html','Compact forward-return results and individual strategy factsheets.'],
  ['Research and backtests','research.html','Historical tests, assumptions, and research notes.'],
  ['Paper results','scoreboard.html','Forward paper results and benchmarks.'],
- ['Follow the Money','follow_money.html','Reported market activity and related paper strategies.'],
+ ['Paper Trail','follow_money.html','Reported market activity and related paper strategies.'],
  ['Small-cap alerts','small-cap-alerts.html','Dated small-cap catalysts and their sources.'],
  ['XRP news and alerts','news.html','XRP news, tracked events, and on-chain research.'],
  ['SIFT updates','updates.html','Changes and updates to the live website.']

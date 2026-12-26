@@ -89,7 +89,7 @@
     return '<span class="lab-chip ' + (cls || "") + '"' + (title ? ' title="' + esc(title) + '"' : "") + ">" + esc(text) + "</span>";
   }
   function familyChip(st) {
-    if (st.source === "copy") return chip("Follow the Money copy bot", "is-copy");
+    if (st.source === "copy") return chip("Paper Trail copy bot", "is-copy");
     if (st.source === "lab") return chip("Crypto · candle replay", "is-crypto");
     return st.family === "stocks" ? chip("Stock / ETF", "is-stock") : chip("Crypto", "is-crypto");
   }
@@ -244,7 +244,7 @@
     chips += " " + stageChip(st);
     var links = '<a href="' + esc(st.href) + '">Open factsheet →</a>';
     if (st.ledger) links += ' <a href="' + esc(L.withParams(st.href, { view: "trades" })) + '">Trade log</a>';
-    if (st.source === "copy") links += ' <a href="follow_money.html">Follow the Money</a>';
+    if (st.source === "copy") links += ' <a href="follow_money.html">Paper Trail</a>';
     return '<article class="' + cls + '" data-key="' + esc(st.key) + '" data-family="' + esc(st.family) + '">' +
       '<header class="lab-card-head"><h3><a href="' + esc(st.href) + '">' + esc(st.name) + '</a>' + (shownId(st.id) ? ' <span class="strat-id">' + esc(st.id) + "</span>" : "") + "</h3>" +
       '<div class="lab-chips">' + chips + "</div></header>" +
@@ -593,7 +593,7 @@
       return (bv - av) || String(a.id).localeCompare(String(b.id));
     };
   }
-  var KIND_LABEL = { desk: "Desk strategies (01–26)", "new": "Paper bots (S-NEW and B-NEW)", copy: "Follow the Money copy bots" };
+  var KIND_LABEL = { desk: "Desk strategies (01–26)", "new": "Paper bots (S-NEW and B-NEW)", copy: "Paper Trail copy bots" };
 
   function dirState() {
     var q = new URLSearchParams(global.location.search);
