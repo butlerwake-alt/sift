@@ -92,12 +92,101 @@
     byId("tv-key").before(box);
   }
 
+  // Only compare paired forward marks. Never substitute a historical test or fill gaps.
+  function challenge(strategies) {
+    const labels = {benchmark_spy:"S&P 500 (SPY)", benchmark_qqq:"Nasdaq 100 (QQQ)",
+      benchmark_btc:"Bitcoin", benchmark_tbill:"Treasury bills", benchmark_drift:"50/50 BTC & ETH",
+      benchmark_passive5:"Five-ETF mix"};
+    const pairs = strategies.filter(s => {
+      const a = s.equity_curve, b = s.forward_benchmark_curve;
+      return Object.hasOwn(labels,s.benchmark_key) && !s.data_failure && s.forward_ledger_complete &&
+        Array.isArray(a) && Array.isArray(b) && a.length >= 2 && a.length === b.length &&
+        a.every((p,i) => p && b[i] && /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
+          p.date === b[i].date && (!i || a[i-1].date < p.date) &&
+          [p.equity,b[i].equity].every(v => Number.isFinite(v) && v > 0));
+    });
+    if (!pairs.length || byId("challenge")) return;
+    const box = document.createElement("section");
+    box.id = "challenge";
+    box.setAttribute("aria-labelledby","challenge-title");
+    box.innerHTML = `<style>
+    #challenge{background:white;color:#152a41;border:1px solid #d7e1ea;border-radius:16px;margin:14px 0;padding:clamp(14px,2vw,26px);font:500 14px/1.45 var(--sans);box-shadow:0 5px 18px #17334c08}
+    #challenge header,#challenge footer,#challenge .pick{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;position:static;background:none;padding:0;margin:0;border:0}
+    #challenge h2{font:800 1.55rem/1.2 var(--sans);color:#14283e;letter-spacing:-.04em;margin:0;text-transform:none}
+    #challenge small{font-size:.78rem;color:#51647a}
+    #challenge select{font:650 16px var(--sans);max-width:100%;min-width:0;padding:9px;border:1px solid #c6d3df;border-radius:9px;background:#f7f9fc;color:#14283e}
+    #challenge .pick{margin:14px 0 8px}
+    #challenge .totals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font-variant-numeric:tabular-nums}
+    #challenge .totals div{border-top:3px solid currentColor;padding:7px 0}
+    #challenge strong{display:block;font-size:clamp(19px,3vw,27px);letter-spacing:-.04em;line-height:1.25}
+    #challenge svg{display:block;width:100%;height:auto;max-height:245px}
+    #challenge footer{border-top:1px solid #dae3ea;margin-top:10px;padding-top:10px}
+    #challenge a{color:#144e92;font-weight:700}
+    </style><header><h2 id="challenge-title">The $10K Challenge</h2><small>Forward paper test</small></header>
+    <div class="pick"><select aria-label="Paper strategy">${pairs.map((s,i)=>'<option value="'+i+'">'+TV.esc(s.display_name || s.name)+'</option>').join("")}</select>
+    <select aria-label="Comparison period"></select></div><div class="report" aria-live="polite"></div>`;
+    byId("home-hero").after(box);
+    const [choice,period] = box.querySelectorAll("select");
+    const cash = n => n.toLocaleString("en-US",{style:"currency",currency:"USD"});
+    const day = d => Date.parse(d+"T00:00:00Z");
+    const stamp = d => new Date(day(d)).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+    function draw(reset) {
+      const s = pairs[choice.value], a = s.equity_curve, b = s.forward_benchmark_curve;
+      const last = a.length-1, end = day(a[last].date);
+      if (reset) {
+        period.innerHTML = '<option value="0">Since start</option>';
+        for (const n of [30,90,365]) {
+          if (end-day(a[0].date) >= n*86400000) period.add(new Option(n+" days",String(n)));
+        }
+        period.hidden = period.length === 1;
+      }
+      const span = Number(period.value);
+      const start = span ? a.findIndex(p=>day(p.date)>=end-span*86400000) : 0;
+      const lines = [a,b].map(curve=>curve.slice(start).map(p=>span ? 10000*p.equity/curve[start].equity : p.equity));
+      const values = [10000,...lines.flat()], lo = Math.min(...values), hi = Math.max(...values);
+      const y = v => 12+108*(hi-v)/(hi-lo || 1);
+      const colors = ["#006e62","#3456a1"];
+      const names = ["Strategy",labels[s.benchmark_key]];
+      const gap = Math.round(lines[0].at(-1)*100)-Math.round(lines[1].at(-1)*100);
+      const delta = gap ? cash(Math.abs(gap)/100)+(gap>0?" ahead":" behind") : "Even with benchmark";
+      const link = s.id==="MSH-V1" ? "momentum-shield.html" : "bots.html?id="+encodeURIComponent(s.id);
+      const totals = lines.map((v,i)=>`<div style="color:${colors[i]}">${names[i]}<strong>${cash(v.at(-1))}</strong>${TV.pct(v.at(-1)/10000-1)}</div>`).join("");
+      const paths = lines.map((v,i)=>`<polyline stroke="${colors[i]}" stroke-width="2.7" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round" stroke-dasharray="${i?'6 4':'none'}" points="${v.map((value,j)=>[2+j*396/Math.max(1,v.length-1),y(value)].join(",")).join(" ")}"/>`).reverse().join("");
+      box.querySelector(".report").innerHTML = `
+        <small>${stamp(a[start].date)} – ${stamp(a[last].date)} · ${last-start+1} matched closes</small>
+        <div class="totals">${totals}</div>
+        <svg viewBox="0 0 400 132" role="img" aria-label="Strategy in solid green versus benchmark in dashed blue. Horizontal line marks $10,000." preserveAspectRatio="none" style="height:clamp(120px,22vw,216px)">
+        <path stroke="#c2cfdc" d="M0 ${y(10000)}H400"/>${paths}<path class="cursor" stroke="#8193ab" vector-effect="non-scaling-stroke"/></svg>
+        <input type="range" min="0" max="${last-start}" value="${last-start}" aria-label="Explore balances by close" style="width:100%;margin:0;accent-color:#006e62">
+        <small class="mark" style="display:block;font-variant-numeric:tabular-nums"></small>
+        <footer><b>${delta}</b><a href="${link}">Strategy details →</a></footer>
+        <small>${span?'Both reset to $10,000 at the first shown close.':'Both started with $10,000 before the first mark.'} Solid line shows the strategy. Dashed line shows the benchmark.</small>`;
+      const slider = box.querySelector("input");
+      function inspect() {
+        const i = Number(slider.value);
+        const label = stamp(a[start+i].date)+" · "+cash(lines[0][i])+" vs "+cash(lines[1][i]);
+        slider.setAttribute("aria-valuetext",label);
+        box.querySelector(".mark").textContent = label;
+        const x = 2+i*396/Math.max(1,last-start);
+        box.querySelector(".cursor").setAttribute("d","M"+x+" 0V132");
+      }
+      slider.oninput = inspect;
+      inspect();
+    }
+    choice.onchange = () => draw(true);
+    period.onchange = () => draw(false);
+    draw(true);
+  }
+
   function init() {
     if (!window.TV) return;
     var v = q();
     getJson("bear-lab.json").then(paintMarkets);
     getJson("data/home_experiments.json" + v).then(function (summary) {
-      if (summary && summary.schema === 1 && Array.isArray(summary.strategies)) paintRows(summary);
+      if (summary && summary.schema === 1 && Array.isArray(summary.strategies)) {
+        paintRows(summary);
+        challenge(summary.strategies);
+      }
     });
     getJson("data/btc_conditions.json").then(paintConditions);
     addScript("data/desk_view.js" + v).then(function () { paintDeskView(window.DESK_VIEW); });
