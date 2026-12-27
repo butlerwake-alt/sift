@@ -131,6 +131,11 @@
 
 const period=document.querySelector('#period'), results=document.querySelector('#results');
 const balance=(x,digits=0)=>(10000+100*x).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:digits,maximumFractionDigits:digits});
+function gap(f){
+ const cents=Math.round(f.net*10000)-Math.round(f.hold*10000);
+ if(!cents)return 'Even with benchmark';
+ return '$'+(Math.abs(cents)/100).toFixed(2)+(cents>0?' ahead of':' behind')+' benchmark';
+}
 const pct=x=>(x>0?'+':'')+x.toFixed(2)+'%';
 fetch('bear-lab.json',{cache:'no-store'}).then(r=>r.json()).then(data=>{
  document.querySelector('#now').innerHTML=['SPY','BTC'].map(asset=>{
@@ -141,7 +146,7 @@ fetch('bear-lab.json',{cache:'no-store'}).then(r=>r.json()).then(data=>{
  const label=b.condition==='Mixed' && b.close<b.sma20 && b.close<b.sma200?'Mixed · below both averages':b.condition;
  return '<section><small>'+asset+' · Last verified close '+b.asof+'</small><h2>'+(stale?'Last known · ':'')+label+'</h2><p>Close $'+b.close+' · 20-day $'+b.sma20+' · 200-day $'+b.sma200+'</p><b>'+
  (stale?'Awaiting newer data · target hidden':'Next paper target · '+(b.next==='Cash'?'Cash':b.next+' · 10% long'))+
- '</b><p>'+(f?'Forward '+balance(f.net,2)+' ('+pct(f.net)+')'+' · '+f.exposure+' · Max drawdown '+pct(f.dd)+(f.halted?' · Halted':'')+' · Benchmark (initially 10% '+asset+', 90% cash) '+balance(f.hold,2):'First forward mark pending · start Dec 14, 2026')+
+ '</b><p>'+(f?'Forward '+balance(f.net,2)+' ('+pct(f.net)+')'+' · '+f.exposure+' · Max drawdown '+pct(f.dd)+(f.halted?' · Halted':'')+' · Benchmark (initially 10% '+asset+', 90% cash) '+balance(f.hold,2)+'<br><b>'+gap(f)+' through '+f.end+'</b>':'First forward mark pending · start Dec 14, 2026')+
  '</p><small>Selector holdout '+balance(h.net)+' ('+pct(h.net)+') · Benchmark '+pct(h.hold)+' · '+h.entries+' entries</small></section>';
  }).join('');
  function render(){
