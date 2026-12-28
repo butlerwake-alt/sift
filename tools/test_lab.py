@@ -143,7 +143,12 @@ const fxNeo = JSON.parse(JSON.stringify(NEO));
   t.forward_fills = [fl('BUY', 'TLT', 80, 40, '2026-12-10'), fl('BUY', 'LQD', 104, 32, '2026-12-10'), fl('SELL', 'TLT', 82, 40, '2026-12-11'), fl('SELL', 'LQD', 102, 32, '2026-12-11')];
   t.forward_ledger_complete = true;
 }
-const feed = L.activityFeed(L.build({ sift: SIFT, neo: fxNeo, copy: COPY }), { n: 7 });
+// A changing live ledger must not push the two fixture closes out of the test.
+const mixed = L.build({ sift: SIFT, neo: fxNeo, copy: COPY });
+const recent = L.activityFeed(mixed, { n: 7 });
+eq(recent.length, 7, 'latest seven events');
+if (!recent.some(e => e.family === 'stocks') || !recent.some(e => e.family === 'crypto')) fail('recent feed family coverage');
+const feed = L.activityFeed(mixed.filter(s => s.key === 'neo-S-NEW-3' || s.key === 'neo-B-NEW-3'), { n: 7, minPerFamily: 3 });
 for (let i = 1; i < feed.length; i++) if (feed[i].day > feed[i - 1].day) fail('feed order');
 const labels = new Set(feed.map((e) => e.label));
 if (!labels.has('Closed for a gain') || !labels.has('Closed for a loss')) fail('gain and loss in one feed ' + [...labels]);

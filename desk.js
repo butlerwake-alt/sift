@@ -59,7 +59,7 @@
   function renderTicker() {
     var one = D.ticker.map(function (t) {
       var c = t.chg > 0 ? GREEN : t.chg < 0 ? RED : GREY;
-      return '<span class="dv-tk"><b>' + esc(t.sym) + '</b><span class="px">' + esc(t.px >= 1 ? t.px.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t.px.toPrecision(3)) + '</span><span class="' + cls(t.chg) + '">' + pct(t.chg) + "</span>" + spark(t.spark, 38, 14, c) + "</span>";
+      return '<span class="dv-tk"><b>' + esc(t.sym) + '</b><small>' + esc(t.d ? new Date(t.d+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}) : "Date unavailable") + '</small><span class="px">' + esc(t.px >= 1 ? t.px.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t.px.toPrecision(3)) + '</span><span class="' + cls(t.chg) + '">' + pct(t.chg) + "</span>" + spark(t.spark, 38, 14, c) + "</span>";
     }).join("");
     $("#dv-ticker").innerHTML = '<div class="dv-tk-label">Closes<span>daily</span></div><div class="dv-tk-win"><div class="dv-tk-track">' + one + one + "</div></div>";
   }

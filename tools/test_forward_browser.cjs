@@ -53,7 +53,7 @@ const server = http.createServer((req,res) => {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await page.locator("#paper-bots").screenshot({path:path.join(output,"forward-cards-"+device+"-light.png")});
       if(device==="desktop") {
-        const first=page.locator(".home-forward-results li a").first();
+        const first=page.locator(".result-card .strategy-actions a[href*='view=forward']").first();
         await first.click(); await page.waitForLoadState('networkidle');
         assert(new URL(page.url()).searchParams.get("view")==="forward");
         await page.locator('#fs-panel-forward').waitFor({state:'visible'});

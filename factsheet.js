@@ -442,6 +442,7 @@
         },
         timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
         localization: {
+          locale: "en-US",
           priceFormatter: opts.pct
             ? function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%"; }
             : function (v) { return "$" + Math.round(v).toLocaleString("en-US"); }

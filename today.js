@@ -12,12 +12,8 @@
     if (!dv) return;
     var E = TV.esc;
     if (dv.asOf || dv.lastUpdatedET) byId("tv-asof").innerHTML = "Dashboard date · " + E(dv.asOf || "") + '<br><span class="sep"></span>Updated ' + E(dv.lastUpdatedET || "");
-    var rg = dv.regime || {};
-    function rl(s) { return String(s || "").replace(/_/g, "-"); }
-    if (rg.stock) { byId("tv-reg-stock").textContent = "Stocks " + rl(rg.stock); byId("tv-reg-stock").hidden = false; }
-    if (rg.crypto) { byId("tv-reg-crypto").textContent = "Crypto " + rl(rg.crypto); byId("tv-reg-crypto").hidden = false; }
     byId("tv-tick").innerHTML = (dv.ticker || []).length ? '<div class="lb">Closes<span style="font-weight:600;text-transform:none;letter-spacing:0">daily</span></div>' + dv.ticker.map(function (t) {
-      return '<span class="tv-tk"><b>' + E(t.sym) + '</b><span class="tv-num">' + Number(t.px).toLocaleString("en-US", { maximumFractionDigits: 2 }) + '</span><span class="' + (t.chg > 0 ? "up" : t.chg < 0 ? "dn" : "fl") + '">' + (t.chg > 0 ? "+" : t.chg < 0 ? "−" : "") + Math.abs(t.chg).toFixed(2) + "%</span>" + TV.spark(t.spark, 44, 16, t.chg >= 0 ? "#067647" : "#c0162c") + "</span>";
+      return '<span class="tv-tk"><b>' + E(t.sym) + '</b><small>' + E(t.d ? new Date(t.d+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}) : "Date unavailable") + '</small><span class="tv-num">' + Number(t.px).toLocaleString("en-US", { maximumFractionDigits: t.px < 1 ? 4 : 2 }) + '</span><span class="' + (t.chg > 0 ? "up" : t.chg < 0 ? "dn" : "fl") + '">' + (t.chg > 0 ? "+" : t.chg < 0 ? "−" : "") + Math.abs(t.chg).toFixed(2) + "%</span>" + TV.spark(t.spark, 44, 16, t.chg >= 0 ? "#067647" : "#c0162c") + "</span>";
     }).join("") : "";
   }
 

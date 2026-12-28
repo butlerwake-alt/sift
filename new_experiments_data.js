@@ -565870,7 +565870,7 @@ window.NEW_EXPERIMENTS = {
      "price": 100.32,
      "qty": 99.6063163,
      "fees": 7.494379,
-     "pnl": NaN,
+     "pnl": null,
      "reason": "launch fill from 2026-11-30 month-end signal"
     }
    ],
