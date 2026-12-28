@@ -162,12 +162,14 @@ fetch('data/deep-dip-pair/status.json',{cache:'no-store'})
   .then(record => {
     const {as_of: date, baseline, filtered, spy_equity: spy} = record;
     if (!date) {
-      el('deep-dip-status').textContent = 'First verified session pending. Both accounts started with $10,000 in simulated cash.';
+      el('deep-dip-status').textContent = 'Waiting for the first verified session (' + record.start + '). Both accounts hold $10,000 in starting cash. Returns and the SPY comparison are pending until membership and prices are verified.';
       return;
     }
-    if (![baseline?.equity, filtered?.equity, spy].every(Number.isFinite)) throw Error('Incomplete paper record');
-    el('deep-dip-status').textContent = 'Through ' + date + ' · Original ' + money(baseline.equity) +
-      ' · SPY 200-day filter ' + money(filtered.equity) + ' · SPY benchmark ' + money(spy);
+    if (![baseline?.equity, filtered?.equity, baseline?.max_drawdown, filtered?.max_drawdown, spy].every(Number.isFinite)) throw Error('Incomplete paper record');
+    const arm = account => money(account.equity) + ' (max drawdown ' +
+      (100 * Math.abs(account.max_drawdown)).toFixed(2) + '%' + (account.halted ? ', halted' : '') + ')';
+    el('deep-dip-status').textContent = 'Through ' + date + ' · Original ' + arm(baseline) +
+      ' · SPY 200-day filter ' + arm(filtered) + ' · SPY benchmark ' + money(spy);
   })
   .catch(() => { el('deep-dip-status').textContent = 'Paper account data temporarily unavailable.'; });
 
