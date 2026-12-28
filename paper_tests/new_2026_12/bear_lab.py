@@ -1,6 +1,7 @@
 """SIFT Bear Lab v1. Daily paper proxies only. Run from repo root after UTC midnight."""
 import json
 import math
+from copy import deepcopy
 import sys
 from datetime import datetime, timezone, timedelta
 from urllib.request import Request, urlopen
@@ -32,9 +33,13 @@ def validate_closes(series, asset, today):
 
 
 def load_spy(today):
-    expected = today.date() - timedelta(days=1)
-    while expected.weekday() >= 5:
-        expected -= timedelta(days=1)
+    try:
+        import exchange_calendars as xc
+    except ImportError as exc:
+        raise ValueError("Install exchange-calendars to check SPY sessions") from exc
+    cal = xc.get_calendar("XNYS", start=START, end=today.date()+timedelta(days=14))
+    sessions = cal.sessions_in_range(START, today.date()-timedelta(days=1)).tz_localize(None)
+    expected = sessions[-1].date()
     url = SPY.format(int(today.timestamp()))
     errors = []
     for endpoint in (url, url.replace("query2", "query1")):
@@ -47,6 +52,8 @@ def load_spy(today):
             series = validate_closes(series, "SPY", today)
             if series.index[-1].date() < expected:
                 raise ValueError(f"Awaiting adjusted close for {expected}")
+            if not series.loc[START:].index.equals(sessions):
+                raise ValueError("SPY forward dates differ from NYSE sessions")
             return series
         except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
             errors.append(str(exc))
@@ -159,28 +166,34 @@ def build():
                    "Rebound": ("2020-03-23", "2020-12-31")}
         for year in (["2018", "2022", "2023"] if asset == "BTC" else ["2008", "2022", "2023"]):
             windows[year] = (year, year)
-        item = report.setdefault(asset, {})
+        # Validate a private copy so a revised provider history cannot partially
+        # update one market or block verified marks in the other market.
+        item = deepcopy(report.get(asset, {}))
         models = signals(s)
         for name, signal in models.items():
             if name not in item:
                 item[name] = {k: replay(s, signal, a, b, asset) for k, (a,b) in windows.items()}
             prior = item[name].get("Forward")
             if prior and replay(s, signal, START, prior["end"], asset) != prior:
-                raise ValueError("Forward history changed. Review data before publishing.")
+                print(f"{asset} {name} history changed. Retaining prior marks.", file=sys.stderr)
+                break
             item[name]["Forward"] = replay(s, signal, START, None, asset)
-        routed = route(s, models, item, first, asset)
-        selector = item.setdefault("Selector", {})
-        if "Holdout" not in selector:
-            selector["Holdout"] = replay(s, routed, "2024", "2026-12-11", asset)
-        prior = selector.get("Forward")
-        if prior and replay(s, routed, START, prior["end"], asset) != prior:
-            raise ValueError("Selector history changed")
-        selector["Forward"] = replay(s, routed, START, None, asset)
-        chosen = item["selection"][item["condition"]]["winner"]
-        if any(m and m["halted"] for m in selector.values()):
-            chosen = "Cash"
-        item["next"] = chosen
-        item["asof"] = str(s.index[-1].date())
+        else:
+            routed = route(s, models, item, first, asset)
+            selector = item.setdefault("Selector", {})
+            if "Holdout" not in selector:
+                selector["Holdout"] = replay(s, routed, "2024", "2026-12-11", asset)
+            prior = selector.get("Forward")
+            if prior and replay(s, routed, START, prior["end"], asset) != prior:
+                print(f"{asset} selector history changed. Retaining prior marks.", file=sys.stderr)
+                continue
+            selector["Forward"] = replay(s, routed, START, None, asset)
+            chosen = item["selection"][item["condition"]]["winner"]
+            if any(m and m["halted"] for m in selector.values()):
+                chosen = "Cash"
+            item["next"] = chosen
+            item["asof"] = str(s.index[-1].date())
+            report[asset] = item
     write_json(OUT, report)
 
 

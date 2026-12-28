@@ -61,7 +61,7 @@
   }
 
   // Bear Lab stores percentage points. Historical matches never change the forward positions.
-  function paintMarkets(data) {
+  function paintMarkets(data, readings) {
     const box = document.createElement("section");
     box.id = "market-match";
     box.setAttribute("aria-labelledby","match-title");
@@ -89,20 +89,28 @@
     <small>Bear Lab · <a href="bear-lab.html">See paper accounts and rules →</a></small>`;
     const select = box.querySelector("select");
     function card(symbol) {
-      const m = data && data[symbol];
+      const book = data?.[symbol];
+      const quote = readings?.[symbol];
+      const m = quote?.asof && (!book?.asof || quote.asof >= book.asof) ? quote : book;
       const title = symbol === "SPY" ? "US stocks · SPY" : "Bitcoin · BTC";
       const state = select.value || m?.condition;
-      const match = conditions.includes(state) && m?.selection?.[state];
+      const match = conditions.includes(state) && book?.selection?.[state];
       const stamp = Date.parse(m?.asof+"T00:00:00Z");
       const age = Math.floor(Date.now()/86400000)-stamp/86400000;
       const valid = Number.isFinite(age) && age>=0 && [m?.close,m?.sma20,m?.sma200].every(v=>Number.isFinite(v)&&v>0);
       const tests = ["Chameleon","Bull Trap"].map(name=>[name,match?.tests?.[name]]);
+      if (!select.value && valid && !match && conditions.includes(state)) {
+        return `<div class="match-card"><b>${title}</b> · ${date(m.asof)}<div class="match-result">${state}</div><small>Historical comparison unavailable</small></div>`;
+      }
       if ((!select.value && !valid) || !match || !["Cash","Chameleon","Bull Trap"].includes(match.winner) ||
           tests.some(([,t])=>!t || !Number.isInteger(t.entries) || !Number.isFinite(t.net) || !Number.isFinite(t.dd))) {
         return '<div class="match-card"><b>'+title+'</b><br>Match data unavailable</div>';
       }
-      const delayed = age > (symbol==="SPY"?4:1);
-      const f = m.Selector?.Forward;
+      const delayed = !Number.isFinite(Date.parse(m.next_due)) || Date.now() >= Date.parse(m.next_due);
+      const verified = Number.isFinite(Date.parse(m.updated)) ?
+        new Date(m.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/New_York",timeZoneName:"short"}) : "";
+      const source = verified ? `<small>${TV.esc(m.source)} · Verified ${verified}</small>` : "";
+      const f = book?.Selector?.Forward;
       const period = tests[0][1];
       const inactive = tests.every(([,t])=>t.entries===0);
       const chosen = match.tests[match.winner];
@@ -111,18 +119,20 @@
         (delayed?'<b class="delay">Delayed · </b>':'')+date(m.asof);
       const result = chosen ? match.winner+" · "+pct(chosen.net)+" historical return" :
         inactive ? "Cash · No historical entries" : "Cash · No historical match";
-      const live = !select.value && f && f.end===m.asof ?
-        `<small>Paper account · ${f.halted?"Halted":TV.esc(f.exposure)} · ${pct(f.net)} vs ${pct(f.hold)} benchmark</small>` : "";
+      const live = select.value ? "" : !f || f.end !== m.asof ?
+        `<small class="delay">Paper account · ${f?.end ? "Last verified "+date(f.end) : "Awaiting verification"}</small>` :
+        `<small>Paper account · ${f.halted?"Halted":TV.esc(f.exposure)} · ${pct(f.net)} vs ${pct(f.hold)} benchmark</small>`;
       const stats = tests.map(([name,t])=>{
         const reason = !t.entries ? "No entries" : t.halted ? "10% halt triggered" :
-          m[name]?.Early?.halted ? "10% halt in the broader test" : t.entries<10 ? "Fewer than 10 entries" :
+          book[name]?.Early?.halted ? "10% halt in the broader test" : t.entries<10 ? "Fewer than 10 entries" :
           t.net<=0 ? "No positive return" : name===match.winner ? "Qualified" : "Lower return";
         return `<div class="test"><b>${name}</b> · ${reason}<small>${t.entries} entries · ${pct(t.net)} total · ${pct(t.dd)} max drawdown</small></div>`;
       }).join("");
       return `<div class="match-card"><div class="match-head"><b>${title}</b><small>${caption}</small></div>
         <div class="match-result">${state} · ${result}</div>
-        ${select.value?"":`<small>Close ${vs(m.sma20)} the 20-day average and ${vs(m.sma200)} the 200-day.</small>`}
+        ${select.value?"":`<small>${m.close.toLocaleString("en-US",{style:"currency",currency:"USD"})} · ${vs(m.sma20)===vs(m.sma200) ? vs(m.sma20)+" the 20- and 200-day averages" : vs(m.sma20)+" the 20-day average, "+vs(m.sma200)+" the 200-day"}.</small>`}
         ${live}
+        ${select.value?"":source}
         <details><summary>Compare historical tests</summary>
         <small>${date(period.start)} – ${date(period.end)} · Only trades triggered in this condition count.</small>
         ${stats}
@@ -132,7 +142,7 @@
       box.querySelector(".match-grid").innerHTML = ["SPY","BTC"].map(card).join("");
       box.querySelector(".match-note").textContent = select.value ?
         "Historical scenario only. Paper positions stay unchanged." :
-        "Paper returns are since inception. Each benchmark started with 10% in the asset and 90% cash.";
+        "Market conditions update separately from paper accounts. Paper returns are since inception. Each benchmark started with 10% in the asset and 90% cash.";
     }
     select.onchange = render;
     render();
@@ -229,7 +239,9 @@
   function init() {
     if (!window.TV) return;
     var v = q();
-    getJson("bear-lab.json").then(paintMarkets);
+    Promise.all(["bear-lab.json","data/market-match.json"].map(url =>
+      fetch(url, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)
+    )).then(([book, readings]) => paintMarkets(book, readings));
     getJson("data/home_experiments.json" + v).then(function (summary) {
       if (summary && summary.schema === 1 && Array.isArray(summary.strategies)) {
         paintRows(summary);
