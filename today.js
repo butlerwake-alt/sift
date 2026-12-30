@@ -113,7 +113,7 @@
       const vs = avg => m.close>avg?"above":m.close<avg?"below":"at";
       const caption = select.value ? "Historical scenario" :
         (delayed?'<b class="delay">Delayed · </b>':'')+date(m.asof);
-      const result = chosen ? match.winner+" · "+pct(chosen.net)+" historical return" :
+      const result = chosen ? match.winner+" · "+pct(chosen.net)+" backtest total ("+chosen.start.slice(0,4)+"–"+chosen.end.slice(0,4)+")" :
         inactive ? "Cash · No historical entries" : "Cash · No historical match";
       const live = select.value ? "" : !f || f.end !== m.asof ?
         `<small class="delay">Paper account · ${f?.end ? "Last verified "+date(f.end) : "Awaiting verification"}</small>` :
