@@ -110,6 +110,7 @@
       const period = tests[0][1];
       const inactive = tests.every(([,t])=>t.entries===0);
       const chosen = match.tests[match.winner];
+      const usd = n => n.toLocaleString("en-US",{style:"currency",currency:"USD"});
       const vs = avg => m.close>avg?"above":m.close<avg?"below":"at";
       const caption = select.value ? "Historical scenario" :
         (delayed?'<b class="delay">Delayed · </b>':'')+date(m.asof);
@@ -126,7 +127,7 @@
       }).join("");
       return `<div class="match-card"><div class="match-head"><b>${title}</b><small>${caption}</small></div>
         <div class="match-result">${state} · ${result}</div>
-        ${select.value?"":`<small>${m.close.toLocaleString("en-US",{style:"currency",currency:"USD"})} · ${vs(m.sma20)===vs(m.sma200) ? vs(m.sma20)+" the 20- and 200-day averages" : vs(m.sma20)+" the 20-day average, "+vs(m.sma200)+" the 200-day"}.</small>`}
+        ${select.value?"":`<small>Close ${usd(m.close)} · ${vs(m.sma20)} the 20-day average (${usd(m.sma20)}), ${vs(m.sma200)} the 200-day average (${usd(m.sma200)}).</small>`}
         ${live}
         ${select.value?"":source}
         <details><summary>Compare historical tests</summary>
