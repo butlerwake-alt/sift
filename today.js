@@ -104,8 +104,11 @@
       }
       const delayed = !Number.isFinite(Date.parse(m.next_due)) || Date.now() >= Date.parse(m.next_due);
       const verified = Number.isFinite(Date.parse(m.updated)) ?
-        new Date(m.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/New_York",timeZoneName:"short"}) : "";
-      const source = verified ? `<small>${TV.esc(m.source)} · Verified ${verified}</small>` : "";
+        new Date(m.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York",timeZoneName:"short"}) : "";
+      const due = !delayed ? new Date(m.next_due).toLocaleString("en-US",{
+        month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York",timeZoneName:"short"
+      }) : "";
+      const source = verified ? `<small>${TV.esc(m.source)} · Verified ${verified}</small>${due ? "<small>Next reading due "+due+"</small>" : ""}` : "";
       const f = book?.Selector?.Forward;
       const period = tests[0][1];
       const inactive = tests.every(([,t])=>t.entries===0);
