@@ -120,7 +120,7 @@
       const result = chosen ? match.winner+" · "+pct(chosen.net)+" backtest total ("+chosen.start.slice(0,4)+"–"+chosen.end.slice(0,4)+")" :
         inactive ? "Cash · No historical entries" : "Cash · No historical match";
       const live = select.value ? "" : !f || f.end !== m.asof ?
-        `<small class="delay">Paper account · ${f?.end ? "Last verified "+date(f.end) : "Awaiting verification"}</small>` :
+        `<small class="delay">Paper account · ${f?.end ? "Last verified "+date(f.end)+" · Account update pending" : "Awaiting verification"}</small>` :
         `<small>Paper account · ${f.halted?"Halted":TV.esc(f.exposure)} · ${pct(f.net)} vs ${pct(f.hold)} benchmark</small>`;
       const stats = tests.map(([name,t])=>{
         const reason = !t.entries ? "No entries" : t.halted ? "10% halt triggered" :
